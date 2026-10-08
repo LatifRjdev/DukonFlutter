@@ -319,6 +319,36 @@ export class SubscriptionsService implements OnModuleInit {
     });
   }
 
+  /**
+   * The stored path of a payment's receipt, for the store that owns it.
+   *
+   * The ownership check is the point. These are merchants' payment documents
+   * and the filenames are a timestamp plus a random number — obscurity, not
+   * access control — so the route must prove the caller owns the payment
+   * rather than trusting that an id is hard to guess.
+   *
+   * Mirrors uploadReceipt's check exactly: same subscription lookup, same
+   * findFirst scoped by subscriptionId. A payment from another store is "not
+   * found", not "forbidden" — a 403 would confirm the id exists.
+   */
+  async getReceiptPath(storeId: string, paymentId: string): Promise<string> {
+    const subscription = await this.prisma.subscription.findUnique({
+      where: { storeId },
+    });
+    if (!subscription) {
+      throw new NotFoundException('Subscription not found');
+    }
+
+    const payment = await this.prisma.payment.findFirst({
+      where: { id: paymentId, subscriptionId: subscription.id },
+    });
+    if (!payment?.receiptImage) {
+      throw new NotFoundException('Receipt not found');
+    }
+
+    return payment.receiptImage;
+  }
+
   async getPaymentHistory(storeId: string) {
     const subscription = await this.prisma.subscription.findUnique({
       where: { storeId },
