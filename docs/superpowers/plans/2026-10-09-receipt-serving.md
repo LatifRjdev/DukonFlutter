@@ -186,12 +186,18 @@ npx tsc --noEmit ; echo "tsc exit=$?"
 ```bash
 cd api
 cp src/modules/subscriptions/subscriptions.service.ts /tmp/s.keep
-perl -0pi -e 's/where: \{ id: paymentId, subscriptionId: subscription\.id \},/where: { id: paymentId },/' src/modules/subscriptions/subscriptions.service.ts
+# Anchored on getReceiptPath's OWN next line. `uploadReceipt` earlier in the
+# file has an identical findFirst, and an unanchored pattern mutates THAT
+# instead — all three tests then pass, which looks like a shared-fixture
+# problem and is not. Check the count is 1 before trusting the run.
+perl -0pi -e 's/(where: \{ id: paymentId, subscriptionId: subscription\.id \},\n    \}\);\n    if \(!payment\?\.receiptImage\))/where: { id: paymentId },\n    });\n    if (!payment?.receiptImage)/s' src/modules/subscriptions/subscriptions.service.ts
 npx jest --config test/jest-e2e.json receipt-serving 2>&1 | grep -E "✕|✓"
 cp /tmp/s.keep src/modules/subscriptions/subscriptions.service.ts ; rm -f /tmp/s.keep
 git status --short
 ```
-Expected: only "should refuse a payment belonging to another store" fails; clean tree after. **If it still passes, the two fixtures share a subscription** and the test proves nothing — fix the fixture before continuing.
+Expected: only "should refuse a payment belonging to another store" fails; clean tree after.
+
+**If it still passes, check the mutation landed before blaming the fixture.** The first version of this step used an unanchored pattern and silently mutated `uploadReceipt`, whose `findFirst` is identical — every test passed and the step read as a fixture fault when nothing was wrong with the fixtures.
 
 - [ ] **Step 7: Live check**
 
