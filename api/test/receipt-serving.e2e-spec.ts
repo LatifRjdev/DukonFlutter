@@ -136,9 +136,9 @@ describe('Receipt serving (e2e)', () => {
       },
     });
 
-    await expect(
-      subs.getReceiptPath(storeId, foreign.id),
-    ).rejects.toThrow(NotFoundException);
+    await expect(subs.getReceiptPath(storeId, foreign.id)).rejects.toThrow(
+      NotFoundException,
+    );
   });
 
   it('should refuse a payment that has no receipt', async () => {
