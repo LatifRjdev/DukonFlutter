@@ -220,4 +220,71 @@ describe('Payment integrity (e2e)', () => {
     // extension — this assertion is the one that matters.
     expect(Math.round(days)).toBe(30);
   });
+
+  it('should not create two pending payments when two requests race', async () => {
+    // The guard is check-then-act: findFirst, then create, with nothing
+    // between them. Sequential callers are stopped; simultaneous ones are
+    // not, and two pending rows are the precondition for two approvals.
+    //
+    // A bare Promise.allSettled([a(), b()]) is not enough to prove that on
+    // its own: Prisma batches the two findUnique reads requestChange does
+    // first (subscription, then plan config) into one shared round trip per
+    // step and resolves the waiters in call order, and even once both
+    // callers reach the findFirst check, real query latency can let the
+    // first caller's create commit before the second caller's own findFirst
+    // query actually executes on the connection — so either step can
+    // resolve the "race" sequentially by accident, making the guard look
+    // safe when the check and the act are still two un-synchronized
+    // statements. To prove the defect regardless of that scheduling noise,
+    // stub findFirst so both callers deterministically pass the check (as
+    // two genuinely concurrent callers would, since neither has created
+    // anything yet), then hold both at the real create call until both have
+    // arrived and release them together — that is the actual contested
+    // statement the missing constraint must arbitrate.
+    let arrivals = 0;
+    let releaseBoth!: () => void;
+    const bothArrived = new Promise<void>((resolve) => {
+      releaseBoth = resolve;
+    });
+    const findFirstSpy = jest
+      .spyOn(prisma.payment, 'findFirst')
+      .mockResolvedValue(null as any);
+    const originalCreate = prisma.payment.create.bind(prisma.payment);
+    const createSpy = jest.spyOn(prisma.payment, 'create').mockImplementation(((
+      ...args: unknown[]
+    ) => {
+      arrivals += 1;
+      if (arrivals === 2) releaseBoth();
+      return bothArrived.then(() =>
+        (originalCreate as (...a: unknown[]) => unknown)(...args),
+      );
+    }) as typeof prisma.payment.create);
+
+    try {
+      const results = await Promise.allSettled([
+        subs.requestChange(storeId, {
+          plan: 'BUSINESS',
+          paymentMethod: 'CASH',
+        } as any),
+        subs.requestChange(storeId, {
+          plan: 'PREMIUM',
+          paymentMethod: 'CASH',
+        } as any),
+      ]);
+
+      const created = results.filter((r) => r.status === 'fulfilled').length;
+      expect(created).toBe(1);
+
+      // On the row count too: an exception thrown after the insert would
+      // satisfy the count above while leaving exactly the duplicate it
+      // exists to prevent.
+      const pending = await prisma.payment.count({
+        where: { subscriptionId, status: 'PENDING' },
+      });
+      expect(pending).toBe(1);
+    } finally {
+      findFirstSpy.mockRestore();
+      createSpy.mockRestore();
+    }
+  });
 });

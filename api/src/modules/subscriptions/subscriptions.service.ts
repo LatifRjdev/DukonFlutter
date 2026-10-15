@@ -278,22 +278,41 @@ export class SubscriptionsService implements OnModuleInit {
       subscription.adminDiscount ? Number(subscription.adminDiscount) : null,
     );
 
-    const payment = await this.prisma.payment.create({
-      data: {
-        subscriptionId: subscription.id,
-        amount,
-        currency: 'TJS',
-        method: dto.paymentMethod as any,
-        status: 'PENDING',
-        note: `Plan change request to ${dto.plan}`,
-        // The note stays as prose; THIS is the data. Reading the plan back out
-        // of the note with a regex is what made a manual payment silently
-        // fail to change anything.
-        requestedPlan: dto.plan as any,
-      },
-    });
+    try {
+      const payment = await this.prisma.payment.create({
+        data: {
+          subscriptionId: subscription.id,
+          amount,
+          currency: 'TJS',
+          method: dto.paymentMethod as any,
+          status: 'PENDING',
+          note: `Plan change request to ${dto.plan}`,
+          // The note stays as prose; THIS is the data. Reading the plan back
+          // out of the note with a regex is what made a manual payment
+          // silently fail to change anything.
+          requestedPlan: dto.plan as any,
+        },
+      });
 
-    return payment;
+      return payment;
+    } catch (err) {
+      // The findFirst check above is check-then-act: it stops the ordinary
+      // sequential double-submit with a good message, but two callers that
+      // both pass it before either inserts both reach this create — and the
+      // partial unique index (payments_one_pending_per_subscription_idx)
+      // is what actually stops the second insert, surfacing here as P2002.
+      // Give the racing caller the same answer the sequential one gets
+      // instead of letting a raw constraint violation escape.
+      if (
+        err instanceof Prisma.PrismaClientKnownRequestError &&
+        err.code === 'P2002'
+      ) {
+        throw new ConflictException(
+          'A payment request is already awaiting review',
+        );
+      }
+      throw err;
+    }
   }
 
   async uploadReceipt(storeId: string, paymentId: string, filePath: string) {
