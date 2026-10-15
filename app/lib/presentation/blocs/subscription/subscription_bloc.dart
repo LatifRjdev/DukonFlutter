@@ -89,6 +89,10 @@ class SubscriptionBloc extends Bloc<SubscriptionEvent, SubscriptionState> {
     try {
       paymentId = (response.data as Map<String, dynamic>?)?['id'] as String?;
     } catch (_) {
+      // Deliberately broad, unlike the upload below. A failed cast throws a
+      // TypeError, which is an Error and not an Exception — catching it is the
+      // whole purpose here, because an unexpected body shape is exactly what
+      // this guards against.
       paymentId = null;
     }
     if (paymentId == null || paymentId.isEmpty) {
@@ -118,7 +122,13 @@ class SubscriptionBloc extends Bloc<SubscriptionEvent, SubscriptionState> {
         data: formData,
       );
       emit(const SubscriptionActionSuccess(AppMessage.subscriptionRequestSent));
-    } catch (_) {
+    } on Exception catch (_) {
+      // `on Exception`, not a bare catch. The app's four exception types and
+      // Dio's all implement Exception; a TypeError or StateError does not —
+      // those are programmer errors and must propagate rather than be reported
+      // to the merchant as "receipt did not attach". A bare catch here made a
+      // real bug indistinguishable from a network hiccup, to the merchant and
+      // to telemetry alike. I judged that acceptable in review and was wrong.
       emit(
         const SubscriptionActionSuccess(
           AppMessage.subscriptionRequestSentWithoutReceipt,
