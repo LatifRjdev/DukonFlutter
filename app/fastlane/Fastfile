@@ -17,9 +17,27 @@ platform :android do
     version_name = parse_version
     build_number = parse_build_number
 
+    # ENV.fetch with a raising block, not a default. Without this define the
+    # bundle falls back to api_endpoints.dart's http://10.0.2.2:4455/api —
+    # the Android emulator's alias for the developer's own machine — which
+    # resolves to nothing on a real phone: no login, no screen loads. A
+    # default here would let the lane quietly ship that bundle again, which is
+    # exactly how it shipped before. A release that cannot be built without
+    # the URL cannot be released without it.
+    #
+    # scripts/build-release.sh already passed this correctly; the Play lane
+    # did not, so two build paths disagreed and CI used the wrong one.
+    api_url = ENV.fetch("API_BASE_URL") do
+      UI.user_error!(
+        "API_BASE_URL is not set. Set it to the production API base, " \
+        "including the /api prefix — e.g. https://api.example.tj/api",
+      )
+    end
+
     sh("flutter build appbundle --release " \
        "--build-name=#{version_name} " \
-       "--build-number=#{build_number}",
+       "--build-number=#{build_number} " \
+       "--dart-define=API_BASE_URL=#{api_url}",
        chdir: "..")
 
     aab_path = "../build/app/outputs/bundle/release/app-release.aab"
@@ -60,9 +78,20 @@ platform :ios do
       api_key:  api_key,
     )
 
+    # Same defect as the Android lane carried: without this define the IPA
+    # ships api_endpoints.dart's emulator fallback and cannot reach anything
+    # on a real device. Raises rather than defaulting, for the same reason.
+    api_url = ENV.fetch("API_BASE_URL") do
+      UI.user_error!(
+        "API_BASE_URL is not set. Set it to the production API base, " \
+        "including the /api prefix — e.g. https://api.example.tj/api",
+      )
+    end
+
     sh("flutter build ipa --release " \
        "--build-name=#{version_name} " \
        "--build-number=#{build_number} " \
+       "--dart-define=API_BASE_URL=#{api_url} " \
        "--export-options-plist=ios/ExportOptions.plist",
        chdir: "..")
 
