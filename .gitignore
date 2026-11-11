@@ -113,3 +113,6 @@ api/.env.backup
 
 # Local git worktrees (superpowers subagent-driven-development)
 .worktrees/
+
+# graphify knowledge graph output (16 MB, regenerate with /graphify)
+graphify-out/
