@@ -26,6 +26,8 @@ import '../../blocs/customer/customer_list_state.dart';
 import '../../blocs/store/store_bloc.dart';
 import '../../blocs/store/store_state.dart';
 import '../../l10n/app_message_l10n.dart';
+import '../../../core/router/route_names.dart';
+import '../../l10n/plural_ru.dart';
 import '../../widgets/common/barcode_scanner_sheet.dart';
 import '../../widgets/common/app_snackbar.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
@@ -448,12 +450,25 @@ class _PosCheckoutPageState extends State<PosCheckoutPage> {
                                         overflow: TextOverflow.ellipsis,
                                         textAlign: TextAlign.center),
                                       const SizedBox(height: 2),
-                                      Text(p.sellPrice.toStringAsFixed(0),
-                                        style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w700,
-                                          color: AppColors.primary,
-                                        )),
+                                      // Same formatter as everywhere else, so
+                                      // this card does not show a bare "350"
+                                      // next to the "350 TJS" the cart, the
+                                      // product list and the CTA all show.
+                                      // FittedBox because the card is a fixed
+                                      // 80 wide: a five-figure price plus the
+                                      // currency does not fit at 13, and
+                                      // shrinking it is better than clipping
+                                      // the digits off a price.
+                                      FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: Text(_formatPrice(p.sellPrice),
+                                          maxLines: 1,
+                                          style: const TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w700,
+                                            color: AppColors.primary,
+                                          )),
+                                      ),
                                     ],
                                   ),
                                 ),
@@ -473,6 +488,25 @@ class _PosCheckoutPageState extends State<PosCheckoutPage> {
                 child: BlocBuilder<CartBloc, CartState>(
                   builder: (context, cartState) {
                     if (cartState.isEmpty) {
+                      // Which advice is true depends on whether the store has
+                      // anything to sell. "Найдите товар через поиск или
+                      // выберите из списка выше" points at a strip that is
+                      // empty on a brand-new store, so the one screen a new
+                      // merchant lands on told them to use something that is
+                      // not there. Reuses the product-catalogue empty-state
+                      // strings rather than minting till-specific ones.
+                      final products = context.watch<ProductListBloc>().state;
+                      final hasNoProducts =
+                          products is ProductListLoaded && products.products.isEmpty;
+                      if (hasNoProducts) {
+                        return AppEmptyState(
+                          icon: Icons.inventory_2_outlined,
+                          title: l10n.emptyProductsTitle,
+                          subtitle: l10n.productsEmptyAddSubtitle,
+                          buttonText: l10n.addProduct,
+                          onButtonPressed: () => context.push(RouteNames.addProduct),
+                        );
+                      }
                       return AppEmptyState(
                         icon: Icons.shopping_cart_outlined,
                         title: l10n.emptyCart,
@@ -548,7 +582,16 @@ class _PosCheckoutPageState extends State<PosCheckoutPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Cart header
-          Text(l10n.posCheckoutCartHeader(cartState.itemCount.toString()),
+          Text(
+            l10n.posCheckoutCartHeader(
+              cartState.itemCount.toString(),
+              pluralFormRu(
+                cartState.itemCount,
+                one: l10n.productCountOne,
+                few: l10n.productCountFew,
+                many: l10n.productCountMany,
+              ),
+            ),
             style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
           const SizedBox(height: 8),
           // Cart items
@@ -575,17 +618,30 @@ class _PosCheckoutPageState extends State<PosCheckoutPage> {
                       children: [
                         Text(l10n.discount, style: TextStyle(fontSize: 14, color: context.textSecondary)),
                         const SizedBox(width: 8),
-                        GestureDetector(
-                          onTap: () => _showDiscountDialog(cartState),
-                          child: Container(
-                            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              border: Border.all(color: context.border),
-                              borderRadius: BorderRadius.circular(AppConstants.radiusSm / 2),
+                        // Semantics, because a bare GestureDetector carries
+                        // none: a dump of the running app showed this whole
+                        // card collapsed into one node reading
+                        // "Подытог 350 TJS Скидка % 0 TJS ИТОГО 350 TJS",
+                        // with no way to tell that the "%" is a control at
+                        // all, let alone reach it. The label reuses
+                        // a11yEditDiscount rather than minting a key —
+                        // tapping this opens the discount dialog, which is
+                        // exactly what that string already describes.
+                        Semantics(
+                          button: true,
+                          label: l10n.a11yEditDiscount,
+                          child: GestureDetector(
+                            onTap: () => _showDiscountDialog(cartState),
+                            child: Container(
+                              constraints: const BoxConstraints(minWidth: _kTapTarget, minHeight: _kTapTarget),
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                border: Border.all(color: context.border),
+                                borderRadius: BorderRadius.circular(AppConstants.radiusSm / 2),
+                              ),
+                              child: Text('%', style: TextStyle(fontSize: 12, color: context.textSecondary)),
                             ),
-                            child: Text('%', style: TextStyle(fontSize: 12, color: context.textSecondary)),
                           ),
                         ),
                       ],
@@ -620,6 +676,18 @@ class _PosCheckoutPageState extends State<PosCheckoutPage> {
     );
   }
 
+  /// Minimum tap target, in logical pixels.
+  ///
+  /// 48 is the Material floor (Apple asks 44). The three controls in a cart
+  /// row used to be 32, which is what a measurement of the running app showed:
+  /// quantity +/- at 32x32 and delete at 32 wide. They are the controls a
+  /// cashier hits most often, at speed, one-handed and often through a case,
+  /// so they were the worst place in the app to be under the floor.
+  ///
+  /// The icons stay at 18 — only the touch area grew, so the row does not
+  /// suddenly look heavier.
+  static const double _kTapTarget = 48;
+
   Widget _buildCartItem(CartItem item, AppLocalizations l10n) {
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
@@ -652,7 +720,7 @@ class _PosCheckoutPageState extends State<PosCheckoutPage> {
             child: Row(
               children: [
                 SizedBox(
-                  width: 32, height: 32,
+                  width: _kTapTarget, height: _kTapTarget,
                   child: IconButton(
                     tooltip: l10n.a11yDecreaseQuantity,
                     padding: EdgeInsets.zero,
@@ -675,7 +743,7 @@ class _PosCheckoutPageState extends State<PosCheckoutPage> {
                     style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
                 ),
                 SizedBox(
-                  width: 32, height: 32,
+                  width: _kTapTarget, height: _kTapTarget,
                   child: IconButton(
                     tooltip: l10n.a11yIncreaseQuantity,
                     padding: EdgeInsets.zero,
@@ -710,7 +778,7 @@ class _PosCheckoutPageState extends State<PosCheckoutPage> {
               style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
           ),
           SizedBox(
-            width: 32,
+            width: _kTapTarget, height: _kTapTarget,
             child: IconButton(
               tooltip: l10n.a11yDeleteProduct,
               padding: EdgeInsets.zero,

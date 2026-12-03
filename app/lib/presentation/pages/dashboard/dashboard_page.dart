@@ -182,19 +182,30 @@ class _DashboardPageState extends State<DashboardPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          // Hero revenue card — overlaps the gradient header
-                          Transform.translate(
-                            offset: const Offset(0, -36),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 16),
-                              child: _HeroRevenueCard(
-                                stats: stats,
-                                period: _selectedPeriod,
-                                formatPrice: _formatPrice,
-                                onTap: () => context.push(
-                                  '/sales/history',
-                                  extra: _getStoreId(),
-                                ),
+                          // Hero revenue card.
+                          //
+                          // This used to be wrapped in
+                          // `Transform.translate(offset: Offset(0, -36))` so
+                          // it would overlap the gradient header. Two things
+                          // were wrong with that. The card sits inside this
+                          // SingleChildScrollView, which clips to its
+                          // viewport, so translating it up pushed its top
+                          // 36px — the whole period label, "Выручка за
+                          // сегодня" — under the clip and simply deleted it
+                          // from the screen. And the overlap it was reaching
+                          // for had already stopped being possible: the
+                          // period tabs were later inserted between the
+                          // header and this scroll view, so there was no
+                          // longer a header edge here to overlap.
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                            child: _HeroRevenueCard(
+                              stats: stats,
+                              period: _selectedPeriod,
+                              formatPrice: _formatPrice,
+                              onTap: () => context.push(
+                                '/sales/history',
+                                extra: _getStoreId(),
                               ),
                             ),
                           ),

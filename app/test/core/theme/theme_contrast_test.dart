@@ -30,6 +30,38 @@ Future<Color> _read(
   return result;
 }
 
+
+/// Semantic accents painted AS FOREGROUND on a page surface.
+///
+/// This is the reading the suite was missing. The `onX on X` cases below check
+/// each accent used as a *fill* with text on top. Nothing in the app does
+/// that — `onSuccess`/`onDanger`/`onWarning`/`onInfo` have no call sites at
+/// all — while all 63 uses of `warning`, and the same shape for the other
+/// three, paint the accent itself as an icon or a label on `bg`/`surface`.
+///
+/// Because only the unused reading was checked, `warning` shipped as amber-500
+/// at 2.15:1 on white: less than half of AA, on a till used in daylight. It is
+/// amber-700 now, and this table is here so the gap cannot reopen quietly.
+///
+/// Pairs that do not meet AA yet are listed in [_knownBelowAa] with the ratio
+/// measured when it was written, rather than omitted. A new shortfall fails;
+/// an existing one cannot get worse; and the debt stays countable instead of
+/// invisible. Raising the dark palette is a deliberate change of its own —
+/// it moves every dark golden — so it is not folded in here.
+const _knownBelowAa = <String, double>{
+  // Light: the two accents that clear AA on white but not on the slightly
+  // tinted page background behind the cards.
+  'light danger on bg': 4.30,
+  'light warning on bg': 4.47,
+  // Dark: three of the four accents sit near 4 against both dark surfaces.
+  'dark success on bg': 4.24,
+  'dark success on surface': 3.96,
+  'dark danger on bg': 4.03,
+  'dark danger on surface': 3.77,
+  'dark info on bg': 3.77,
+  'dark info on surface': 3.52,
+};
+
 void main() {
   for (final entry in {
     'light': AppTheme.light,
@@ -98,6 +130,40 @@ void main() {
         final bg = await _read(t, theme, (c) => c.info);
         expect(contrastRatio(fg, bg), greaterThanOrEqualTo(_aa));
       });
+
+      // Accents as foreground — see the note on _knownBelowAa.
+      for (final accent in <String, Color Function(BuildContext)>{
+        'success': (c) => c.success,
+        'danger': (c) => c.danger,
+        'warning': (c) => c.warning,
+        'info': (c) => c.info,
+      }.entries) {
+        for (final surface in <String, Color Function(BuildContext)>{
+          'bg': (c) => c.bg,
+          'surface': (c) => c.surface,
+        }.entries) {
+          final key = '$themeName ${accent.key} on ${surface.key}';
+          testWidgets('$key (as foreground)', (t) async {
+            final fg = await _read(t, theme, accent.value);
+            final bg = await _read(t, theme, surface.value);
+            final ratio = contrastRatio(fg, bg);
+            final known = _knownBelowAa[key];
+            if (known == null) {
+              expect(ratio, greaterThanOrEqualTo(_aa),
+                  reason: '$key dropped below AA. If this is deliberate, add '
+                      'it to _knownBelowAa with its measured ratio.');
+            } else {
+              // Ratchet: a listed pair may improve, never regress. Drop its
+              // entry once it clears AA.
+              expect(ratio, greaterThanOrEqualTo(known - 0.01),
+                  reason: '$key got worse than the ${known.toStringAsFixed(2)}:1 '
+                      'recorded in _knownBelowAa.');
+              expect(ratio, lessThan(_aa),
+                  reason: '$key now meets AA — remove it from _knownBelowAa.');
+            }
+          });
+        }
+      }
 
       testWidgets('textPrimary on surfaceMuted ≥ AA', (t) async {
         final fg = await _read(t, theme, (c) => c.textPrimary);

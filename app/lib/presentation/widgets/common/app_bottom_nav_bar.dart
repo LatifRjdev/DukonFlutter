@@ -108,12 +108,19 @@ class _NavItem extends StatelessWidget {
       label: label,
       selected: isActive,
       button: true,
+      // Without this the tab is announced twice — once from the label above
+      // and once from the Text below, which renders the same string. A dump
+      // of the running app's semantics tree showed every tab as
+      // "Главная\nГлавная".
+      excludeSemantics: true,
       child: GestureDetector(
         onTap: onTap,
         behavior: HitTestBehavior.opaque,
         child: SizedBox(
           width: 56,
-          height: 44,
+          // 48, not 44: the Material minimum. The bar has no fixed height, so
+          // this only makes it 4dp taller.
+          height: 48,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
@@ -153,6 +160,8 @@ class _POSButton extends StatelessWidget {
       label: label,
       selected: isActive,
       button: true,
+      // Same double-announcement as _NavItem.
+      excludeSemantics: true,
       child: GestureDetector(
         onTap: onTap,
         child: Column(

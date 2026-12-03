@@ -1684,11 +1684,11 @@ abstract class AppLocalizations {
   /// **'Найдите товар через поиск или выберите из списка выше'**
   String get posCheckoutEmptyCartSubtitle;
 
-  /// No description provided for @posCheckoutCartHeader.
+  /// POS cart section header. {word} is the Russian noun form for {count}, chosen at the call site by pluralFormRu from productCountOne/Few/Many — the same split salesHistorySkippedRowsLine uses, because this file's placeholders are plain Strings with no ICU plural. The old value hardcoded "товаров" and so read "Корзина (1 товаров)" on every single-item sale.
   ///
   /// In ru, this message translates to:
-  /// **'Корзина ({count} товаров)'**
-  String posCheckoutCartHeader(String count);
+  /// **'Корзина ({count} {word})'**
+  String posCheckoutCartHeader(String count, String word);
 
   /// No description provided for @posCheckoutCta.
   ///

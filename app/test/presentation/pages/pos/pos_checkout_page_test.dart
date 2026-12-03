@@ -227,4 +227,38 @@ void main() {
           .called(1);
     });
   });
+  group('PosCheckoutPage empty states', () {
+    testWidgets(
+        'should offer the cart hint when the store has products but the cart is empty',
+        (tester) async {
+      when(() => cartBloc.state).thenReturn(const CartState());
+
+      await pumpPageWithTheme(tester, page(),
+          brightness: Brightness.light, wrap: wrapWithBlocs);
+
+      expect(find.text('Корзина пуста'), findsOneWidget);
+      expect(find.textContaining('выберите из списка выше'), findsOneWidget);
+    });
+
+    testWidgets(
+        'should send the merchant to the catalogue when the store has no products at all',
+        (tester) async {
+      // The old copy told a brand-new merchant to "выберите из списка выше"
+      // while the quick-pick strip above was empty, which is the one screen
+      // they land on first.
+      when(() => cartBloc.state).thenReturn(const CartState());
+      when(() => productListBloc.state).thenReturn(
+        const ProductListLoaded(products: [], total: 0, totalPages: 0),
+      );
+
+      await pumpPageWithTheme(tester, page(),
+          brightness: Brightness.light, wrap: wrapWithBlocs);
+
+      expect(find.text('Добавьте свой первый товар'), findsOneWidget);
+      expect(find.text('Добавить товар'), findsOneWidget);
+      // The advice that would point at an empty strip must be gone.
+      expect(find.textContaining('выберите из списка выше'), findsNothing);
+    });
+  });
+
 }
