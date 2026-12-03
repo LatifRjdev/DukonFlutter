@@ -620,6 +620,18 @@ class _PosCheckoutPageState extends State<PosCheckoutPage> {
     );
   }
 
+  /// Minimum tap target, in logical pixels.
+  ///
+  /// 48 is the Material floor (Apple asks 44). The three controls in a cart
+  /// row used to be 32, which is what a measurement of the running app showed:
+  /// quantity +/- at 32x32 and delete at 32 wide. They are the controls a
+  /// cashier hits most often, at speed, one-handed and often through a case,
+  /// so they were the worst place in the app to be under the floor.
+  ///
+  /// The icons stay at 18 — only the touch area grew, so the row does not
+  /// suddenly look heavier.
+  static const double _kTapTarget = 48;
+
   Widget _buildCartItem(CartItem item, AppLocalizations l10n) {
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
@@ -652,7 +664,7 @@ class _PosCheckoutPageState extends State<PosCheckoutPage> {
             child: Row(
               children: [
                 SizedBox(
-                  width: 32, height: 32,
+                  width: _kTapTarget, height: _kTapTarget,
                   child: IconButton(
                     tooltip: l10n.a11yDecreaseQuantity,
                     padding: EdgeInsets.zero,
@@ -675,7 +687,7 @@ class _PosCheckoutPageState extends State<PosCheckoutPage> {
                     style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
                 ),
                 SizedBox(
-                  width: 32, height: 32,
+                  width: _kTapTarget, height: _kTapTarget,
                   child: IconButton(
                     tooltip: l10n.a11yIncreaseQuantity,
                     padding: EdgeInsets.zero,
@@ -710,7 +722,7 @@ class _PosCheckoutPageState extends State<PosCheckoutPage> {
               style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
           ),
           SizedBox(
-            width: 32,
+            width: _kTapTarget, height: _kTapTarget,
             child: IconButton(
               tooltip: l10n.a11yDeleteProduct,
               padding: EdgeInsets.zero,

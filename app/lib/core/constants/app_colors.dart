@@ -38,8 +38,14 @@ class AppColors {
   static const Color successDark = Color(0xFF05865D);   // emerald-700 variant for dark — passes WCAG AA (4.59:1 white on successDark)
   static const Color successBg = Color(0xFFD1FAE5);
 
-  static const Color warning = Color(0xFFF59E0B);       // amber-500
-  static const Color warningDark = Color(0xFFFBBF24);   // amber-400 for dark
+  // amber-700, not amber-500. The semantic accents around it each carry a
+  // measured ratio in their comment; `warning` was the one the sweep that
+  // produced those numbers missed, and amber-500 on white reads 2.15:1 —
+  // under half of what AA asks for, and this is a till used in daylight.
+  // amber-700 is the lightest step on the ramp that clears 4.5:1, so it
+  // stays as close to the old hue as the requirement allows.
+  static const Color warning = Color(0xFFB45309);       // amber-700 — passes WCAG AA (5.02:1 white on warning)
+  static const Color warningDark = Color(0xFFFBBF24);   // amber-400 for dark — passes WCAG AA (9.91:1 on darkSurface)
   static const Color warningBg = Color(0xFFFEF3C7);
 
   static const Color error = Color(0xFFDC2626);         // red-600 — passes WCAG AA (4.83:1 white on error)
