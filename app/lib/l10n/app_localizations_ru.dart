@@ -866,8 +866,8 @@ class AppLocalizationsRu extends AppLocalizations {
       'Найдите товар через поиск или выберите из списка выше';
 
   @override
-  String posCheckoutCartHeader(String count) {
-    return 'Корзина ($count товаров)';
+  String posCheckoutCartHeader(String count, String word) {
+    return 'Корзина ($count $word)';
   }
 
   @override

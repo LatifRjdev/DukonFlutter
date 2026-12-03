@@ -26,6 +26,7 @@ import '../../blocs/customer/customer_list_state.dart';
 import '../../blocs/store/store_bloc.dart';
 import '../../blocs/store/store_state.dart';
 import '../../l10n/app_message_l10n.dart';
+import '../../l10n/plural_ru.dart';
 import '../../widgets/common/barcode_scanner_sheet.dart';
 import '../../widgets/common/app_snackbar.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
@@ -448,12 +449,25 @@ class _PosCheckoutPageState extends State<PosCheckoutPage> {
                                         overflow: TextOverflow.ellipsis,
                                         textAlign: TextAlign.center),
                                       const SizedBox(height: 2),
-                                      Text(p.sellPrice.toStringAsFixed(0),
-                                        style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w700,
-                                          color: AppColors.primary,
-                                        )),
+                                      // Same formatter as everywhere else, so
+                                      // this card does not show a bare "350"
+                                      // next to the "350 TJS" the cart, the
+                                      // product list and the CTA all show.
+                                      // FittedBox because the card is a fixed
+                                      // 80 wide: a five-figure price plus the
+                                      // currency does not fit at 13, and
+                                      // shrinking it is better than clipping
+                                      // the digits off a price.
+                                      FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: Text(_formatPrice(p.sellPrice),
+                                          maxLines: 1,
+                                          style: const TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w700,
+                                            color: AppColors.primary,
+                                          )),
+                                      ),
                                     ],
                                   ),
                                 ),
@@ -548,7 +562,16 @@ class _PosCheckoutPageState extends State<PosCheckoutPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Cart header
-          Text(l10n.posCheckoutCartHeader(cartState.itemCount.toString()),
+          Text(
+            l10n.posCheckoutCartHeader(
+              cartState.itemCount.toString(),
+              pluralFormRu(
+                cartState.itemCount,
+                one: l10n.productCountOne,
+                few: l10n.productCountFew,
+                many: l10n.productCountMany,
+              ),
+            ),
             style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
           const SizedBox(height: 8),
           // Cart items
@@ -575,17 +598,30 @@ class _PosCheckoutPageState extends State<PosCheckoutPage> {
                       children: [
                         Text(l10n.discount, style: TextStyle(fontSize: 14, color: context.textSecondary)),
                         const SizedBox(width: 8),
-                        GestureDetector(
-                          onTap: () => _showDiscountDialog(cartState),
-                          child: Container(
-                            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              border: Border.all(color: context.border),
-                              borderRadius: BorderRadius.circular(AppConstants.radiusSm / 2),
+                        // Semantics, because a bare GestureDetector carries
+                        // none: a dump of the running app showed this whole
+                        // card collapsed into one node reading
+                        // "Подытог 350 TJS Скидка % 0 TJS ИТОГО 350 TJS",
+                        // with no way to tell that the "%" is a control at
+                        // all, let alone reach it. The label reuses
+                        // a11yEditDiscount rather than minting a key —
+                        // tapping this opens the discount dialog, which is
+                        // exactly what that string already describes.
+                        Semantics(
+                          button: true,
+                          label: l10n.a11yEditDiscount,
+                          child: GestureDetector(
+                            onTap: () => _showDiscountDialog(cartState),
+                            child: Container(
+                              constraints: const BoxConstraints(minWidth: _kTapTarget, minHeight: _kTapTarget),
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                border: Border.all(color: context.border),
+                                borderRadius: BorderRadius.circular(AppConstants.radiusSm / 2),
+                              ),
+                              child: Text('%', style: TextStyle(fontSize: 12, color: context.textSecondary)),
                             ),
-                            child: Text('%', style: TextStyle(fontSize: 12, color: context.textSecondary)),
                           ),
                         ),
                       ],
