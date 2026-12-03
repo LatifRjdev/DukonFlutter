@@ -248,7 +248,30 @@ class _FinanceDashboardPageState extends State<FinanceDashboardPage> {
                                 padding: const EdgeInsets.all(16),
                                 child: SizedBox(
                                   height: 200,
-                                  child: BarChart(
+                                  // With no income and no expenses, maxY below
+                                  // works out to 0 and the chart paints an
+                                  // empty white box with three axis labels
+                                  // under it — which reads as a broken widget
+                                  // rather than as "no sales yet". A new store,
+                                  // or any period before the first sale, sees
+                                  // exactly that. Same height either way, so
+                                  // nothing jumps when the first sale lands.
+                                  child: (s.totalIncome == 0 && s.totalExpenses == 0)
+                                      ? Center(
+                                          child: Column(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Icon(Icons.bar_chart_outlined,
+                                                  size: 40, color: context.textMuted),
+                                              const SizedBox(height: 8),
+                                              Text(l10n.noData,
+                                                  style: TextStyle(
+                                                      fontSize: 14,
+                                                      color: context.textSecondary)),
+                                            ],
+                                          ),
+                                        )
+                                      : BarChart(
                                     BarChartData(
                                       alignment: BarChartAlignment.spaceAround,
                                       maxY: (s.totalIncome > s.totalExpenses ? s.totalIncome : s.totalExpenses) * 1.2,

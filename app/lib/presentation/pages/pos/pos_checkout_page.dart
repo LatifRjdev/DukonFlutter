@@ -26,6 +26,7 @@ import '../../blocs/customer/customer_list_state.dart';
 import '../../blocs/store/store_bloc.dart';
 import '../../blocs/store/store_state.dart';
 import '../../l10n/app_message_l10n.dart';
+import '../../../core/router/route_names.dart';
 import '../../l10n/plural_ru.dart';
 import '../../widgets/common/barcode_scanner_sheet.dart';
 import '../../widgets/common/app_snackbar.dart';
@@ -487,6 +488,25 @@ class _PosCheckoutPageState extends State<PosCheckoutPage> {
                 child: BlocBuilder<CartBloc, CartState>(
                   builder: (context, cartState) {
                     if (cartState.isEmpty) {
+                      // Which advice is true depends on whether the store has
+                      // anything to sell. "Найдите товар через поиск или
+                      // выберите из списка выше" points at a strip that is
+                      // empty on a brand-new store, so the one screen a new
+                      // merchant lands on told them to use something that is
+                      // not there. Reuses the product-catalogue empty-state
+                      // strings rather than minting till-specific ones.
+                      final products = context.watch<ProductListBloc>().state;
+                      final hasNoProducts =
+                          products is ProductListLoaded && products.products.isEmpty;
+                      if (hasNoProducts) {
+                        return AppEmptyState(
+                          icon: Icons.inventory_2_outlined,
+                          title: l10n.emptyProductsTitle,
+                          subtitle: l10n.productsEmptyAddSubtitle,
+                          buttonText: l10n.addProduct,
+                          onButtonPressed: () => context.push(RouteNames.addProduct),
+                        );
+                      }
                       return AppEmptyState(
                         icon: Icons.shopping_cart_outlined,
                         title: l10n.emptyCart,
