@@ -459,44 +459,65 @@ export class SubscriptionsService implements OnModuleInit {
       );
     }
 
-    // From the column, not from the note. The regex this replaces silently
-    // left the plan unchanged whenever it failed to match — which it does for
-    // every manual payment, since the admin writes that note freely.
-    // A null requestedPlan means extend the period and leave the plan alone.
-    const newPlan = payment.requestedPlan ?? subscription.plan;
-
     const now = new Date();
 
-    // Extend from currentPeriodEnd if still in future, else from now
-    const base =
-      subscription.currentPeriodEnd > now ? subscription.currentPeriodEnd : now;
-    const newPeriodEnd = new Date(base);
-    // Plans are sold monthly. adminCreateManualPayment takes periodDays from
-    // the admin instead, deliberately — that path exists for non-standard
-    // grants, and the difference between the two is intentional, not a bug.
-    const planPeriodDays = 30;
-    newPeriodEnd.setDate(newPeriodEnd.getDate() + planPeriodDays);
+    // Everything below runs in one interactive transaction, and the checks
+    // above are only for the better message in the ordinary case. They read
+    // outside any lock, so two simultaneous approvals of the same payment
+    // both used to pass them, and both extended the period and notified the
+    // owner. Three things close that:
+    //   1. the subscription row is locked first, so its period is computed
+    //      from a value no other transaction can be changing;
+    //   2. the subscription is re-read under that lock;
+    //   3. the payment is claimed conditionally (status still PENDING), and
+    //      the loser of the race gets a ConflictException, not a success.
+    const { updatedPayment, updatedSubscription, newPlan, newPeriodEnd } =
+      await this.prisma.$transaction(async (tx) => {
+        await tx.$queryRaw`SELECT id FROM subscriptions WHERE id = ${subscriptionId} FOR UPDATE`;
 
-    const [updatedPayment, updatedSubscription] =
-      await this.prisma.$transaction([
-        this.prisma.payment.update({
-          where: { id: paymentId },
-          data: {
-            status: 'APPROVED',
-            reviewedAt: now,
-            reviewedBy,
-          },
-        }),
-        this.prisma.subscription.update({
+        const current = await tx.subscription.findUniqueOrThrow({
+          where: { id: subscriptionId },
+        });
+
+        const claimed = await tx.payment.updateMany({
+          where: { id: paymentId, subscriptionId, status: 'PENDING' },
+          data: { status: 'APPROVED', reviewedAt: now, reviewedBy },
+        });
+        if (claimed.count !== 1) {
+          throw new ConflictException('This payment has already been resolved');
+        }
+
+        // From the column, not from the note. The regex this replaces silently
+        // left the plan unchanged whenever it failed to match — which it does
+        // for every manual payment, since the admin writes that note freely.
+        // A null requestedPlan means extend the period and leave the plan alone.
+        const plan = payment.requestedPlan ?? current.plan;
+
+        // Extend from currentPeriodEnd if still in future, else from now
+        const base =
+          current.currentPeriodEnd > now ? current.currentPeriodEnd : now;
+        const periodEnd = new Date(base);
+        // Plans are sold monthly. adminCreateManualPayment takes periodDays
+        // from the admin instead, deliberately — that path exists for
+        // non-standard grants, and the difference between the two is
+        // intentional, not a bug.
+        const planPeriodDays = 30;
+        periodEnd.setDate(periodEnd.getDate() + planPeriodDays);
+
+        const sub = await tx.subscription.update({
           where: { id: subscriptionId },
           data: {
             status: 'ACTIVE',
-            plan: newPlan,
-            currentPeriodEnd: newPeriodEnd,
+            plan,
+            currentPeriodEnd: periodEnd,
             currentPeriodStart: now,
           },
-        }),
-        this.prisma.payment.updateMany({
+        });
+
+        // Unreachable since the one-pending-payment index, kept as a
+        // backstop: if a second PENDING row ever exists, it must not stay
+        // approvable after this one wins.
+        await tx.payment.updateMany({
           where: {
             subscriptionId,
             status: 'PENDING',
@@ -508,8 +529,19 @@ export class SubscriptionsService implements OnModuleInit {
             reviewedBy,
             rejectionReason: `Superseded by approved payment ${paymentId}`,
           },
-        }),
-      ]);
+        });
+
+        const pay = await tx.payment.findUniqueOrThrow({
+          where: { id: paymentId },
+        });
+
+        return {
+          updatedPayment: pay,
+          updatedSubscription: sub,
+          newPlan: plan,
+          newPeriodEnd: periodEnd,
+        };
+      });
 
     // Notify store owner
     const store = await this.prisma.store.findUnique({
@@ -651,8 +683,13 @@ export class SubscriptionsService implements OnModuleInit {
 
     const now = new Date();
 
-    const updatedPayment = await this.prisma.payment.update({
-      where: { id: paymentId },
+    // Only a PENDING payment can be rejected. This used to write REJECTED
+    // over whatever it found, so an approved payment, whose period had
+    // already been extended, could be flipped, and the owner told their
+    // money was refused. Conditional, like the claim in adminApprovePayment,
+    // so it also loses cleanly to an approval racing it.
+    const claimed = await this.prisma.payment.updateMany({
+      where: { id: paymentId, subscriptionId, status: 'PENDING' },
       data: {
         status: 'REJECTED',
         // F2.5: write the rejection reason to its own column so the
@@ -662,6 +699,12 @@ export class SubscriptionsService implements OnModuleInit {
         reviewedAt: now,
         reviewedBy,
       },
+    });
+    if (claimed.count !== 1) {
+      throw new ConflictException('This payment has already been resolved');
+    }
+    const updatedPayment = await this.prisma.payment.findUniqueOrThrow({
+      where: { id: paymentId },
     });
 
     // Notify store owner

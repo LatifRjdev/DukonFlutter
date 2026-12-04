@@ -313,9 +313,14 @@ function makeAdminPrismaFake() {
     updatedAt: now,
   };
 
+  // Mutable, so the conditional claim in adminApprovePayment can move it
+  // from PENDING to APPROVED and a re-read sees the result.
+  const paymentState: any = { ...basePayment };
+
   const fakePrisma: any = {
-    $transaction: jest.fn(async (ops: Promise<any>[]) => Promise.all(ops)),
+    $queryRaw: jest.fn(async () => []),
     subscription: {
+      findUniqueOrThrow: jest.fn(async () => ({ ...baseSub })),
       findUnique: jest.fn(async ({ where, include }: any = {}) => {
         if (where?.id !== 'sub-audit') return null;
         const sub = { ...baseSub };
@@ -335,11 +340,21 @@ function makeAdminPrismaFake() {
         ...data,
         status: data.status ?? basePayment.status,
       })),
-      // adminApprovePayment's supersede step: reject every other PENDING
-      // payment on the subscription. Not exercised by these fixtures (each
-      // has only the one `basePayment` in play), so `{ count: 0 }` is the
-      // right default.
-      updateMany: jest.fn(async () => ({ count: 0 })),
+      findUniqueOrThrow: jest.fn(async () => ({ ...paymentState })),
+      // Two callers. The conditional claim names the payment's own id and
+      // succeeds only while it is still PENDING. The supersede step uses
+      // `id: { not }`, and these fixtures have only the one payment in play,
+      // so it matches nothing.
+      updateMany: jest.fn(async ({ where, data }: any) => {
+        if (
+          where?.id === paymentState.id &&
+          where?.status === paymentState.status
+        ) {
+          Object.assign(paymentState, data);
+          return { count: 1 };
+        }
+        return { count: 0 };
+      }),
     },
     store: {
       findUnique: jest.fn(async () => ({
@@ -360,6 +375,11 @@ function makeAdminPrismaFake() {
       }),
     },
   };
+  // Both forms: an array of already-running promises, or an interactive
+  // callback that receives the client (adminApprovePayment's form).
+  fakePrisma.$transaction = jest.fn(async (arg: any) =>
+    typeof arg === 'function' ? arg(fakePrisma) : Promise.all(arg),
+  );
   return fakePrisma;
 }
 

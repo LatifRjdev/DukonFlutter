@@ -55,7 +55,7 @@ function makePrismaFake() {
   const subscriptionUpdateCalls: any[] = [];
   const paymentUpdateCalls: any[] = [];
 
-  return {
+  const fake = {
     _subsById: subsById,
     _payments: payments,
     _stores: stores,
@@ -75,6 +75,11 @@ function makePrismaFake() {
         }
         return { ...sub };
       }),
+      findUniqueOrThrow: jest.fn(async ({ where }: any) => {
+        const sub = subsById.get(where.id);
+        if (!sub) throw new Error('not found');
+        return { ...sub };
+      }),
       update: jest.fn(async ({ where, data }: any) => {
         const sub = subsById.get(where.id);
         if (!sub) throw new Error('not found');
@@ -84,6 +89,11 @@ function makePrismaFake() {
       }),
     },
     payment: {
+      findUniqueOrThrow: jest.fn(async ({ where }: any) => {
+        const p = payments.get(where.id);
+        if (!p) throw new Error('not found');
+        return { ...p };
+      }),
       findMany: jest.fn(async ({ where }: any = {}) => {
         return Array.from(payments.values()).filter((p) => {
           if (where?.status && p.status !== where.status) return false;
@@ -99,13 +109,20 @@ function makePrismaFake() {
       }),
       // adminApprovePayment's supersede step: reject every other PENDING
       // payment on the subscription inside the same $transaction.
+      // Two callers: the conditional claim (`id` is the payment's own id)
+      // and the supersede step (`id: { not }`). Matching both shapes keeps
+      // the claim from sweeping up every PENDING payment on the subscription.
       updateMany: jest.fn(async ({ where, data }: any) => {
         let count = 0;
         for (const p of payments.values()) {
+          const idMatches =
+            typeof where.id === 'string'
+              ? p.id === where.id
+              : p.id !== where.id?.not;
           if (
             p.subscriptionId === where.subscriptionId &&
             p.status === where.status &&
-            p.id !== where.id?.not
+            idMatches
           ) {
             Object.assign(p, data);
             count += 1;
@@ -124,12 +141,21 @@ function makePrismaFake() {
     subscriptionPlanConfig: {
       findUnique: jest.fn(async () => null),
     },
-    $transaction: jest.fn(async (ops: any[]) => {
-      // Service uses prisma.$transaction([...promises]) form. Promises are
-      // already executing — just await them.
-      return Promise.all(ops);
-    }),
+    // adminApprovePayment locks the subscription row with a raw
+    // SELECT ... FOR UPDATE. There is no concurrency in a unit test, so the
+    // lock itself is a no-op here; the e2e spec is what exercises it.
+    $queryRaw: jest.fn(async () => []),
+    // Both forms: an array of already-running promises, or an interactive
+    // callback that receives the client. adminApprovePayment uses the
+    // callback form so it can lock and re-read inside the transaction.
+    $transaction: jest.fn(
+      async (
+        arg: Promise<unknown>[] | ((client: unknown) => Promise<unknown>),
+      ): Promise<unknown> =>
+        typeof arg === 'function' ? arg(fake) : Promise.all(arg),
+    ),
   };
+  return fake;
 }
 
 describe('Admin payments flow', () => {
