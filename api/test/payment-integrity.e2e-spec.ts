@@ -174,41 +174,37 @@ describe('Payment integrity (e2e)', () => {
     );
   });
 
-  it('should reject the other pending payments and extend the period only once', async () => {
-    // Inserted directly: Task 2's guard makes two pending rows unreachable
-    // through the API, but rows created before that guard already exist.
-    const [a, b] = await Promise.all([
-      prisma.payment.create({
-        data: {
-          subscriptionId,
-          amount: 400,
-          currency: 'TJS',
-          method: 'CASH',
-          status: 'PENDING',
-          requestedPlan: 'BUSINESS',
-        },
-      }),
-      prisma.payment.create({
-        data: {
-          subscriptionId,
-          amount: 400,
-          currency: 'TJS',
-          method: 'CASH',
-          status: 'PENDING',
-          requestedPlan: 'BUSINESS',
-        },
-      }),
-    ]);
+  it('should extend the period only once when two admins approve the same payment at once', async () => {
+    // This test used to insert two PENDING rows for one subscription and
+    // approve one. The partial unique index from
+    // 20261015120000_one_pending_payment makes that state impossible: the
+    // index cannot even be created while duplicates exist, so no such rows
+    // survive the migration. The race that is still open is on ONE payment:
+    // the status check runs before the transaction, so two simultaneous
+    // approvals both see PENDING and both extend the period.
+    const payment = await prisma.payment.create({
+      data: {
+        subscriptionId,
+        amount: 400,
+        currency: 'TJS',
+        method: 'CASH',
+        status: 'PENDING',
+        requestedPlan: 'BUSINESS',
+      },
+    });
 
     const before = await prisma.subscription.findUnique({
       where: { id: subscriptionId },
     });
 
-    await subs.adminApprovePayment(subscriptionId, a.id, 'admin-e2e');
+    const results = await Promise.allSettled([
+      subs.adminApprovePayment(subscriptionId, payment.id, 'admin-a'),
+      subs.adminApprovePayment(subscriptionId, payment.id, 'admin-b'),
+    ]);
 
-    const other = await prisma.payment.findUnique({ where: { id: b.id } });
-    expect(other!.status).toBe('REJECTED');
-    expect(other!.rejectionReason).toContain(a.id);
+    // Exactly one approval wins. The loser must be refused, not report
+    // success while quietly extending a second time.
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
 
     const after = await prisma.subscription.findUnique({
       where: { id: subscriptionId },
@@ -216,8 +212,108 @@ describe('Payment integrity (e2e)', () => {
     const days =
       (after!.currentPeriodEnd.getTime() - before!.currentPeriodEnd.getTime()) /
       86400000;
-    // THIRTY, not sixty. The status change alone would not catch a double
-    // extension — this assertion is the one that matters.
+    // THIRTY, not sixty. The status counts alone would not catch a double
+    // extension, which is the failure that costs money.
     expect(Math.round(days)).toBe(30);
+  });
+
+  it('should refuse to reject a payment that was already approved', async () => {
+    // adminRejectPayment wrote REJECTED over whatever status it found. An
+    // approved payment could be flipped to rejected after the period had
+    // already been extended for it, and the owner was told their money was
+    // refused when it had been credited.
+    const payment = await prisma.payment.create({
+      data: {
+        subscriptionId,
+        amount: 400,
+        currency: 'TJS',
+        method: 'CASH',
+        status: 'PENDING',
+        requestedPlan: 'BUSINESS',
+      },
+    });
+    await subs.adminApprovePayment(subscriptionId, payment.id, 'admin-a');
+
+    await expect(
+      subs.adminRejectPayment(
+        subscriptionId,
+        payment.id,
+        { reason: 'late click' },
+        'admin-b',
+      ),
+    ).rejects.toThrow();
+
+    const after = await prisma.payment.findUnique({
+      where: { id: payment.id },
+    });
+    expect(after!.status).toBe('APPROVED');
+    expect(after!.rejectionReason).toBeNull();
+  });
+
+  it('should not create two pending payments when two requests race', async () => {
+    // The guard is check-then-act: findFirst, then create, with nothing
+    // between them. Sequential callers are stopped; simultaneous ones are
+    // not, and two pending rows are the precondition for two approvals.
+    //
+    // A bare Promise.allSettled([a(), b()]) is not enough to prove that on
+    // its own: Prisma batches the two findUnique reads requestChange does
+    // first (subscription, then plan config) into one shared round trip per
+    // step and resolves the waiters in call order, and even once both
+    // callers reach the findFirst check, real query latency can let the
+    // first caller's create commit before the second caller's own findFirst
+    // query actually executes on the connection — so either step can
+    // resolve the "race" sequentially by accident, making the guard look
+    // safe when the check and the act are still two un-synchronized
+    // statements. To prove the defect regardless of that scheduling noise,
+    // stub findFirst so both callers deterministically pass the check (as
+    // two genuinely concurrent callers would, since neither has created
+    // anything yet), then hold both at the real create call until both have
+    // arrived and release them together — that is the actual contested
+    // statement the missing constraint must arbitrate.
+    let arrivals = 0;
+    let releaseBoth!: () => void;
+    const bothArrived = new Promise<void>((resolve) => {
+      releaseBoth = resolve;
+    });
+    const findFirstSpy = jest
+      .spyOn(prisma.payment, 'findFirst')
+      .mockResolvedValue(null as any);
+    const originalCreate = prisma.payment.create.bind(prisma.payment);
+    const createSpy = jest.spyOn(prisma.payment, 'create').mockImplementation(((
+      ...args: unknown[]
+    ) => {
+      arrivals += 1;
+      if (arrivals === 2) releaseBoth();
+      return bothArrived.then(() =>
+        (originalCreate as (...a: unknown[]) => unknown)(...args),
+      );
+    }) as typeof prisma.payment.create);
+
+    try {
+      const results = await Promise.allSettled([
+        subs.requestChange(storeId, {
+          plan: 'BUSINESS',
+          paymentMethod: 'CASH',
+        } as any),
+        subs.requestChange(storeId, {
+          plan: 'PREMIUM',
+          paymentMethod: 'CASH',
+        } as any),
+      ]);
+
+      const created = results.filter((r) => r.status === 'fulfilled').length;
+      expect(created).toBe(1);
+
+      // On the row count too: an exception thrown after the insert would
+      // satisfy the count above while leaving exactly the duplicate it
+      // exists to prevent.
+      const pending = await prisma.payment.count({
+        where: { subscriptionId, status: 'PENDING' },
+      });
+      expect(pending).toBe(1);
+    } finally {
+      findFirstSpy.mockRestore();
+      createSpy.mockRestore();
+    }
   });
 });

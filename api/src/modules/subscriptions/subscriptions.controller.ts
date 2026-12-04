@@ -11,11 +11,13 @@ import {
   UseInterceptors,
   UploadedFile,
   BadRequestException,
+  NotFoundException,
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { diskStorage } from 'multer';
-import { extname, join } from 'path';
+import { extname, join, resolve, sep } from 'path';
+import { existsSync } from 'fs';
 import {
   ApiTags,
   ApiOperation,
@@ -126,6 +128,37 @@ export class SubscriptionsController {
       paymentId,
       filePath,
     );
+  }
+
+  @Get('payments/:paymentId/receipt')
+  @ApiOperation({ summary: "Stream a payment's receipt image" })
+  async getReceipt(
+    @Param('storeId') storeId: string,
+    @Param('paymentId') paymentId: string,
+    @Res() res: Response,
+  ) {
+    const stored = await this.subscriptionsService.getReceiptPath(
+      storeId,
+      paymentId,
+    );
+
+    // The column holds a path relative to the API's working directory, not a
+    // URL — treating it as one is the defect this route replaces. `resolve`
+    // against cwd, then refuse anything that escapes the uploads directory:
+    // the value comes from the database, but a path-traversal there must not
+    // become a file read anywhere on disk.
+    const uploadsRoot = resolve(process.cwd(), 'uploads');
+    const absolute = resolve(process.cwd(), stored);
+    if (!absolute.startsWith(uploadsRoot + sep)) {
+      throw new NotFoundException('Receipt not found');
+    }
+    if (!existsSync(absolute)) {
+      // A row pointing at a file that is gone. 404 rather than an empty 200:
+      // a blank image is indistinguishable from a slow one.
+      throw new NotFoundException('Receipt file is missing');
+    }
+
+    res.sendFile(absolute);
   }
 
   @Get('payments')

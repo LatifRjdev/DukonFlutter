@@ -278,22 +278,41 @@ export class SubscriptionsService implements OnModuleInit {
       subscription.adminDiscount ? Number(subscription.adminDiscount) : null,
     );
 
-    const payment = await this.prisma.payment.create({
-      data: {
-        subscriptionId: subscription.id,
-        amount,
-        currency: 'TJS',
-        method: dto.paymentMethod as any,
-        status: 'PENDING',
-        note: `Plan change request to ${dto.plan}`,
-        // The note stays as prose; THIS is the data. Reading the plan back out
-        // of the note with a regex is what made a manual payment silently
-        // fail to change anything.
-        requestedPlan: dto.plan as any,
-      },
-    });
+    try {
+      const payment = await this.prisma.payment.create({
+        data: {
+          subscriptionId: subscription.id,
+          amount,
+          currency: 'TJS',
+          method: dto.paymentMethod as any,
+          status: 'PENDING',
+          note: `Plan change request to ${dto.plan}`,
+          // The note stays as prose; THIS is the data. Reading the plan back
+          // out of the note with a regex is what made a manual payment
+          // silently fail to change anything.
+          requestedPlan: dto.plan as any,
+        },
+      });
 
-    return payment;
+      return payment;
+    } catch (err) {
+      // The findFirst check above is check-then-act: it stops the ordinary
+      // sequential double-submit with a good message, but two callers that
+      // both pass it before either inserts both reach this create — and the
+      // partial unique index (payments_one_pending_per_subscription_idx)
+      // is what actually stops the second insert, surfacing here as P2002.
+      // Give the racing caller the same answer the sequential one gets
+      // instead of letting a raw constraint violation escape.
+      if (
+        err instanceof Prisma.PrismaClientKnownRequestError &&
+        err.code === 'P2002'
+      ) {
+        throw new ConflictException(
+          'A payment request is already awaiting review',
+        );
+      }
+      throw err;
+    }
   }
 
   async uploadReceipt(storeId: string, paymentId: string, filePath: string) {
@@ -317,6 +336,36 @@ export class SubscriptionsService implements OnModuleInit {
       where: { id: paymentId },
       data: { receiptImage: filePath },
     });
+  }
+
+  /**
+   * The stored path of a payment's receipt, for the store that owns it.
+   *
+   * The ownership check is the point. These are merchants' payment documents
+   * and the filenames are a timestamp plus a random number — obscurity, not
+   * access control — so the route must prove the caller owns the payment
+   * rather than trusting that an id is hard to guess.
+   *
+   * Mirrors uploadReceipt's check exactly: same subscription lookup, same
+   * findFirst scoped by subscriptionId. A payment from another store is "not
+   * found", not "forbidden" — a 403 would confirm the id exists.
+   */
+  async getReceiptPath(storeId: string, paymentId: string): Promise<string> {
+    const subscription = await this.prisma.subscription.findUnique({
+      where: { storeId },
+    });
+    if (!subscription) {
+      throw new NotFoundException('Subscription not found');
+    }
+
+    const payment = await this.prisma.payment.findFirst({
+      where: { id: paymentId, subscriptionId: subscription.id },
+    });
+    if (!payment?.receiptImage) {
+      throw new NotFoundException('Receipt not found');
+    }
+
+    return payment.receiptImage;
   }
 
   async getPaymentHistory(storeId: string) {
@@ -410,44 +459,65 @@ export class SubscriptionsService implements OnModuleInit {
       );
     }
 
-    // From the column, not from the note. The regex this replaces silently
-    // left the plan unchanged whenever it failed to match — which it does for
-    // every manual payment, since the admin writes that note freely.
-    // A null requestedPlan means extend the period and leave the plan alone.
-    const newPlan = payment.requestedPlan ?? subscription.plan;
-
     const now = new Date();
 
-    // Extend from currentPeriodEnd if still in future, else from now
-    const base =
-      subscription.currentPeriodEnd > now ? subscription.currentPeriodEnd : now;
-    const newPeriodEnd = new Date(base);
-    // Plans are sold monthly. adminCreateManualPayment takes periodDays from
-    // the admin instead, deliberately — that path exists for non-standard
-    // grants, and the difference between the two is intentional, not a bug.
-    const planPeriodDays = 30;
-    newPeriodEnd.setDate(newPeriodEnd.getDate() + planPeriodDays);
+    // Everything below runs in one interactive transaction, and the checks
+    // above are only for the better message in the ordinary case. They read
+    // outside any lock, so two simultaneous approvals of the same payment
+    // both used to pass them, and both extended the period and notified the
+    // owner. Three things close that:
+    //   1. the subscription row is locked first, so its period is computed
+    //      from a value no other transaction can be changing;
+    //   2. the subscription is re-read under that lock;
+    //   3. the payment is claimed conditionally (status still PENDING), and
+    //      the loser of the race gets a ConflictException, not a success.
+    const { updatedPayment, updatedSubscription, newPlan, newPeriodEnd } =
+      await this.prisma.$transaction(async (tx) => {
+        await tx.$queryRaw`SELECT id FROM subscriptions WHERE id = ${subscriptionId} FOR UPDATE`;
 
-    const [updatedPayment, updatedSubscription] =
-      await this.prisma.$transaction([
-        this.prisma.payment.update({
-          where: { id: paymentId },
-          data: {
-            status: 'APPROVED',
-            reviewedAt: now,
-            reviewedBy,
-          },
-        }),
-        this.prisma.subscription.update({
+        const current = await tx.subscription.findUniqueOrThrow({
+          where: { id: subscriptionId },
+        });
+
+        const claimed = await tx.payment.updateMany({
+          where: { id: paymentId, subscriptionId, status: 'PENDING' },
+          data: { status: 'APPROVED', reviewedAt: now, reviewedBy },
+        });
+        if (claimed.count !== 1) {
+          throw new ConflictException('This payment has already been resolved');
+        }
+
+        // From the column, not from the note. The regex this replaces silently
+        // left the plan unchanged whenever it failed to match — which it does
+        // for every manual payment, since the admin writes that note freely.
+        // A null requestedPlan means extend the period and leave the plan alone.
+        const plan = payment.requestedPlan ?? current.plan;
+
+        // Extend from currentPeriodEnd if still in future, else from now
+        const base =
+          current.currentPeriodEnd > now ? current.currentPeriodEnd : now;
+        const periodEnd = new Date(base);
+        // Plans are sold monthly. adminCreateManualPayment takes periodDays
+        // from the admin instead, deliberately — that path exists for
+        // non-standard grants, and the difference between the two is
+        // intentional, not a bug.
+        const planPeriodDays = 30;
+        periodEnd.setDate(periodEnd.getDate() + planPeriodDays);
+
+        const sub = await tx.subscription.update({
           where: { id: subscriptionId },
           data: {
             status: 'ACTIVE',
-            plan: newPlan,
-            currentPeriodEnd: newPeriodEnd,
+            plan,
+            currentPeriodEnd: periodEnd,
             currentPeriodStart: now,
           },
-        }),
-        this.prisma.payment.updateMany({
+        });
+
+        // Unreachable since the one-pending-payment index, kept as a
+        // backstop: if a second PENDING row ever exists, it must not stay
+        // approvable after this one wins.
+        await tx.payment.updateMany({
           where: {
             subscriptionId,
             status: 'PENDING',
@@ -459,8 +529,19 @@ export class SubscriptionsService implements OnModuleInit {
             reviewedBy,
             rejectionReason: `Superseded by approved payment ${paymentId}`,
           },
-        }),
-      ]);
+        });
+
+        const pay = await tx.payment.findUniqueOrThrow({
+          where: { id: paymentId },
+        });
+
+        return {
+          updatedPayment: pay,
+          updatedSubscription: sub,
+          newPlan: plan,
+          newPeriodEnd: periodEnd,
+        };
+      });
 
     // Notify store owner
     const store = await this.prisma.store.findUnique({
@@ -602,8 +683,13 @@ export class SubscriptionsService implements OnModuleInit {
 
     const now = new Date();
 
-    const updatedPayment = await this.prisma.payment.update({
-      where: { id: paymentId },
+    // Only a PENDING payment can be rejected. This used to write REJECTED
+    // over whatever it found, so an approved payment, whose period had
+    // already been extended, could be flipped, and the owner told their
+    // money was refused. Conditional, like the claim in adminApprovePayment,
+    // so it also loses cleanly to an approval racing it.
+    const claimed = await this.prisma.payment.updateMany({
+      where: { id: paymentId, subscriptionId, status: 'PENDING' },
       data: {
         status: 'REJECTED',
         // F2.5: write the rejection reason to its own column so the
@@ -613,6 +699,12 @@ export class SubscriptionsService implements OnModuleInit {
         reviewedAt: now,
         reviewedBy,
       },
+    });
+    if (claimed.count !== 1) {
+      throw new ConflictException('This payment has already been resolved');
+    }
+    const updatedPayment = await this.prisma.payment.findUniqueOrThrow({
+      where: { id: paymentId },
     });
 
     // Notify store owner

@@ -4,4 +4,11 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+
+    <!-- Debug builds only. Android 9+ blocks cleartext HTTP, which makes a
+         debug APK pointed at a LAN address (http://192.168.x.x:4455/api)
+         fail every request with no useful error. Production talks HTTPS to a
+         real host, so this must never reach the release manifest — that is
+         why it lives in src/debug/ and not src/main/. -->
+    <application android:usesCleartextTraffic="true" />
 </manifest>

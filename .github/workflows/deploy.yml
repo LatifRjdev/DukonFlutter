@@ -49,6 +49,10 @@ jobs:
         run: bundle exec fastlane android beta
         env:
           PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          # Without this the bundle carries the emulator loopback and the
+          # released app reaches nothing. The lane now refuses to build
+          # rather than shipping that silently.
+          API_BASE_URL: ${{ secrets.API_BASE_URL }}
           GITHUB_REF_NAME: ${{ github.ref_name }}
 
   ios-release:
@@ -80,6 +84,7 @@ jobs:
         run: bundle exec fastlane ios beta
         env:
           MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
+          API_BASE_URL: ${{ secrets.API_BASE_URL }}
           MATCH_GIT_URL: ${{ secrets.MATCH_GIT_URL }}
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
