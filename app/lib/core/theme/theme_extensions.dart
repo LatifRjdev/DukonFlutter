@@ -65,8 +65,18 @@ extension ThemeColors on BuildContext {
   Color get onDanger => Colors.white;
 
   /// Foreground on warning-colored surfaces.
-  /// Dark text on amber/yellow is the accessibility default (WCAG AA).
-  Color get onWarning => Colors.black;
+  ///
+  /// Theme-dependent, because the two themes sit on opposite sides of amber:
+  /// light uses amber-700 (white on it reads 5.02:1) and dark uses amber-400
+  /// (black on it reads 12.58:1). A single colour cannot serve both.
+  ///
+  /// This was a flat `Colors.black`, which was correct only while `warning`
+  /// was amber-500. That value had to change: every real use of `warning` in
+  /// this app paints it as a foreground on a light surface — an icon or a
+  /// label, 63 call sites — and amber-500 on white reads 2.15:1. Nothing uses
+  /// `onWarning` yet, so the pairing it guards was hypothetical while the
+  /// pairing that ships was failing.
+  Color get onWarning => _isDark ? Colors.black : Colors.white;
 
   /// Foreground on info-colored surfaces.
   Color get onInfo => Colors.white;

@@ -152,13 +152,21 @@ void main() {
   });
 
   group('onWarning', () {
-    testWidgets('should equal Colors.black in light theme', (tester) async {
+    // Unlike onSuccess/onDanger/onInfo, this one flips between themes, because
+    // the two warning colours sit on opposite sides of amber: light is
+    // amber-700 (dark enough that white reads on it) and dark is amber-400
+    // (light enough that black does). It was a flat Colors.black while
+    // `warning` was amber-500; that value had to change because every real
+    // call site paints `warning` as a foreground on a light surface, where
+    // amber-500 read 2.15:1. theme_contrast_test is what checks the ratios —
+    // these two only pin which way round it goes.
+    testWidgets('should equal Colors.white in light theme', (tester) async {
       late Color c;
       await tester.pumpWidget(_wrap(
         AppTheme.light,
         Builder(builder: (ctx) { c = ctx.onWarning; return const SizedBox(); }),
       ));
-      expect(c, Colors.black);
+      expect(c, Colors.white);
     });
 
     testWidgets('should equal Colors.black in dark theme', (tester) async {

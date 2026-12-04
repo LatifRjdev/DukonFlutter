@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
+
+import '../../l10n/plural_ru.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/theme_extensions.dart';
@@ -24,11 +26,6 @@ class CategoriesPage extends StatelessWidget {
     return storeState is StoreLoaded ? storeState.selectedStore?.id ?? '' : '';
   }
 
-  String _pluralizeProducts(AppLocalizations l10n, int count) {
-    if (count == 1) return l10n.productCountOne;
-    if (count >= 2 && count <= 4) return l10n.productCountFew;
-    return l10n.productCountMany;
-  }
 
   void _showCategoryDialog(BuildContext context, {String? id, String? currentName}) {
     final controller = TextEditingController(text: currentName);
@@ -181,7 +178,12 @@ class CategoriesPage extends StatelessWidget {
                                 style: const TextStyle(
                                     fontSize: 16, fontWeight: FontWeight.w600)),
                             const SizedBox(height: 2),
-                            Text('${category.productCount} ${_pluralizeProducts(l10n, category.productCount)}',
+                            Text('${category.productCount} ${pluralFormRu(
+                                  category.productCount,
+                                  one: l10n.productCountOne,
+                                  few: l10n.productCountFew,
+                                  many: l10n.productCountMany,
+                                )}',
                                 style: TextStyle(
                                     fontSize: 13,
                                     color: context.textSecondary)),

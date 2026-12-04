@@ -20,6 +20,8 @@ import '../../widgets/common/app_error_widget.dart';
 import '../../widgets/pos/sales_filter_sheet.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
 
+import '../../l10n/plural_ru.dart';
+
 class SalesHistoryPage extends StatefulWidget {
   const SalesHistoryPage({super.key});
 
@@ -232,7 +234,12 @@ class _SalesHistoryPageState extends State<SalesHistoryPage> {
                               padding: const EdgeInsets.symmetric(
                                   vertical: 12, horizontal: 16),
                               child: Text(
-                                l10n.salesHistorySkippedRowsLine(state.skippedRows.toString(), _pluralRecord(state.skippedRows, l10n)),
+                                l10n.salesHistorySkippedRowsLine(state.skippedRows.toString(), pluralFormRu(
+                                  state.skippedRows,
+                                  one: l10n.recordsCountOne,
+                                  few: l10n.recordsCountFew,
+                                  many: l10n.recordsCountMany,
+                                )),
                                 style: TextStyle(
                                   color: context.textSecondary,
                                   fontSize: 12,
@@ -407,12 +414,3 @@ class _SaleCard extends StatelessWidget {
   }
 }
 
-String _pluralRecord(int n, AppLocalizations l10n) {
-  // 1 запись, 2-4 записи, 5+ записей. Russian plural rules.
-  final mod10 = n % 10;
-  final mod100 = n % 100;
-  if (mod100 >= 11 && mod100 <= 14) return l10n.recordsCountMany;
-  if (mod10 == 1) return l10n.recordsCountOne;
-  if (mod10 >= 2 && mod10 <= 4) return l10n.recordsCountFew;
-  return l10n.recordsCountMany;
-}
