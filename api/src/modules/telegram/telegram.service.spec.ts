@@ -5,19 +5,20 @@ import { ConfigService } from '@nestjs/config';
 import { TelegramService } from './telegram.service';
 import { PrismaService } from '../../prisma/prisma.service';
 
-// The Telegram bot client is a third-party HTTP boundary (node-telegram-bot-api
-// wraps the real Telegram Bot API over HTTPS). We fake the module itself so no
-// real network call is ever made, and expose a behavioral fake instance whose
-// methods we can configure/assert per test — the constructor mock always
-// returns the same instance so tests can reach into it via `botInstance`.
+// The Telegram bot client is the HTTP boundary (TelegramBotClient posts to
+// the real Bot API over HTTPS; its own spec covers that with a fake fetch).
+// We fake the module here so no real network call is ever made, and expose
+// a behavioral fake instance whose methods we can configure/assert per test
+// — the constructor mock always returns the same instance so tests can reach
+// into it via `botInstance`.
 let botInstance: {
   sendMessage: jest.Mock;
   getChat: jest.Mock;
 };
 
-jest.mock('node-telegram-bot-api', () => {
-  return jest.fn().mockImplementation(() => botInstance);
-});
+jest.mock('./telegram-bot.client', () => ({
+  TelegramBotClient: jest.fn().mockImplementation(() => botInstance),
+}));
 
 // Behavioral fake for PrismaService. Tracks customers, users, stores and
 // sales in Maps and implements the subset of Prisma methods TelegramService
