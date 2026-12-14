@@ -10,9 +10,18 @@ import { AuditLogService } from '../../common/audit/audit-log.service';
 import { AdminManualPaymentDto } from './dto/admin-manual-payment.dto';
 
 function makePrismaFake() {
-  return {
+  const findUnique = jest.fn(async (_args?: unknown) => null as any);
+  const fake = {
     subscription: {
-      findUnique: jest.fn(async () => null as any),
+      findUnique,
+      // The service re-reads the subscription under a row lock with
+      // findUniqueOrThrow. Routed through findUnique so each test's
+      // mockResolvedValue on findUnique drives both reads.
+      findUniqueOrThrow: jest.fn(async (args: unknown): Promise<unknown> => {
+        const row: unknown = await findUnique(args);
+        if (!row) throw new Error('not found');
+        return row;
+      }),
       update: jest.fn(async ({ data }: any) => ({ ...data })),
     },
     store: {
@@ -21,8 +30,18 @@ function makePrismaFake() {
     payment: {
       create: jest.fn(async ({ data }: any) => ({ id: 'pay-1', ...data })),
     },
-    $transaction: jest.fn(async (ops: any[]) => Promise.all(ops)),
+    // The row lock is a no-op without concurrency; the e2e spec covers it.
+    $queryRaw: jest.fn(async () => []),
+    // Both forms: an array of running promises, or an interactive callback
+    // that receives the client (what adminCreateManualPayment uses).
+    $transaction: jest.fn(
+      async (
+        arg: Promise<unknown>[] | ((client: unknown) => Promise<unknown>),
+      ): Promise<unknown> =>
+        typeof arg === 'function' ? arg(fake) : Promise.all(arg),
+    ),
   };
+  return fake;
 }
 
 describe('SubscriptionsService — adminCreateManualPayment', () => {

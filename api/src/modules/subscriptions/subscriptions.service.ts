@@ -424,6 +424,25 @@ export class SubscriptionsService implements OnModuleInit {
     });
   }
 
+  /**
+   * Locks one subscription row for the rest of the transaction and returns
+   * it as it stands under that lock.
+   *
+   * Every path that moves currentPeriodEnd (approval, manual payment,
+   * extend) must take this before reading the end date. They compute the
+   * new end from the old one, so two of them running at once without a
+   * shared lock both read the same value, and the one that writes second
+   * silently erases the other's days. The lock only works if every writer
+   * takes it: one path that skips it reopens the race for all of them.
+   */
+  private async lockSubscription(
+    tx: Prisma.TransactionClient,
+    subscriptionId: string,
+  ) {
+    await tx.$queryRaw`SELECT id FROM subscriptions WHERE id = ${subscriptionId} FOR UPDATE`;
+    return tx.subscription.findUniqueOrThrow({ where: { id: subscriptionId } });
+  }
+
   async adminApprovePayment(
     subscriptionId: string,
     paymentId: string,
@@ -473,11 +492,7 @@ export class SubscriptionsService implements OnModuleInit {
     //      the loser of the race gets a ConflictException, not a success.
     const { updatedPayment, updatedSubscription, newPlan, newPeriodEnd } =
       await this.prisma.$transaction(async (tx) => {
-        await tx.$queryRaw`SELECT id FROM subscriptions WHERE id = ${subscriptionId} FOR UPDATE`;
-
-        const current = await tx.subscription.findUniqueOrThrow({
-          where: { id: subscriptionId },
-        });
+        const current = await this.lockSubscription(tx, subscriptionId);
 
         const claimed = await tx.payment.updateMany({
           where: { id: paymentId, subscriptionId, status: 'PENDING' },
@@ -596,34 +611,42 @@ export class SubscriptionsService implements OnModuleInit {
 
     const now = new Date();
 
-    // Extend from currentPeriodEnd if still in future, else from now
-    const base =
-      subscription.currentPeriodEnd > now ? subscription.currentPeriodEnd : now;
-    const newPeriodEnd = new Date(base);
-    newPeriodEnd.setDate(newPeriodEnd.getDate() + dto.periodDays);
+    const { payment, updatedSubscription, newPeriodEnd } =
+      await this.prisma.$transaction(async (tx) => {
+        const current = await this.lockSubscription(tx, subscriptionId);
 
-    const [payment, updatedSubscription] = await this.prisma.$transaction([
-      this.prisma.payment.create({
-        data: {
-          subscriptionId,
-          amount: dto.amount,
-          currency: 'TJS',
-          method: dto.method,
-          status: 'APPROVED',
-          note: dto.notes,
-          reviewedAt: now,
-          reviewedBy,
-        },
-      }),
-      this.prisma.subscription.update({
-        where: { id: subscriptionId },
-        data: {
-          status: 'ACTIVE',
-          currentPeriodEnd: newPeriodEnd,
-          currentPeriodStart: now,
-        },
-      }),
-    ]);
+        // Extend from currentPeriodEnd if still in future, else from now
+        const base =
+          current.currentPeriodEnd > now ? current.currentPeriodEnd : now;
+        const periodEnd = new Date(base);
+        periodEnd.setDate(periodEnd.getDate() + dto.periodDays);
+
+        const pay = await tx.payment.create({
+          data: {
+            subscriptionId,
+            amount: dto.amount,
+            currency: 'TJS',
+            method: dto.method,
+            status: 'APPROVED',
+            note: dto.notes,
+            reviewedAt: now,
+            reviewedBy,
+          },
+        });
+        const sub = await tx.subscription.update({
+          where: { id: subscriptionId },
+          data: {
+            status: 'ACTIVE',
+            currentPeriodEnd: periodEnd,
+            currentPeriodStart: now,
+          },
+        });
+        return {
+          payment: pay,
+          updatedSubscription: sub,
+          newPeriodEnd: periodEnd,
+        };
+      });
 
     // Notify store owner
     const store = await this.prisma.store.findUnique({
@@ -748,12 +771,15 @@ export class SubscriptionsService implements OnModuleInit {
       throw new NotFoundException('Subscription not found');
     }
 
-    const newEnd = new Date(subscription.currentPeriodEnd);
-    newEnd.setDate(newEnd.getDate() + dto.days);
-
-    const updated = await this.prisma.subscription.update({
-      where: { id: subscriptionId },
-      data: { currentPeriodEnd: newEnd },
+    const { updated, newEnd } = await this.prisma.$transaction(async (tx) => {
+      const current = await this.lockSubscription(tx, subscriptionId);
+      const end = new Date(current.currentPeriodEnd);
+      end.setDate(end.getDate() + dto.days);
+      const sub = await tx.subscription.update({
+        where: { id: subscriptionId },
+        data: { currentPeriodEnd: end },
+      });
+      return { updated: sub, newEnd: end };
     });
 
     void this.audit.record(
