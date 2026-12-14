@@ -250,6 +250,62 @@ describe('Payment integrity (e2e)', () => {
     expect(after!.rejectionReason).toBeNull();
   });
 
+  it('should keep both extensions when an extend and a manual payment land at once', async () => {
+    // Three admin paths move currentPeriodEnd: approval, adminExtend and
+    // adminCreateManualPayment. Each read the end date, added its days and
+    // wrote the result back. Two of them at once both read the same end
+    // date, and whichever wrote second erased the other's days.
+    const before = await prisma.subscription.findUnique({
+      where: { id: subscriptionId },
+    });
+
+    await Promise.all([
+      subs.adminExtend(subscriptionId, { days: 10 }, 'admin-a'),
+      subs.adminCreateManualPayment(
+        subscriptionId,
+        { amount: 400, method: 'CASH', periodDays: 20 },
+        'admin-b',
+      ),
+    ]);
+
+    const after = await prisma.subscription.findUnique({
+      where: { id: subscriptionId },
+    });
+    const days =
+      (after!.currentPeriodEnd.getTime() - before!.currentPeriodEnd.getTime()) /
+      86400000;
+    expect(Math.round(days)).toBe(30);
+  });
+
+  it('should keep both extensions when an approval and an extend land at once', async () => {
+    const payment = await prisma.payment.create({
+      data: {
+        subscriptionId,
+        amount: 400,
+        currency: 'TJS',
+        method: 'CASH',
+        status: 'PENDING',
+        requestedPlan: 'BUSINESS',
+      },
+    });
+    const before = await prisma.subscription.findUnique({
+      where: { id: subscriptionId },
+    });
+
+    await Promise.all([
+      subs.adminApprovePayment(subscriptionId, payment.id, 'admin-a'),
+      subs.adminExtend(subscriptionId, { days: 10 }, 'admin-b'),
+    ]);
+
+    const after = await prisma.subscription.findUnique({
+      where: { id: subscriptionId },
+    });
+    const days =
+      (after!.currentPeriodEnd.getTime() - before!.currentPeriodEnd.getTime()) /
+      86400000;
+    expect(Math.round(days)).toBe(40);
+  });
+
   it('should not create two pending payments when two requests race', async () => {
     // The guard is check-then-act: findFirst, then create, with nothing
     // between them. Sequential callers are stopped; simultaneous ones are
