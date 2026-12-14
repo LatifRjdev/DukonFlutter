@@ -1,12 +1,12 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../prisma/prisma.service';
-import TelegramBot from 'node-telegram-bot-api';
+import { TelegramBotClient, TelegramUpdate } from './telegram-bot.client';
 
 @Injectable()
 export class TelegramService {
   private readonly logger = new Logger(TelegramService.name);
-  private bot: TelegramBot | null = null;
+  private bot: TelegramBotClient | null = null;
 
   constructor(
     private prisma: PrismaService,
@@ -20,17 +20,13 @@ export class TelegramService {
       return;
     }
 
-    try {
-      // Use polling=false; we receive updates via webhook
-      this.bot = new TelegramBot(token, { polling: false });
-      this.logger.log('Telegram bot initialized');
-    } catch (err) {
-      this.logger.error('Failed to initialize Telegram bot', err);
-    }
+    // Updates arrive via the webhook; this client only sends.
+    this.bot = new TelegramBotClient(token);
+    this.logger.log('Telegram bot initialized');
   }
 
   /** Process a Telegram Update object received at the webhook endpoint. */
-  async handleWebhook(update: TelegramBot.Update): Promise<void> {
+  async handleWebhook(update: TelegramUpdate): Promise<void> {
     if (!this.bot) return;
 
     const message = update.message;
