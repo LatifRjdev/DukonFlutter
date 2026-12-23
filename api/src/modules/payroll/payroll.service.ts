@@ -3,6 +3,7 @@ import {
   NotFoundException,
   BadRequestException,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CalculatePayrollDto } from './dto/calculate-payroll.dto';
 import { CreateAdjustmentDto } from './dto/create-adjustment.dto';
@@ -42,6 +43,14 @@ export class PayrollService {
     const startDate = new Date(year, month - 1, 1);
     const endDate = new Date(year, month, 1);
 
+    const figures: {
+      staffId: string;
+      baseSalary: number;
+      commission: number;
+      commissionRate: number;
+      salesTotal: number;
+      shiftsWorked: number;
+    }[] = [];
     for (const staff of staffList) {
       const baseSalary = Number(staff.salary) || 0;
       const commissionRate = Number(staff.commission) || 0;
@@ -68,75 +77,57 @@ export class PayrollService {
       const salesTotal = Number(salesAgg._sum.total) || 0;
       const commission = (salesTotal * commissionRate) / 100;
 
-      // Get existing adjustments for this payroll (if any)
-      const existingPayroll = await this.prisma.payroll.findFirst({
-        where: { payrollPeriodId: period.id, staffId: staff.id },
-        include: { adjustments: true },
-      });
-
-      let bonuses = 0;
-      let deductions = 0;
-
-      if (existingPayroll) {
-        for (const adj of existingPayroll.adjustments) {
-          if (adj.type === 'BONUS') bonuses += Number(adj.amount);
-          else deductions += Number(adj.amount);
-        }
-      }
-
-      const totalAmount = baseSalary + commission + bonuses - deductions;
-
-      // 3. Upsert Payroll record
-      await this.prisma.payroll.upsert({
-        where: {
-          payrollPeriodId_staffId: {
-            payrollPeriodId: period.id,
-            staffId: staff.id,
-          },
-        },
-        create: {
-          payrollPeriodId: period.id,
-          staffId: staff.id,
-          baseSalary,
-          commission,
-          commissionRate,
-          salesTotal,
-          shiftsWorked,
-          shiftsExpected: 26,
-          totalAmount,
-          isPaid: false,
-        },
-        update: {
-          baseSalary,
-          commission,
-          commissionRate,
-          salesTotal,
-          shiftsWorked,
-          totalAmount,
-        },
+      figures.push({
+        staffId: staff.id,
+        baseSalary,
+        commission,
+        commissionRate,
+        salesTotal,
+        shiftsWorked,
       });
     }
 
-    // 4. Update PayrollPeriod totalAmount and status
-    const payrolls = await this.prisma.payroll.findMany({
-      where: { payrollPeriodId: period.id },
+    const periodId = period.id;
+    return this.prisma.$transaction(async (tx) => {
+      await this.lockPeriod(tx, periodId);
+
+      for (const { staffId, ...figure } of figures) {
+        const existing = await tx.payroll.findFirst({
+          where: { payrollPeriodId: periodId, staffId },
+          include: { adjustments: true },
+        });
+        // What has been handed over stays as it was, whatever the salary or
+        // the sales look like now.
+        if (existing?.isPaid) continue;
+
+        const totalAmount =
+          figure.baseSalary +
+          figure.commission +
+          this.netAdjustments(existing?.adjustments ?? []);
+
+        // 3. Upsert Payroll record
+        await tx.payroll.upsert({
+          where: {
+            payrollPeriodId_staffId: { payrollPeriodId: periodId, staffId },
+          },
+          create: {
+            payrollPeriodId: periodId,
+            staffId,
+            ...figure,
+            shiftsExpected: 26,
+            totalAmount,
+            isPaid: false,
+          },
+          update: { ...figure, totalAmount },
+        });
+      }
+
+      // 4. Update PayrollPeriod totals and status
+      await this.recalculatePeriod(tx, periodId);
+
+      // 5. Return full period with payrolls
+      return this.findOneWithClient(tx, storeId, periodId);
     });
-
-    const totalAmount = payrolls.reduce(
-      (sum, p) => sum + Number(p.totalAmount),
-      0,
-    );
-    const paidAmount = payrolls
-      .filter((p) => p.isPaid)
-      .reduce((sum, p) => sum + Number(p.totalAmount), 0);
-
-    period = await this.prisma.payrollPeriod.update({
-      where: { id: period.id },
-      data: { totalAmount, paidAmount, status: 'CALCULATED' },
-    });
-
-    // 5. Return full period with payrolls
-    return this.findOne(storeId, period.id);
   }
 
   async findAll(storeId: string) {
@@ -196,60 +187,46 @@ export class PayrollService {
     });
     if (!period) throw new NotFoundException('Payroll period not found');
 
-    // Omitting staffId applies the adjustment to every staff member on this
-    // period (mobile's "ID сотрудника (необязательно)" field) rather than
-    // one specific payroll record.
-    if (!dto.staffId) {
-      const payrolls = await this.prisma.payroll.findMany({
-        where: { payrollPeriodId: periodId },
+    const { staffId } = dto;
+    return this.prisma.$transaction(async (tx) => {
+      await this.lockPeriod(tx, periodId);
+
+      // Omitting staffId applies the adjustment to every staff member on this
+      // period (mobile's "ID сотрудника (необязательно)" field) rather than
+      // one specific payroll record.
+      const payrolls = await tx.payroll.findMany({
+        where: { payrollPeriodId: periodId, ...(staffId && { staffId }) },
       });
       if (payrolls.length === 0) {
-        throw new NotFoundException('No payroll records found for this period');
+        throw new NotFoundException(
+          staffId
+            ? 'Payroll record not found for this staff'
+            : 'No payroll records found for this period',
+        );
+      }
+      const unpaid = payrolls.filter((p) => !p.isPaid);
+      if (unpaid.length === 0) {
+        throw new BadRequestException('Payroll already paid');
       }
 
-      return this.prisma.$transaction(async (tx) => {
-        const adjustments = [];
-        for (const payroll of payrolls) {
-          adjustments.push(
-            await tx.payrollAdjustment.create({
-              data: {
-                payrollId: payroll.id,
-                type: dto.type,
-                amount: dto.amount,
-                description: dto.description,
-                date: dto.date ? new Date(dto.date) : new Date(),
-              },
-            }),
-          );
-          await this.recalculatePayroll(tx, payroll.id);
-        }
-        await this.recalculatePeriod(tx, periodId);
-        return adjustments;
-      });
-    }
-
-    const payroll = await this.prisma.payroll.findFirst({
-      where: { payrollPeriodId: periodId, staffId: dto.staffId },
-    });
-    if (!payroll)
-      throw new NotFoundException('Payroll record not found for this staff');
-
-    return this.prisma.$transaction(async (tx) => {
-      const adjustment = await tx.payrollAdjustment.create({
-        data: {
-          payrollId: payroll.id,
-          type: dto.type,
-          amount: dto.amount,
-          description: dto.description,
-          date: dto.date ? new Date(dto.date) : new Date(),
-        },
-      });
-
-      // Recalculate payroll totalAmount
-      await this.recalculatePayroll(tx, payroll.id);
+      const adjustments = [];
+      for (const payroll of unpaid) {
+        adjustments.push(
+          await tx.payrollAdjustment.create({
+            data: {
+              payrollId: payroll.id,
+              type: dto.type,
+              amount: dto.amount,
+              description: dto.description,
+              date: dto.date ? new Date(dto.date) : new Date(),
+            },
+          }),
+        );
+        await this.recalculatePayroll(tx, payroll.id);
+      }
       await this.recalculatePeriod(tx, periodId);
 
-      return adjustment;
+      return staffId ? adjustments[0] : adjustments;
     });
   }
 
@@ -263,12 +240,20 @@ export class PayrollService {
     });
     if (!period) throw new NotFoundException('Payroll period not found');
 
-    const adjustment = await this.prisma.payrollAdjustment.findFirst({
-      where: { id: adjustmentId, payroll: { payrollPeriodId: periodId } },
-    });
-    if (!adjustment) throw new NotFoundException('Adjustment not found');
-
     return this.prisma.$transaction(async (tx) => {
+      await this.lockPeriod(tx, periodId);
+
+      const adjustment = await tx.payrollAdjustment.findFirst({
+        where: { id: adjustmentId, payroll: { payrollPeriodId: periodId } },
+      });
+      if (!adjustment) throw new NotFoundException('Adjustment not found');
+      const payroll = await tx.payroll.findUnique({
+        where: { id: adjustment.payrollId },
+      });
+      if (payroll?.isPaid) {
+        throw new BadRequestException('Payroll already paid');
+      }
+
       await tx.payrollAdjustment.delete({ where: { id: adjustmentId } });
 
       // Recalculate payroll totalAmount
@@ -285,14 +270,15 @@ export class PayrollService {
     });
     if (!period) throw new NotFoundException('Payroll period not found');
 
-    const payroll = await this.prisma.payroll.findFirst({
-      where: { id: payrollId, payrollPeriodId: periodId },
-    });
-    if (!payroll) throw new NotFoundException('Payroll record not found');
-
-    if (payroll.isPaid) throw new BadRequestException('Payroll already paid');
-
     return this.prisma.$transaction(async (tx) => {
+      await this.lockPeriod(tx, periodId);
+
+      const payroll = await tx.payroll.findFirst({
+        where: { id: payrollId, payrollPeriodId: periodId },
+      });
+      if (!payroll) throw new NotFoundException('Payroll record not found');
+      if (payroll.isPaid) throw new BadRequestException('Payroll already paid');
+
       await tx.payroll.update({
         where: { id: payrollId },
         data: { isPaid: true, paidAt: new Date() },
@@ -311,27 +297,34 @@ export class PayrollService {
     if (!period) throw new NotFoundException('Payroll period not found');
 
     return this.prisma.$transaction(async (tx) => {
+      await this.lockPeriod(tx, periodId);
+
       await tx.payroll.updateMany({
         where: { payrollPeriodId: periodId, isPaid: false },
         data: { isPaid: true, paidAt: new Date() },
       });
 
-      const payrolls = await tx.payroll.findMany({
-        where: { payrollPeriodId: periodId },
-      });
-
-      const totalAmount = payrolls.reduce(
-        (sum, p) => sum + Number(p.totalAmount),
-        0,
-      );
-
-      await tx.payrollPeriod.update({
-        where: { id: periodId },
-        data: { paidAmount: totalAmount, status: 'PAID' },
-      });
+      await this.recalculatePeriod(tx, periodId);
 
       return this.findOneWithClient(tx, storeId, periodId);
     });
+  }
+
+  /**
+   * Every change to a period takes this first. Paying, adjusting and
+   * recalculating all read a payroll and write a total back, so whichever ran
+   * second used to work from figures the first had already replaced.
+   */
+  private async lockPeriod(tx: Prisma.TransactionClient, periodId: string) {
+    await tx.$queryRaw`SELECT id FROM payroll_periods WHERE id = ${periodId} FOR UPDATE`;
+  }
+
+  private netAdjustments(adjustments: { type: string; amount: unknown }[]) {
+    return adjustments.reduce(
+      (sum, a) =>
+        a.type === 'BONUS' ? sum + Number(a.amount) : sum - Number(a.amount),
+      0,
+    );
   }
 
   private async recalculatePayroll(tx: any, payrollId: string) {
@@ -340,19 +333,10 @@ export class PayrollService {
       include: { adjustments: true },
     });
 
-    let bonuses = 0;
-    let deductions = 0;
-
-    for (const adj of payroll.adjustments) {
-      if (adj.type === 'BONUS') bonuses += Number(adj.amount);
-      else deductions += Number(adj.amount);
-    }
-
     const totalAmount =
       Number(payroll.baseSalary) +
       Number(payroll.commission) +
-      bonuses -
-      deductions;
+      this.netAdjustments(payroll.adjustments);
 
     await tx.payroll.update({
       where: { id: payrollId },

@@ -2,6 +2,7 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
+  ConflictException,
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateSupplierDto } from './dto/create-supplier.dto';
@@ -136,6 +137,19 @@ export class SuppliersService {
     }
 
     return this.prisma.$transaction(async (tx) => {
+      // The check above can be out of date by now. Letting the database
+      // compare and subtract in one step stops two payments from settling the
+      // same debt; clamping it to zero afterwards only hid the overpayment.
+      const { count } = await tx.supplier.updateMany({
+        where: { id: supplierId, debt: { gte: dto.amount } },
+        data: { debt: { decrement: dto.amount } },
+      });
+      if (count === 0) {
+        throw new ConflictException(
+          'Payment amount exceeds remaining debt (another payment may have just settled it).',
+        );
+      }
+
       const payment = await tx.supplierPayment.create({
         data: {
           storeId,
@@ -145,21 +159,6 @@ export class SuppliersService {
           notes: dto.notes,
           localId: dto.localId ?? null,
         },
-      });
-
-      await tx.supplier.update({
-        where: { id: supplierId },
-        data: {
-          debt: {
-            decrement: dto.amount,
-          },
-        },
-      });
-
-      // Ensure debt doesn't go below 0
-      await tx.supplier.updateMany({
-        where: { id: supplierId, debt: { lt: 0 } },
-        data: { debt: 0 },
       });
 
       return payment;
