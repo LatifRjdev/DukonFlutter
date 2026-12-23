@@ -113,7 +113,9 @@ export class CustomersService {
         customerId,
         storeId,
         debtAmount: { gt: 0 },
-        status: 'COMPLETED',
+        // A partly returned sale can still be owed for. Leaving it out hid
+        // the only row the customer could pay against.
+        status: { in: ['COMPLETED', 'PARTIALLY_RETURNED'] },
       },
       orderBy: { createdAt: 'desc' },
       select: {

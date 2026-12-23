@@ -34,6 +34,8 @@ function makePrismaFake() {
     paidAmount: Prisma.Decimal;
     change: Prisma.Decimal;
     debtAmount: Prisma.Decimal;
+    refundedAmount: Prisma.Decimal;
+    refundedDebt: Prisma.Decimal;
     customerId: string | null;
     status: string;
     items: any[];
@@ -49,6 +51,9 @@ function makePrismaFake() {
   let saleItemSeq = 0;
 
   const tx = {
+    // Row locks. A Map has no concurrency to guard against; the races are
+    // covered against real Postgres in test/shift-cash.e2e-spec.ts.
+    $queryRaw: jest.fn(async () => []),
     receiptCounter: fakeReceiptCounter(),
     product: {
       findMany: jest.fn(async ({ where }: any) => {
@@ -83,6 +88,11 @@ function makePrismaFake() {
       }),
     },
     sale: {
+      findUniqueOrThrow: jest.fn(async ({ where }: any) => {
+        const s = sales.get(where.id);
+        if (!s) throw new Error('sale not found');
+        return { ...s };
+      }),
       create: jest.fn(async ({ data }: any) => {
         const id = `sale-${++saleSeq}`;
         const items = (data.items?.create ?? []).map((it: any) => ({
@@ -103,6 +113,8 @@ function makePrismaFake() {
           paidAmount: data.paidAmount,
           change: data.change,
           debtAmount: data.debtAmount,
+          refundedAmount: new Prisma.Decimal(0),
+          refundedDebt: new Prisma.Decimal(0),
           customerId: data.customerId ?? null,
           status: 'COMPLETED',
           items,
