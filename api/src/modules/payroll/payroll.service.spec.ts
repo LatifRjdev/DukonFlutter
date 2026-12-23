@@ -182,6 +182,9 @@ function makePrismaFake(): {
   );
 
   const api: any = {
+    // The period lock. The races it settles run against real Postgres in
+    // test/payroll-supplier-payments.e2e-spec.ts.
+    $queryRaw: jest.fn(async () => []),
     _periods: periods,
     _staff: staffList,
     _payrolls: payrolls,
@@ -304,8 +307,9 @@ function makePrismaFake(): {
       findMany: jest.fn(async ({ where }: any = {}) =>
         Array.from(payrolls.values()).filter(
           (p) =>
-            !where?.payrollPeriodId ||
-            p.payrollPeriodId === where.payrollPeriodId,
+            (!where?.payrollPeriodId ||
+              p.payrollPeriodId === where.payrollPeriodId) &&
+            (!where?.staffId || p.staffId === where.staffId),
         ),
       ),
       upsert: jest.fn(async ({ where, create, update }: any) => {
