@@ -20,7 +20,9 @@ export interface TelegramMessage {
   message_id: number;
   chat: TelegramChat;
   text?: string;
-  contact?: { phone_number: string };
+  from?: { id: number };
+  /** `user_id` is absent when the contact is not a Telegram user. */
+  contact?: { phone_number: string; user_id?: number };
 }
 
 /** The subset of a webhook Update that TelegramService reads. */
