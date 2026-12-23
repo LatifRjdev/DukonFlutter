@@ -4,7 +4,6 @@ import { BadRequestException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { SalesService } from './sales.service';
 import { PrismaService } from '../../prisma/prisma.service';
-import { RedisService } from '../../redis/redis.service';
 import { AuditLogService } from '../../common/audit/audit-log.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { LoyaltyService } from '../loyalty/loyalty.service';
@@ -35,6 +34,8 @@ function makePrismaFake() {
     paidAmount: Prisma.Decimal;
     change: Prisma.Decimal;
     debtAmount: Prisma.Decimal;
+    refundedAmount: Prisma.Decimal;
+    refundedDebt: Prisma.Decimal;
     customerId: string | null;
     status: string;
     items: any[];
@@ -50,6 +51,10 @@ function makePrismaFake() {
   let saleItemSeq = 0;
 
   const tx = {
+    // Row locks. A Map has no concurrency to guard against; the races are
+    // covered against real Postgres in test/shift-cash.e2e-spec.ts.
+    $queryRaw: jest.fn(async () => []),
+    receiptCounter: fakeReceiptCounter(),
     product: {
       findMany: jest.fn(async ({ where }: any) => {
         const ids: string[] = where.id?.in ?? [];
@@ -83,6 +88,11 @@ function makePrismaFake() {
       }),
     },
     sale: {
+      findUniqueOrThrow: jest.fn(async ({ where }: any) => {
+        const s = sales.get(where.id);
+        if (!s) throw new Error('sale not found');
+        return { ...s };
+      }),
       create: jest.fn(async ({ data }: any) => {
         const id = `sale-${++saleSeq}`;
         const items = (data.items?.create ?? []).map((it: any) => ({
@@ -103,6 +113,8 @@ function makePrismaFake() {
           paidAmount: data.paidAmount,
           change: data.change,
           debtAmount: data.debtAmount,
+          refundedAmount: new Prisma.Decimal(0),
+          refundedDebt: new Prisma.Decimal(0),
           customerId: data.customerId ?? null,
           status: 'COMPLETED',
           items,
@@ -229,11 +241,10 @@ function makePrismaFake() {
   };
 }
 
-function fakeRedis(): Pick<RedisService, 'incr'> {
-  let n = 0;
-  return {
-    incr: jest.fn(async (_k: string) => ++n),
-  } as any;
+/** The counter row, which starts from nothing. */
+function fakeReceiptCounter() {
+  let lastNo = 0;
+  return { upsert: jest.fn(async () => ({ lastNo: ++lastNo })) };
 }
 
 describe('SalesService', () => {
@@ -257,7 +268,6 @@ describe('SalesService', () => {
       providers: [
         SalesService,
         { provide: PrismaService, useValue: prisma },
-        { provide: RedisService, useValue: fakeRedis() },
         // D.3 — AuditLogService is fire-and-forget; tests don't care
         // about it but the DI container does.
         { provide: AuditLogService, useValue: { record: jest.fn() } },
@@ -754,6 +764,7 @@ describe('SalesService', () => {
 
 function makeUsdSaleFake() {
   const tx = {
+    receiptCounter: fakeReceiptCounter(),
     product: {
       findMany: jest.fn(async () => [
         {
@@ -836,7 +847,6 @@ describe('SalesService — big-sale notification (USD store)', () => {
       providers: [
         SalesService,
         { provide: PrismaService, useValue: makeUsdSaleFake() },
-        { provide: RedisService, useValue: fakeRedis() },
         { provide: NotificationsService, useValue: { sendPush: sendPushMock } },
         {
           provide: AuditLogService,

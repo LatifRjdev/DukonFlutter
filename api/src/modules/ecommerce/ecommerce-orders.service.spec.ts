@@ -24,6 +24,8 @@ const flushPromises = () => new Promise((resolve) => setImmediate(resolve));
 
 function makePrismaFake() {
   const tx = {
+    // Row locks; the race they close is covered in test/shift-cash.e2e-spec.ts.
+    $queryRaw: jest.fn(async () => []),
     customer: {
       upsert: jest.fn(async ({ create }: any) => ({ id: 'cust-1', ...create })),
     },
@@ -34,6 +36,10 @@ function makePrismaFake() {
         items: [],
       })),
       findUnique: jest.fn(async () => null as any),
+      findUniqueOrThrow: jest.fn(async () => ({
+        id: 'sale-1',
+        status: 'COMPLETED',
+      })),
       update: jest.fn(async ({ data }: any) => ({ id: 'sale-1', ...data })),
     },
     saleItem: {
@@ -288,7 +294,7 @@ describe('EcommerceOrdersService', () => {
       externalOrderId: 'site-order-1',
     });
     (prisma.__tx.saleItem.findMany as jest.Mock).mockResolvedValue([
-      { productId: 'p1', quantity: 2 },
+      { productId: 'p1', quantity: 2, refundedQuantity: 0 },
     ]);
 
     await service.handleWebhook('store-1', 'valid-key', {
@@ -527,7 +533,7 @@ describe('EcommerceOrdersService — end-to-end scenario (real EcommerceOutbound
       externalOrderId: 'site-order-1',
     });
     (prisma.__tx.saleItem.findMany as jest.Mock).mockResolvedValue([
-      { productId: 'p1', quantity: 2 },
+      { productId: 'p1', quantity: 2, refundedQuantity: 0 },
     ]);
 
     await service.handleWebhook('store-1', 'valid-key', {

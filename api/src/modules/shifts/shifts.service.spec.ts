@@ -49,6 +49,10 @@ function makePrismaFake() {
     status: 'COMPLETED' | 'RETURNED' | 'PARTIALLY_RETURNED' | 'PENDING';
     paymentType: 'CASH' | 'CARD' | 'DEBT' | 'MIXED';
     total: Prisma.Decimal;
+    paidAmount: Prisma.Decimal;
+    change: Prisma.Decimal;
+    refundedAmount: Prisma.Decimal;
+    refundedDebt: Prisma.Decimal;
   };
 
   const staff = new Map<string, StaffRow>();
@@ -57,7 +61,10 @@ function makePrismaFake() {
   let shiftSeq = 0;
   const newShiftId = () => `shift-${++shiftSeq}`;
 
-  return {
+  const fake = {
+    // Row lock; the race it closes needs a real database to show.
+    $queryRaw: jest.fn(async () => []),
+    $transaction: jest.fn(async (cb: any): Promise<any> => cb(fake)),
     _staff: staff,
     _shifts: shifts,
     _sales: sales,
@@ -139,8 +146,8 @@ function makePrismaFake() {
           if (where.status) {
             if (typeof where.status === 'string') {
               if (s.status !== where.status) return false;
-            } else if (where.status.in) {
-              if (!where.status.in.includes(s.status)) return false;
+            } else if (where.status.not && s.status === where.status.not) {
+              return false;
             }
           }
           return true;
@@ -151,11 +158,33 @@ function makePrismaFake() {
       groupBy: jest.fn(async () => []),
     },
   };
+  return fake;
 }
 
 describe('ShiftsService', () => {
   let service: ShiftsService;
   let prisma: ReturnType<typeof makePrismaFake>;
+
+  /** A sale in the shape the drawer math reads. Credit sales pay nothing. */
+  const seedSale = (
+    id: string,
+    shiftId: string,
+    paymentType: 'CASH' | 'CARD' | 'DEBT',
+    total: number,
+    refunded = 0,
+  ) =>
+    prisma._sales.set(id, {
+      id,
+      shiftId,
+      storeId: 'store-A',
+      status: refunded ? 'RETURNED' : 'COMPLETED',
+      paymentType,
+      total: new Prisma.Decimal(total),
+      paidAmount: new Prisma.Decimal(paymentType === 'DEBT' ? 0 : total),
+      change: new Prisma.Decimal(0),
+      refundedAmount: new Prisma.Decimal(refunded),
+      refundedDebt: new Prisma.Decimal(0),
+    });
 
   const seedStaff = (overrides: Partial<any> = {}) => {
     const row = {
@@ -228,57 +257,31 @@ describe('ShiftsService', () => {
         { openingCash: 100 } as any,
       );
 
-      // 80 cash + 50 card + 30 debt + 20 returned
-      prisma._sales.set('s1', {
-        id: 's1',
-        shiftId: opened.id,
-        storeId: 'store-A',
-        status: 'COMPLETED',
-        paymentType: 'CASH',
-        total: new Prisma.Decimal(80),
-      });
-      prisma._sales.set('s2', {
-        id: 's2',
-        shiftId: opened.id,
-        storeId: 'store-A',
-        status: 'COMPLETED',
-        paymentType: 'CARD',
-        total: new Prisma.Decimal(50),
-      });
-      prisma._sales.set('s3', {
-        id: 's3',
-        shiftId: opened.id,
-        storeId: 'store-A',
-        status: 'COMPLETED',
-        paymentType: 'DEBT',
-        total: new Prisma.Decimal(30),
-      });
-      prisma._sales.set('s4', {
-        id: 's4',
-        shiftId: opened.id,
-        storeId: 'store-A',
-        status: 'RETURNED',
-        paymentType: 'CASH',
-        total: new Prisma.Decimal(20),
-      });
+      // 80 cash + 50 card + 30 debt, and a 20 cash sale returned in full
+      seedSale('s1', opened.id, 'CASH', 80);
+      seedSale('s2', opened.id, 'CARD', 50);
+      seedSale('s3', opened.id, 'DEBT', 30);
+      seedSale('s4', opened.id, 'CASH', 20, 20);
 
       const result: any = await service.closeShift(
         'store-A',
         opened.id,
         'user-1',
-        { closingCash: 160 } as any,
+        { closingCash: 180 } as any,
       );
 
       expect(result.status).toBe('CLOSED');
       expect(result.closedAt).toBeInstanceOf(Date);
-      expect(Number(result.cashSales)).toBe(80);
+      expect(Number(result.cashSales)).toBe(100);
       expect(Number(result.cardSales)).toBe(50);
       expect(Number(result.debtSales)).toBe(30);
       expect(Number(result.returnsTotal)).toBe(20);
-      expect(result.salesCount).toBe(3);
+      expect(result.salesCount).toBe(4);
       expect(result.returnsCount).toBe(1);
-      // expected = openingCash(100) + cashSales(80) - returnsTotal(20) - withdrawals(0) = 160
-      expect(Number(result.expectedCash)).toBe(160);
+      // 100 opening + 100 taken in cash - 20 handed back. This test used to
+      // expect 160: the returned sale was left out of the takings and then
+      // subtracted from them as well.
+      expect(Number(result.expectedCash)).toBe(180);
       // closing matched expected exactly
       expect(Number(result.difference)).toBe(0);
     });
@@ -290,14 +293,7 @@ describe('ShiftsService', () => {
         'user-1',
         { openingCash: 100 } as any,
       );
-      prisma._sales.set('s1', {
-        id: 's1',
-        shiftId: opened.id,
-        storeId: 'store-A',
-        status: 'COMPLETED',
-        paymentType: 'CASH',
-        total: new Prisma.Decimal(50),
-      });
+      seedSale('s1', opened.id, 'CASH', 50);
       const result: any = await service.closeShift(
         'store-A',
         opened.id,

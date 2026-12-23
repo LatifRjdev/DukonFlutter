@@ -1,12 +1,12 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../prisma/prisma.service';
-import TelegramBot from 'node-telegram-bot-api';
+import { TelegramBotClient, TelegramUpdate } from './telegram-bot.client';
 
 @Injectable()
 export class TelegramService {
   private readonly logger = new Logger(TelegramService.name);
-  private bot: TelegramBot | null = null;
+  private bot: TelegramBotClient | null = null;
 
   constructor(
     private prisma: PrismaService,
@@ -20,17 +20,13 @@ export class TelegramService {
       return;
     }
 
-    try {
-      // Use polling=false; we receive updates via webhook
-      this.bot = new TelegramBot(token, { polling: false });
-      this.logger.log('Telegram bot initialized');
-    } catch (err) {
-      this.logger.error('Failed to initialize Telegram bot', err);
-    }
+    // Updates arrive via the webhook; this client only sends.
+    this.bot = new TelegramBotClient(token);
+    this.logger.log('Telegram bot initialized');
   }
 
   /** Process a Telegram Update object received at the webhook endpoint. */
-  async handleWebhook(update: TelegramBot.Update): Promise<void> {
+  async handleWebhook(update: TelegramUpdate): Promise<void> {
     if (!this.bot) return;
 
     const message = update.message;
@@ -58,19 +54,33 @@ export class TelegramService {
 
     // Handle shared contact (phone number)
     if (message.contact?.phone_number) {
+      // Anyone can forward anyone's contact card. Only a person's own card
+      // carries their own user id, and only in a private chat is the chat
+      // theirs: otherwise receipts and shop reports go to whoever asked.
+      const senderId = message.from?.id;
+      if (
+        senderId === undefined ||
+        message.contact.user_id !== senderId ||
+        chatId !== senderId
+      ) {
+        await this.bot.sendMessage(
+          chatId,
+          'Можно привязать только свой номер. Нажмите кнопку «📱 Поделиться номером» в личном чате с ботом.',
+        );
+        return;
+      }
+
       const rawPhone = message.contact.phone_number.replace(/\D/g, '');
       // Normalize to +992XXXXXXXXX format
-      const phone = rawPhone.startsWith('992')
-        ? `+${rawPhone}`
-        : `+${rawPhone}`;
+      const phone = rawPhone.length === 9 ? `+992${rawPhone}` : `+${rawPhone}`;
 
       // Look up both customer and user in parallel
-      const [customer, user] = await Promise.all([
-        this.prisma.customer.findFirst({ where: { phone } }),
+      const [customers, user] = await Promise.all([
+        this.prisma.customer.findMany({ where: { phone } }),
         this.prisma.user.findUnique({ where: { phone } }),
       ]);
 
-      if (!customer && !user) {
+      if (customers.length === 0 && !user) {
         await this.bot.sendMessage(
           chatId,
           'Номер не найден в системе. Обратитесь к продавцу.',
@@ -78,14 +88,15 @@ export class TelegramService {
         return;
       }
 
-      if (customer) {
-        await this.prisma.customer.update({
-          where: { id: customer.id },
+      // The same person is a separate customer in every shop they buy from.
+      if (customers.length > 0) {
+        await this.prisma.customer.updateMany({
+          where: { phone },
           data: { telegramChatId: String(chatId) },
         });
         await this.bot.sendMessage(
           chatId,
-          `✅ Номер привязан! Теперь вы будете получать чеки в Telegram, ${customer.name}.`,
+          `✅ Номер привязан! Теперь вы будете получать чеки в Telegram, ${customers[0].name}.`,
         );
       }
 

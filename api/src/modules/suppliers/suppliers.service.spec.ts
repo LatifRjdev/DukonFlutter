@@ -1,10 +1,6 @@
 import 'reflect-metadata';
 import { Test } from '@nestjs/testing';
-import {
-  Logger,
-  BadRequestException,
-  NotFoundException,
-} from '@nestjs/common';
+import { Logger, BadRequestException, NotFoundException } from '@nestjs/common';
 import { SuppliersService } from './suppliers.service';
 import { PrismaService } from '../../prisma/prisma.service';
 
@@ -72,6 +68,12 @@ function makePrismaFake() {
           if (where.id && s.id !== where.id) continue;
           if (where.debt?.lt !== undefined) {
             if (!(s.debt < where.debt.lt)) continue;
+          }
+          if (where.debt?.gte !== undefined && s.debt < where.debt.gte)
+            continue;
+          if (data.debt?.decrement !== undefined) {
+            s.debt -= data.debt.decrement;
+            count++;
           }
           if (typeof data.debt === 'number') {
             s.debt = data.debt;
@@ -203,14 +205,14 @@ describe('SuppliersService', () => {
   describe('findOne (scoping)', () => {
     it('should throw NotFoundException when supplier belongs to a different store', async () => {
       seedSupplier({ id: 'sup-A', storeId: 'store-A' });
-      await expect(
-        service.findOne('store-B', 'sup-A'),
-      ).rejects.toBeInstanceOf(NotFoundException);
+      await expect(service.findOne('store-B', 'sup-A')).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
     });
   });
 
   describe('findAll (scoping)', () => {
-    it('should NOT return another store\'s suppliers when listing for a store', async () => {
+    it("should NOT return another store's suppliers when listing for a store", async () => {
       seedSupplier({ id: 'sup-A', storeId: 'store-A', name: 'AcmeA' });
       seedSupplier({ id: 'sup-B', storeId: 'store-B', name: 'OtherB' });
 

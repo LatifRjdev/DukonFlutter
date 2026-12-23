@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/theme_extensions.dart';
+import '../../../core/utils/money.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_gradients.dart';
 import '../../../core/theme/app_shadows.dart';
@@ -46,10 +46,7 @@ class _PosCheckoutPageState extends State<PosCheckoutPage> {
   String? _storeId;
   String _selectedPaymentMethod = 'CASH';
 
-  String _formatPrice(double value) {
-    final formatter = NumberFormat('#,##0', 'ru');
-    return '${formatter.format(value)} TJS';
-  }
+  String _formatPrice(double value) => '${formatMoney(value)} TJS';
 
   @override
   void initState() {
@@ -957,7 +954,7 @@ class _PosCheckoutPageState extends State<PosCheckoutPage> {
   void _showDiscountDialog(CartState cart) {
     final l10n = AppLocalizations.of(context)!;
     final controller = TextEditingController(
-      text: cart.discount > 0 ? cart.discount.toStringAsFixed(0) : '',
+      text: cart.discount > 0 ? moneyInputText(cart.discount) : '',
     );
     String discountType = cart.discountType;
 
@@ -1044,7 +1041,7 @@ class _PosCheckoutPageState extends State<PosCheckoutPage> {
             ),
             TextButton(
               onPressed: () {
-                final value = double.tryParse(controller.text) ?? 0;
+                final value = parseMoneyInput(controller.text);
                 context.read<CartBloc>().add(
                   CartDiscountApplied(discount: value, type: discountType));
                 Navigator.pop(ctx);

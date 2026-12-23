@@ -6,7 +6,6 @@ import {
   Logger,
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
-import { RedisService } from '../../redis/redis.service';
 import { AuditLogService } from '../../common/audit/audit-log.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { CreateSaleDto } from './dto/create-sale.dto';
@@ -18,8 +17,11 @@ import {
   LoyaltyService,
   isBirthday,
   addDays,
+  redemptionFor,
 } from '../loyalty/loyalty.service';
 import { EcommerceOutboundService } from '../ecommerce/ecommerce-outbound.service';
+import { lockSale } from '../../common/prisma/lock-sale';
+import { closedShiftFigures, computeShiftTotals } from '../shifts/shift-totals';
 
 @Injectable()
 export class SalesService {
@@ -27,7 +29,6 @@ export class SalesService {
 
   constructor(
     private prisma: PrismaService,
-    private redis: RedisService,
     private audit: AuditLogService,
     private notifications: NotificationsService,
     private loyaltyService: LoyaltyService,
@@ -41,7 +42,7 @@ export class SalesService {
   // the alert (useful for low-volume merchants who'd be spammed).
   private readonly DEFAULT_BIG_SALE_THRESHOLD = 1000;
 
-  async create(storeId: string, dto: CreateSaleDto) {
+  async create(storeId: string, dto: CreateSaleDto, sellerUserId?: string) {
     Sentry.addBreadcrumb({
       category: 'sales',
       message: 'sale.create',
@@ -102,6 +103,8 @@ export class SalesService {
         );
       }
     }
+    const staffId =
+      dto.staffId ?? (await this.findSellerStaffId(storeId, sellerUserId));
     if (dto.customerId) {
       const customer = await this.prisma.customer.findFirst({
         where: { id: dto.customerId, storeId },
@@ -180,10 +183,30 @@ export class SalesService {
       let saleDiscount = new Prisma.Decimal(dto.discount || 0);
       if (dto.discountType === 'PERCENTAGE') {
         const pct = Math.min(Math.max(dto.discount || 0, 0), 100);
-        saleDiscount = subtotal.mul(pct).div(100);
+        // Whole cents: a till cannot take 96.57333, and without rounding the
+        // nearest payable amount falls short of the total and is refused.
+        saleDiscount = subtotal.mul(pct).div(100).toDecimalPlaces(2);
       } else if (saleDiscount.gt(subtotal)) {
         saleDiscount = subtotal;
       }
+
+      // Redeemed points are money off, so they belong in the total before it
+      // is compared with what was paid. They are stored as part of
+      // sale.discount, which keeps subtotal - discount = total and makes a
+      // refund return what was paid rather than the price before points.
+      const loyaltySettings = await this.activeLoyaltySettings(
+        tx,
+        storeId,
+        dto.customerId,
+      );
+      const redemption = loyaltySettings
+        ? redemptionFor(
+            dto.redemptionPoints ?? 0,
+            loyaltySettings.pointValue,
+            subtotal.sub(saleDiscount),
+          )
+        : { points: 0, value: new Prisma.Decimal(0) };
+      saleDiscount = saleDiscount.add(redemption.value);
 
       const total = subtotal.sub(saleDiscount);
       const paidAmount = new Prisma.Decimal(dto.paidAmount);
@@ -222,15 +245,17 @@ export class SalesService {
 
       // F4.3: now safe to allocate a receipt number — every validation
       // above has passed, so this number will land in the DB.
-      const receiptNo = await this.generateReceiptNo(storeId);
+      const receiptNo = await this.nextReceiptNo(tx, storeId);
+
+      const shift = await this.lockSaleShift(tx, storeId, staffId, dto);
 
       // Create sale
       const sale = await tx.sale.create({
         data: {
           storeId,
           customerId: dto.customerId,
-          staffId: dto.staffId,
-          shiftId: dto.shiftId,
+          staffId,
+          shiftId: shift?.id,
           receiptNo,
           subtotal,
           discount: saleDiscount,
@@ -251,6 +276,18 @@ export class SalesService {
         },
         include: { items: true, customer: true },
       });
+
+      // An offline sale can sync after its shift closed. The cash was counted
+      // at closing, so without this the shift shows a surplus forever.
+      if (shift?.status === 'CLOSED' && shift.closingCash) {
+        await tx.shift.update({
+          where: { id: shift.id },
+          data: closedShiftFigures(
+            await computeShiftTotals(tx, shift),
+            shift.closingCash,
+          ),
+        });
+      }
 
       // Decrement product quantities and create stock movements.
       //
@@ -304,102 +341,81 @@ export class SalesService {
       }
 
       // ── LOYALTY INTEGRATION ────────────────────────────────────────
-      if (dto.customerId) {
-        const [sub, loyaltySettings] = await Promise.all([
-          tx.subscription.findUnique({
-            where: { storeId },
-            select: { plan: true },
-          }),
-          tx.loyaltySettings.findUnique({
-            where: { storeId },
-          }),
-        ]);
+      if (dto.customerId && loyaltySettings) {
+        // Read after the customer update above, which holds the row lock:
+        // two sales cannot both see, and spend, the same balance.
+        const customerRow = await tx.customer.findUnique({
+          where: { id: dto.customerId },
+          select: {
+            loyaltyPoints: true,
+            totalSpent: true,
+            birthday: true,
+          },
+        });
 
-        if (loyaltySettings?.isEnabled) {
-          const planConfig = sub?.plan
-            ? await tx.subscriptionPlanConfig.findUnique({
-                where: { plan: sub.plan },
-                select: { hasLoyalty: true },
-              })
-            : null;
+        // totalSpent was already incremented by `total` above in this tx,
+        // so subtract to get the pre-sale value for isFirstSale check.
+        const preSaleTotalSpent = new Prisma.Decimal(
+          customerRow?.totalSpent ?? 0,
+        ).sub(total);
+        const isFirstSale = preSaleTotalSpent.lte(0);
 
-          if (planConfig?.hasLoyalty) {
-            const customerRow = await tx.customer.findUnique({
-              where: { id: dto.customerId },
-              select: {
-                loyaltyPoints: true,
-                totalSpent: true,
-                birthday: true,
-              },
-            });
+        // The birthday rate applies to the price before points.
+        let effectiveTotal = total.add(redemption.value);
 
-            // totalSpent was already incremented by `total` above in this tx,
-            // so subtract to get the pre-sale value for isFirstSale check.
-            const preSaleTotalSpent = new Prisma.Decimal(
-              customerRow?.totalSpent ?? 0,
-            ).sub(total);
-            const isFirstSale = preSaleTotalSpent.lte(0);
+        // Birthday discount (auto-applied when today matches birthday)
+        if (
+          loyaltySettings.birthdayDiscount &&
+          customerRow?.birthday &&
+          isBirthday(customerRow.birthday)
+        ) {
+          const factor = new Prisma.Decimal(1).sub(
+            new Prisma.Decimal(loyaltySettings.birthdayDiscount).div(100),
+          );
+          effectiveTotal = effectiveTotal.mul(factor).toDecimalPlaces(2);
+        }
 
-            let effectiveTotal = total; // Prisma.Decimal — sale total
-
-            // Birthday discount (auto-applied when today matches birthday)
-            if (
-              loyaltySettings.birthdayDiscount &&
-              customerRow?.birthday &&
-              isBirthday(customerRow.birthday)
-            ) {
-              const factor = new Prisma.Decimal(1).sub(
-                new Prisma.Decimal(loyaltySettings.birthdayDiscount).div(100),
-              );
-              effectiveTotal = effectiveTotal.mul(factor).toDecimalPlaces(2);
-            }
-
-            // Redemption
-            if (dto.redemptionPoints && dto.redemptionPoints > 0) {
-              const currentPoints = customerRow?.loyaltyPoints ?? 0;
-              if (dto.redemptionPoints > currentPoints) {
-                throw new BadRequestException(
-                  `Cannot redeem ${dto.redemptionPoints} points — customer only has ${currentPoints}`,
-                );
-              }
-              const redemptionValue = new Prisma.Decimal(
-                loyaltySettings.pointValue,
-              ).mul(dto.redemptionPoints);
-              effectiveTotal = Prisma.Decimal.max(
-                effectiveTotal.sub(redemptionValue),
-                new Prisma.Decimal(0),
-              );
-              await this.loyaltyService.redeemPoints(tx as any, {
-                customerId: dto.customerId,
-                storeId,
-                saleId: sale.id,
-                points: dto.redemptionPoints,
-              });
-            }
-
-            // Earn points on effectiveTotal
-            const basePoints =
-              Math.floor(
-                effectiveTotal
-                  .div(new Prisma.Decimal(loyaltySettings.amountForPoints))
-                  .toNumber(),
-              ) * loyaltySettings.pointsPerAmount;
-            const bonusPoints = isFirstSale ? loyaltySettings.welcomePoints : 0;
-            const totalEarned = basePoints + bonusPoints;
-
-            if (totalEarned > 0) {
-              const expiresAt = loyaltySettings.pointsExpireDays
-                ? addDays(new Date(), loyaltySettings.pointsExpireDays)
-                : null;
-              await this.loyaltyService.earnPoints(tx as any, {
-                customerId: dto.customerId,
-                storeId,
-                saleId: sale.id,
-                points: totalEarned,
-                expiresAt,
-              });
-            }
+        // Redemption
+        if (redemption.points > 0) {
+          const currentPoints = customerRow?.loyaltyPoints ?? 0;
+          if (redemption.points > currentPoints) {
+            throw new BadRequestException(
+              `Cannot redeem ${redemption.points} points — customer only has ${currentPoints}`,
+            );
           }
+          effectiveTotal = Prisma.Decimal.max(
+            effectiveTotal.sub(redemption.value),
+            new Prisma.Decimal(0),
+          );
+          await this.loyaltyService.redeemPoints(tx as any, {
+            customerId: dto.customerId,
+            storeId,
+            saleId: sale.id,
+            points: redemption.points,
+          });
+        }
+
+        // Earn points on effectiveTotal
+        const basePoints =
+          Math.floor(
+            effectiveTotal
+              .div(new Prisma.Decimal(loyaltySettings.amountForPoints))
+              .toNumber(),
+          ) * loyaltySettings.pointsPerAmount;
+        const bonusPoints = isFirstSale ? loyaltySettings.welcomePoints : 0;
+        const totalEarned = basePoints + bonusPoints;
+
+        if (totalEarned > 0) {
+          const expiresAt = loyaltySettings.pointsExpireDays
+            ? addDays(new Date(), loyaltySettings.pointsExpireDays)
+            : null;
+          await this.loyaltyService.earnPoints(tx as any, {
+            customerId: dto.customerId,
+            storeId,
+            saleId: sale.id,
+            points: totalEarned,
+            expiresAt,
+          });
         }
       }
       // ── END LOYALTY ─────────────────────────────────────────────────
@@ -429,6 +445,89 @@ export class SalesService {
     }
 
     return result;
+  }
+
+  /** The store's loyalty settings, or null when they do not apply. */
+  private async activeLoyaltySettings(
+    tx: Prisma.TransactionClient,
+    storeId: string,
+    customerId?: string,
+  ) {
+    if (!customerId) return null;
+    const [sub, settings] = await Promise.all([
+      tx.subscription.findUnique({
+        where: { storeId },
+        select: { plan: true },
+      }),
+      tx.loyaltySettings.findUnique({ where: { storeId } }),
+    ]);
+    if (!settings?.isEnabled || !sub?.plan) return null;
+    const planConfig = await tx.subscriptionPlanConfig.findUnique({
+      where: { plan: sub.plan },
+      select: { hasLoyalty: true },
+    });
+    return planConfig?.hasLoyalty ? settings : null;
+  }
+
+  /**
+   * The staff record of whoever is making the sale.
+   *
+   * The mobile client sends neither staffId nor shiftId, so both are worked
+   * out here. The server knows who is calling; trusting the client for it is
+   * what left every shift, commission and staff report at zero. An owner of an
+   * older store may have no staff record, and that sale stays unattributed.
+   */
+  private async findSellerStaffId(
+    storeId: string,
+    userId?: string,
+  ): Promise<string | undefined> {
+    if (!userId) return undefined;
+    const staff = await this.prisma.staff.findUnique({
+      where: { storeId_userId: { storeId, userId } },
+      select: { id: true, isActive: true },
+    });
+    return staff?.isActive ? staff.id : undefined;
+  }
+
+  /**
+   * Finds the shift a sale belongs to and locks it, so the shift cannot close
+   * between here and the sale being written and miss it.
+   *
+   * `occurredAt` decides, because an offline sale may arrive after its shift
+   * closed. When no shift covers that moment the seller's open one is used:
+   * a shift opened offline is stamped when it syncs, which is later than the
+   * sales made in it, and a till with a slow clock looks the same.
+   */
+  private async lockSaleShift(
+    tx: Prisma.TransactionClient,
+    storeId: string,
+    staffId: string | undefined,
+    dto: CreateSaleDto,
+  ) {
+    let shiftId = dto.shiftId;
+    if (!shiftId && staffId) {
+      const at = dto.occurredAt ? new Date(dto.occurredAt) : new Date();
+      const shift =
+        (await tx.shift.findFirst({
+          where: {
+            storeId,
+            staffId,
+            openedAt: { lte: at },
+            OR: [{ closedAt: null }, { closedAt: { gte: at } }],
+          },
+          orderBy: { openedAt: 'desc' },
+          select: { id: true },
+        })) ??
+        (await tx.shift.findFirst({
+          where: { storeId, staffId, status: 'OPEN' },
+          select: { id: true },
+        }));
+      shiftId = shift?.id;
+    }
+    if (!shiftId) return null;
+
+    await tx.$queryRaw`SELECT id FROM shifts WHERE id = ${shiftId} FOR UPDATE`;
+    return tx.shift.findUniqueOrThrow({ where: { id: shiftId } });
   }
 
   private async maybeNotifyBigSale(
@@ -543,12 +642,22 @@ export class SalesService {
       },
     });
 
-    const sale = await this.findOne(storeId, saleId);
-    if (sale.status === 'RETURNED' || sale.status === 'CANCELLED') {
-      throw new BadRequestException('Sale is already returned or cancelled');
-    }
+    // Outside the transaction only for the 404 and the product ids below.
+    const { items: saleItems } = await this.findOne(storeId, saleId);
 
     const result = await this.prisma.$transaction(async (tx) => {
+      // Everything this refund is worked out from is read under the lock:
+      // remaining units, remaining debt, status. Read any of it earlier and
+      // two refunds, or a refund and a debt payment, both act on it.
+      await lockSale(tx, saleId);
+      const sale = await tx.sale.findUniqueOrThrow({
+        where: { id: saleId },
+        include: { items: true },
+      });
+      if (sale.status === 'RETURNED' || sale.status === 'CANCELLED') {
+        throw new BadRequestException('Sale is already returned or cancelled');
+      }
+
       // F4.2: track total refunded value so we can decrement customer
       // debt + sale.debtAmount + customer.totalSpent in a consistent
       // single transaction with the stock restore.
@@ -627,6 +736,29 @@ export class SalesService {
         refundedValue = refundedValue.add(lineRefund);
       }
 
+      // BUG-REFUND-2: the old check only looked at whether THIS call's
+      // dto.items fully covered every line item, so a legitimately
+      // full refund spread across multiple calls (e.g. item A refunded
+      // in one call, item B in another) never reached the RETURNED
+      // terminal state. Read the cumulative refundedQuantity for every
+      // line item instead, which is correct regardless of how many
+      // calls it took.
+      const allSaleItems = await tx.saleItem.findMany({
+        where: { saleId },
+      });
+      const allItemsFullyRefunded = allSaleItems.every(
+        (item) => item.refundedQuantity >= item.quantity,
+      );
+
+      // Rounded per refund because that is what is handed over and stored.
+      // The last refund takes whatever is left, so three thirds of 100 come
+      // to 100 and not 99.99.
+      const alreadyRefunded = new Prisma.Decimal(sale.refundedAmount);
+      const refundable = new Prisma.Decimal(sale.total).sub(alreadyRefunded);
+      refundedValue = allItemsFullyRefunded
+        ? refundable
+        : Prisma.Decimal.min(refundedValue.toDecimalPlaces(2), refundable);
+
       // F4.2: if the original sale carried debt and a customer, drop the
       // debt by min(refundedValue, sale.debtAmount). totalSpent goes
       // down by the gross refunded value because the customer no longer
@@ -652,20 +784,6 @@ export class SalesService {
         });
       }
 
-      // BUG-REFUND-2: the old check only looked at whether THIS call's
-      // dto.items fully covered every line item, so a legitimately
-      // full refund spread across multiple calls (e.g. item A refunded
-      // in one call, item B in another) never reached the RETURNED
-      // terminal state. Read the cumulative refundedQuantity for every
-      // line item instead, which is correct regardless of how many
-      // calls it took.
-      const allSaleItems = await tx.saleItem.findMany({
-        where: { saleId },
-      });
-      const allItemsFullyRefunded = allSaleItems.every(
-        (item) => item.refundedQuantity >= item.quantity,
-      );
-
       const newStatus = allItemsFullyRefunded
         ? 'RETURNED'
         : 'PARTIALLY_RETURNED';
@@ -674,6 +792,8 @@ export class SalesService {
         where: { id: saleId },
         data: {
           status: newStatus,
+          refundedAmount: alreadyRefunded.add(refundedValue),
+          refundedDebt: saleDebtDecrement.add(sale.refundedDebt),
           // F4.2: drop the sale's outstanding debt by the same amount we
           // credited back to the customer.
           ...(saleDebtDecrement.gt(0) && {
@@ -701,22 +821,26 @@ export class SalesService {
     // Notify the merchant's e-commerce site of the restored stock levels
     // for every refunded product. Fire-and-forget, same as create() above.
     for (const refundItem of dto.items) {
-      const saleItem = sale.items.find((i) => i.id === refundItem.saleItemId)!;
+      const saleItem = saleItems.find((i) => i.id === refundItem.saleItemId)!;
       void this.ecommerceOutbound.pushStockUpdate(saleItem.productId, storeId);
     }
 
     return result;
   }
 
-  private async generateReceiptNo(storeId: string): Promise<string> {
-    const key = `receipt:${storeId}`;
-    try {
-      const num = await this.redis.incr(key);
-      return `R-${num.toString().padStart(6, '0')}`;
-    } catch {
-      // Fallback: count sales in DB
-      const count = await this.prisma.sale.count({ where: { storeId } });
-      return `R-${(count + 1).toString().padStart(6, '0')}`;
-    }
+  /**
+   * The upsert locks the store's counter until the sale commits, so sales in
+   * one store queue here briefly and a rolled-back sale leaves no gap.
+   */
+  private async nextReceiptNo(
+    tx: Prisma.TransactionClient,
+    storeId: string,
+  ): Promise<string> {
+    const { lastNo } = await tx.receiptCounter.upsert({
+      where: { storeId },
+      create: { storeId, lastNo: 1 },
+      update: { lastNo: { increment: 1 } },
+    });
+    return `R-${lastNo.toString().padStart(6, '0')}`;
   }
 }
