@@ -20,15 +20,18 @@ import { UpdateCategoryDto } from './dto/update-category.dto';
 import { CategoryResponseDto } from './dto/category-response.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { StoreAccessGuard } from '../../common/guards/store-access.guard';
+import { PermissionsGuard } from '../../common/guards/permissions.guard';
+import { Permissions } from '../../common/decorators/permissions.decorator';
 
 @ApiTags('categories')
 @ApiBearerAuth('access-token')
-@UseGuards(JwtAuthGuard, StoreAccessGuard)
+@UseGuards(JwtAuthGuard, StoreAccessGuard, PermissionsGuard)
 @Controller('stores/:storeId/categories')
 export class CategoriesController {
   constructor(private readonly categoriesService: CategoriesService) {}
 
   @Post()
+  @Permissions('categories.manage')
   @ApiOperation({ summary: 'Create a category' })
   @ApiResponse({ status: 201, type: CategoryResponseDto })
   async create(
@@ -53,6 +56,7 @@ export class CategoriesController {
   }
 
   @Put(':id')
+  @Permissions('categories.manage')
   @ApiOperation({ summary: 'Update category' })
   @ApiResponse({ status: 200, type: CategoryResponseDto })
   async update(
@@ -64,6 +68,7 @@ export class CategoriesController {
   }
 
   @Delete(':id')
+  @Permissions('categories.manage')
   @ApiOperation({ summary: 'Delete category' })
   @ApiResponse({ status: 200 })
   async remove(@Param('storeId') storeId: string, @Param('id') id: string) {

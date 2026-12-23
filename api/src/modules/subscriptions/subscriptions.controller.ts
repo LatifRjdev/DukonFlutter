@@ -27,6 +27,8 @@ import {
 } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { StoreAccessGuard } from '../../common/guards/store-access.guard';
+import { PermissionsGuard } from '../../common/guards/permissions.guard';
+import { Permissions } from '../../common/decorators/permissions.decorator';
 import { AdminGuard } from '../../common/guards/admin.guard';
 import { AuditInterceptor } from '../../common/interceptors/audit.interceptor';
 import { SkipThrottle } from '@nestjs/throttler';
@@ -60,7 +62,7 @@ export class SubscriptionPlansController {
 
 @ApiTags('Subscriptions')
 @ApiBearerAuth()
-@UseGuards(JwtAuthGuard, StoreAccessGuard)
+@UseGuards(JwtAuthGuard, StoreAccessGuard, PermissionsGuard)
 @Controller('stores/:storeId/subscription')
 export class SubscriptionsController {
   constructor(private readonly subscriptionsService: SubscriptionsService) {}
@@ -73,7 +75,9 @@ export class SubscriptionsController {
     return this.subscriptionsService.getSubscription(storeId);
   }
 
+  // 'billing.manage' is in no role's list, which leaves it to the owner.
   @Post('request-change')
+  @Permissions('billing.manage')
   @ApiOperation({
     summary: 'Request a plan change — creates a pending payment',
   })
@@ -85,6 +89,7 @@ export class SubscriptionsController {
   }
 
   @Post('upload-receipt/:paymentId')
+  @Permissions('billing.manage')
   @ApiOperation({ summary: 'Upload receipt image for a pending payment' })
   @ApiConsumes('multipart/form-data')
   @ApiBody({

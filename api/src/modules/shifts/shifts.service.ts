@@ -5,6 +5,7 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { OMIT_PAY } from '../staff/staff-pay';
 import { OpenShiftDto } from './dto/open-shift.dto';
 import { CloseShiftDto } from './dto/close-shift.dto';
 import { Prisma } from '@prisma/client';
@@ -43,6 +44,7 @@ export class ShiftsService {
         where: { storeId, staffId, localId: dto.localId },
         include: {
           staff: {
+            omit: OMIT_PAY,
             include: { user: { select: { id: true, name: true } } },
           },
         },
@@ -71,6 +73,7 @@ export class ShiftsService {
       },
       include: {
         staff: {
+          omit: OMIT_PAY,
           include: { user: { select: { id: true, name: true } } },
         },
       },
@@ -155,6 +158,7 @@ export class ShiftsService {
       },
       include: {
         staff: {
+          omit: OMIT_PAY,
           include: { user: { select: { id: true, name: true } } },
         },
       },
@@ -168,6 +172,7 @@ export class ShiftsService {
       where: { storeId, staffId, status: 'OPEN' },
       include: {
         staff: {
+          omit: OMIT_PAY,
           include: { user: { select: { id: true, name: true } } },
         },
       },
@@ -212,6 +217,7 @@ export class ShiftsService {
         take: limit,
         include: {
           staff: {
+            omit: OMIT_PAY,
             include: { user: { select: { id: true, name: true } } },
           },
         },
@@ -227,6 +233,7 @@ export class ShiftsService {
       where: { id: shiftId, storeId },
       include: {
         staff: {
+          omit: OMIT_PAY,
           include: { user: { select: { id: true, name: true } } },
         },
       },
@@ -244,6 +251,7 @@ export class ShiftsService {
       where: { id: shiftId, storeId },
       include: {
         staff: {
+          omit: OMIT_PAY,
           include: { user: { select: { id: true, name: true } } },
         },
       },

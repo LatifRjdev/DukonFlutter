@@ -2,6 +2,8 @@ import { Controller, Get, Post, Put, Delete, Body, Param, Query, UseGuards } fro
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { StoreAccessGuard } from '../../common/guards/store-access.guard';
+import { PermissionsGuard } from '../../common/guards/permissions.guard';
+import { Permissions } from '../../common/decorators/permissions.decorator';
 import { SuppliersService } from './suppliers.service';
 import { CreateSupplierDto } from './dto/create-supplier.dto';
 import { UpdateSupplierDto } from './dto/update-supplier.dto';
@@ -9,12 +11,13 @@ import { CreateSupplierPaymentDto } from './dto/create-payment.dto';
 
 @ApiTags('Suppliers')
 @ApiBearerAuth()
-@UseGuards(JwtAuthGuard, StoreAccessGuard)
+@UseGuards(JwtAuthGuard, StoreAccessGuard, PermissionsGuard)
 @Controller('stores/:storeId/suppliers')
 export class SuppliersController {
   constructor(private suppliersService: SuppliersService) {}
 
   @Post()
+  @Permissions('suppliers.manage')
   @ApiOperation({ summary: 'Create supplier' })
   create(@Param('storeId') storeId: string, @Body() dto: CreateSupplierDto) {
     return this.suppliersService.create(storeId, dto);
@@ -38,6 +41,7 @@ export class SuppliersController {
   }
 
   @Put(':id')
+  @Permissions('suppliers.manage')
   @ApiOperation({ summary: 'Update supplier' })
   update(
     @Param('storeId') storeId: string,
@@ -48,6 +52,7 @@ export class SuppliersController {
   }
 
   @Delete(':id')
+  @Permissions('suppliers.manage')
   @ApiOperation({ summary: 'Delete supplier' })
   remove(@Param('storeId') storeId: string, @Param('id') id: string) {
     return this.suppliersService.remove(storeId, id);
@@ -60,6 +65,7 @@ export class SuppliersController {
   }
 
   @Post(':id/payments')
+  @Permissions('suppliers.manage')
   @ApiOperation({ summary: 'Record payment to supplier' })
   addPayment(
     @Param('storeId') storeId: string,

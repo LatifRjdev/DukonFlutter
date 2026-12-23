@@ -11,6 +11,7 @@ import { CreateStaffDto } from './dto/create-staff.dto';
 import { UpdateStaffDto } from './dto/update-staff.dto';
 import { Prisma, StaffRole } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
+import { checkStaffPermission } from '../../common/guards/permission-check.helper';
 import { assertWithinPlanLimit } from '../../common/guards/plan-limit.helper';
 
 @Injectable()
@@ -81,6 +82,25 @@ export class StaffService {
     });
 
     return staff;
+  }
+
+  /**
+   * Blanks the pay of everyone but the caller, unless the caller manages
+   * staff. The rest of the record is what colleagues need to see.
+   */
+  async hidePay<
+    T extends { userId: string; salary: unknown; commission: unknown },
+  >(storeId: string, callerUserId: string, staff: T[]): Promise<T[]> {
+    const mayManage = await checkStaffPermission(
+      this.prisma,
+      storeId,
+      callerUserId,
+      ['staff.manage'],
+    );
+    if (mayManage) return staff;
+    return staff.map((s) =>
+      s.userId === callerUserId ? s : { ...s, salary: null, commission: null },
+    );
   }
 
   async findAll(storeId: string, search?: string, role?: string) {

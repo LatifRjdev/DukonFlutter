@@ -182,7 +182,9 @@ export class AuthService {
     const hashed = await bcrypt.hash(newPassword, 12);
     await this.prisma.user.update({
       where: { phone },
-      data: { password: hashed },
+      // Someone resetting a password may be doing it because another person
+      // is signed in. Same revocation as changePassword.
+      data: { password: hashed, tokensRevokedAt: new Date() },
     });
     return { message: 'Пароль успешно изменён' };
   }

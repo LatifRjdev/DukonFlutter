@@ -5,6 +5,7 @@ import { LoyaltyController } from './loyalty.controller';
 import { LoyaltyService } from './loyalty.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { StoreAccessGuard } from '../../common/guards/store-access.guard';
+import { PermissionsGuard } from '../../common/guards/permissions.guard';
 import { SubscriptionGuard } from '../../common/guards/subscription.guard';
 
 // Allow all requests through — we are unit-testing the controller delegation,
@@ -33,6 +34,8 @@ describe('LoyaltyController', () => {
       .overrideGuard(JwtAuthGuard)
       .useValue(passThroughGuard)
       .overrideGuard(StoreAccessGuard)
+      .useValue(passThroughGuard)
+      .overrideGuard(PermissionsGuard)
       .useValue(passThroughGuard)
       .overrideGuard(SubscriptionGuard)
       .useValue(passThroughGuard)
