@@ -67,18 +67,17 @@ function makePrismaFake() {
     _users: users,
     _sales: sales,
     customer: {
-      findFirst: jest.fn(async ({ where }: any) => {
-        for (const c of customers.values()) {
-          if (where.phone && c.phone !== where.phone) continue;
-          return { ...c };
-        }
-        return null;
-      }),
-      update: jest.fn(async ({ where, data }: any) => {
-        const c = customers.get(where.id);
-        if (!c) throw new Error('not found');
-        Object.assign(c, data);
-        return { ...c };
+      findMany: jest.fn(async ({ where }: any) =>
+        [...customers.values()]
+          .filter((c) => c.phone === where.phone)
+          .map((c) => ({ ...c })),
+      ),
+      updateMany: jest.fn(async ({ where, data }: any) => {
+        const rows = [...customers.values()].filter(
+          (c) => c.phone === where.phone,
+        );
+        rows.forEach((c) => Object.assign(c, data));
+        return { count: rows.length };
       }),
     },
     user: {
@@ -214,7 +213,8 @@ describe('TelegramService', () => {
         update_id: 1,
         message: {
           chat: { id: 777 },
-          contact: { phone_number: '992900111222' },
+          from: { id: 777 },
+          contact: { phone_number: '992900111222', user_id: 777 },
         },
       } as any);
 
@@ -237,7 +237,8 @@ describe('TelegramService', () => {
         update_id: 1,
         message: {
           chat: { id: 888 },
-          contact: { phone_number: '+992900111222' },
+          from: { id: 888 },
+          contact: { phone_number: '+992900111222', user_id: 888 },
         },
       } as any);
 
@@ -267,7 +268,8 @@ describe('TelegramService', () => {
         update_id: 1,
         message: {
           chat: { id: 999 },
-          contact: { phone_number: '+992900111222' },
+          from: { id: 999 },
+          contact: { phone_number: '+992900111222', user_id: 999 },
         },
       } as any);
 
@@ -283,7 +285,8 @@ describe('TelegramService', () => {
         update_id: 1,
         message: {
           chat: { id: 111 },
-          contact: { phone_number: '+992900000000' },
+          from: { id: 111 },
+          contact: { phone_number: '+992900000000', user_id: 111 },
         },
       } as any);
 
@@ -291,6 +294,86 @@ describe('TelegramService', () => {
         111,
         expect.stringContaining('не найден'),
       );
+    });
+
+    it.each([
+      [
+        'someone else’s contact',
+        { phone_number: '+992900111222', user_id: 42 },
+      ],
+      ['a contact not on Telegram', { phone_number: '+992900111222' }],
+    ])(
+      'should not link the number when the sender shares %s',
+      async (_, contact) => {
+        const service = await buildService();
+        prisma._customers.set('cust-1', {
+          id: 'cust-1',
+          storeId: 'store-1',
+          name: 'Alisher',
+          phone: '+992900111222',
+          telegramChatId: null,
+        });
+        prisma._users.set('user-1', {
+          id: 'user-1',
+          phone: '+992900111222',
+          telegramChatId: 'real-owner',
+        });
+
+        await service.handleWebhook({
+          message: { chat: { id: 777 }, from: { id: 777 }, contact },
+        } as any);
+
+        expect(prisma._customers.get('cust-1')!.telegramChatId).toBeNull();
+        expect(prisma._users.get('user-1')!.telegramChatId).toBe('real-owner');
+        expect(botInstance.sendMessage).toHaveBeenCalledTimes(1);
+        expect(botInstance.sendMessage.mock.calls[0][1]).toContain(
+          'свой номер',
+        );
+      },
+    );
+
+    it('should not link a group when a member shares their own number there', async () => {
+      const service = await buildService();
+      prisma._users.set('user-1', {
+        id: 'user-1',
+        phone: '+992900111222',
+        telegramChatId: null,
+      });
+
+      await service.handleWebhook({
+        message: {
+          chat: { id: -100 },
+          from: { id: 777 },
+          contact: { phone_number: '+992900111222', user_id: 777 },
+        },
+      } as any);
+
+      expect(prisma._users.get('user-1')!.telegramChatId).toBeNull();
+    });
+
+    it('should link the customer in every store that has the number', async () => {
+      const service = await buildService();
+      for (const n of [1, 2]) {
+        prisma._customers.set(`cust-${n}`, {
+          id: `cust-${n}`,
+          storeId: `store-${n}`,
+          name: 'Alisher',
+          phone: '+992900111222',
+          telegramChatId: null,
+        });
+      }
+
+      await service.handleWebhook({
+        message: {
+          chat: { id: 777 },
+          from: { id: 777 },
+          contact: { phone_number: '900111222', user_id: 777 },
+        },
+      } as any);
+
+      expect(prisma._customers.get('cust-1')!.telegramChatId).toBe('777');
+      expect(prisma._customers.get('cust-2')!.telegramChatId).toBe('777');
+      expect(botInstance.sendMessage).toHaveBeenCalledTimes(1);
     });
 
     it('should be a no-op when message has neither /start text nor a contact', async () => {
