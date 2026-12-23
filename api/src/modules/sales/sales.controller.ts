@@ -20,8 +20,12 @@ export class SalesController {
   @Post()
   @Permissions('sales.manage')
   @ApiOperation({ summary: 'Create a sale' })
-  create(@Param('storeId') storeId: string, @Body() dto: CreateSaleDto) {
-    return this.salesService.create(storeId, dto);
+  create(
+    @Param('storeId') storeId: string,
+    @Body() dto: CreateSaleDto,
+    @CurrentUser('id') userId: string,
+  ) {
+    return this.salesService.create(storeId, dto, userId);
   }
 
   @Get()
