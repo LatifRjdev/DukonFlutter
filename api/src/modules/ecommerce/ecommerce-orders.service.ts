@@ -9,6 +9,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { EcommerceOutboundService } from './ecommerce-outbound.service';
 import { EcommerceWebhookDto } from './dto/ecommerce-webhook.dto';
+import { lockSale } from '../../common/prisma/lock-sale';
 import { RetryableConflictException } from '../../common/exceptions/retryable-conflict.exception';
 
 // Distinguishable marker thrown from inside the $transaction callback when
@@ -355,7 +356,21 @@ export class EcommerceOrdersService {
     const affectedProductIds: string[] = [];
 
     const updated = await this.prisma.$transaction(async (tx) => {
-      const items = await tx.saleItem.findMany({ where: { saleId: sale.id } });
+      // Webhooks are retried, so two cancels can be in flight at once, and
+      // the shop may already have refunded part of the order at the till.
+      await lockSale(tx, sale.id);
+      const current = await tx.sale.findUniqueOrThrow({
+        where: { id: sale.id },
+      });
+      if (current.status === 'CANCELLED') return current;
+
+      const rows = await tx.saleItem.findMany({ where: { saleId: sale.id } });
+      const items = rows
+        .map((row) => ({
+          ...row,
+          quantity: row.quantity - row.refundedQuantity,
+        }))
+        .filter((row) => row.quantity > 0);
       for (const item of items) {
         await tx.product.update({
           where: { id: item.productId },

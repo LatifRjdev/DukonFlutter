@@ -374,6 +374,10 @@ model Sale {
   paidAmount      Decimal         @db.Decimal(12, 2)
   change          Decimal         @default(0) @db.Decimal(12, 2)
   debtAmount      Decimal         @default(0) @db.Decimal(12, 2)
+  // Value of returned goods after discounts, and the part of it that
+  // cancelled debt rather than being paid out. The rest left the drawer.
+  refundedAmount  Decimal         @default(0) @db.Decimal(12, 2)
+  refundedDebt    Decimal         @default(0) @db.Decimal(12, 2)
   dueDate         DateTime?
   status          SaleStatus      @default(COMPLETED)
   channel         SalesChannel    @default(IN_STORE)

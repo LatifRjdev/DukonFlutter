@@ -60,12 +60,16 @@ export class PayrollService {
         where: {
           staffId: staff.id,
           storeId,
+          status: { not: 'CANCELLED' },
           createdAt: { gte: startDate, lt: endDate },
         },
-        _sum: { total: true },
+        _sum: { total: true, refundedAmount: true },
       });
 
-      const salesTotal = Number(salesAgg._sum.total) || 0;
+      // Commission is on what the customer kept.
+      const salesTotal =
+        (Number(salesAgg._sum.total) || 0) -
+        (Number(salesAgg._sum.refundedAmount) || 0);
       const commission = (salesTotal * commissionRate) / 100;
 
       // Get existing adjustments for this payroll (if any)

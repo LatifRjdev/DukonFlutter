@@ -20,6 +20,8 @@ import {
   addDays,
 } from '../loyalty/loyalty.service';
 import { EcommerceOutboundService } from '../ecommerce/ecommerce-outbound.service';
+import { lockSale } from '../../common/prisma/lock-sale';
+import { closedShiftFigures, computeShiftTotals } from '../shifts/shift-totals';
 
 @Injectable()
 export class SalesService {
@@ -41,7 +43,7 @@ export class SalesService {
   // the alert (useful for low-volume merchants who'd be spammed).
   private readonly DEFAULT_BIG_SALE_THRESHOLD = 1000;
 
-  async create(storeId: string, dto: CreateSaleDto) {
+  async create(storeId: string, dto: CreateSaleDto, sellerUserId?: string) {
     Sentry.addBreadcrumb({
       category: 'sales',
       message: 'sale.create',
@@ -102,6 +104,8 @@ export class SalesService {
         );
       }
     }
+    const staffId =
+      dto.staffId ?? (await this.findSellerStaffId(storeId, sellerUserId));
     if (dto.customerId) {
       const customer = await this.prisma.customer.findFirst({
         where: { id: dto.customerId, storeId },
@@ -224,13 +228,15 @@ export class SalesService {
       // above has passed, so this number will land in the DB.
       const receiptNo = await this.generateReceiptNo(storeId);
 
+      const shift = await this.lockSaleShift(tx, storeId, staffId, dto);
+
       // Create sale
       const sale = await tx.sale.create({
         data: {
           storeId,
           customerId: dto.customerId,
-          staffId: dto.staffId,
-          shiftId: dto.shiftId,
+          staffId,
+          shiftId: shift?.id,
           receiptNo,
           subtotal,
           discount: saleDiscount,
@@ -251,6 +257,18 @@ export class SalesService {
         },
         include: { items: true, customer: true },
       });
+
+      // An offline sale can sync after its shift closed. The cash was counted
+      // at closing, so without this the shift shows a surplus forever.
+      if (shift?.status === 'CLOSED' && shift.closingCash) {
+        await tx.shift.update({
+          where: { id: shift.id },
+          data: closedShiftFigures(
+            await computeShiftTotals(tx, shift),
+            shift.closingCash,
+          ),
+        });
+      }
 
       // Decrement product quantities and create stock movements.
       //
@@ -431,6 +449,67 @@ export class SalesService {
     return result;
   }
 
+  /**
+   * The staff record of whoever is making the sale.
+   *
+   * The mobile client sends neither staffId nor shiftId, so both are worked
+   * out here. The server knows who is calling; trusting the client for it is
+   * what left every shift, commission and staff report at zero. An owner of an
+   * older store may have no staff record, and that sale stays unattributed.
+   */
+  private async findSellerStaffId(
+    storeId: string,
+    userId?: string,
+  ): Promise<string | undefined> {
+    if (!userId) return undefined;
+    const staff = await this.prisma.staff.findUnique({
+      where: { storeId_userId: { storeId, userId } },
+      select: { id: true, isActive: true },
+    });
+    return staff?.isActive ? staff.id : undefined;
+  }
+
+  /**
+   * Finds the shift a sale belongs to and locks it, so the shift cannot close
+   * between here and the sale being written and miss it.
+   *
+   * `occurredAt` decides, because an offline sale may arrive after its shift
+   * closed. When no shift covers that moment the seller's open one is used:
+   * a shift opened offline is stamped when it syncs, which is later than the
+   * sales made in it, and a till with a slow clock looks the same.
+   */
+  private async lockSaleShift(
+    tx: Prisma.TransactionClient,
+    storeId: string,
+    staffId: string | undefined,
+    dto: CreateSaleDto,
+  ) {
+    let shiftId = dto.shiftId;
+    if (!shiftId && staffId) {
+      const at = dto.occurredAt ? new Date(dto.occurredAt) : new Date();
+      const shift =
+        (await tx.shift.findFirst({
+          where: {
+            storeId,
+            staffId,
+            openedAt: { lte: at },
+            OR: [{ closedAt: null }, { closedAt: { gte: at } }],
+          },
+          orderBy: { openedAt: 'desc' },
+          select: { id: true },
+        })) ??
+        (await tx.shift.findFirst({
+          where: { storeId, staffId, status: 'OPEN' },
+          select: { id: true },
+        }));
+      shiftId = shift?.id;
+    }
+    if (!shiftId) return null;
+
+    await tx.$queryRaw`SELECT id FROM shifts WHERE id = ${shiftId} FOR UPDATE`;
+    return tx.shift.findUniqueOrThrow({ where: { id: shiftId } });
+  }
+
   private async maybeNotifyBigSale(
     storeId: string,
     sale: { id: string; total: any; receiptNo: string },
@@ -543,12 +622,22 @@ export class SalesService {
       },
     });
 
-    const sale = await this.findOne(storeId, saleId);
-    if (sale.status === 'RETURNED' || sale.status === 'CANCELLED') {
-      throw new BadRequestException('Sale is already returned or cancelled');
-    }
+    // Outside the transaction only for the 404 and the product ids below.
+    const { items: saleItems } = await this.findOne(storeId, saleId);
 
     const result = await this.prisma.$transaction(async (tx) => {
+      // Everything this refund is worked out from is read under the lock:
+      // remaining units, remaining debt, status. Read any of it earlier and
+      // two refunds, or a refund and a debt payment, both act on it.
+      await lockSale(tx, saleId);
+      const sale = await tx.sale.findUniqueOrThrow({
+        where: { id: saleId },
+        include: { items: true },
+      });
+      if (sale.status === 'RETURNED' || sale.status === 'CANCELLED') {
+        throw new BadRequestException('Sale is already returned or cancelled');
+      }
+
       // F4.2: track total refunded value so we can decrement customer
       // debt + sale.debtAmount + customer.totalSpent in a consistent
       // single transaction with the stock restore.
@@ -627,6 +716,29 @@ export class SalesService {
         refundedValue = refundedValue.add(lineRefund);
       }
 
+      // BUG-REFUND-2: the old check only looked at whether THIS call's
+      // dto.items fully covered every line item, so a legitimately
+      // full refund spread across multiple calls (e.g. item A refunded
+      // in one call, item B in another) never reached the RETURNED
+      // terminal state. Read the cumulative refundedQuantity for every
+      // line item instead, which is correct regardless of how many
+      // calls it took.
+      const allSaleItems = await tx.saleItem.findMany({
+        where: { saleId },
+      });
+      const allItemsFullyRefunded = allSaleItems.every(
+        (item) => item.refundedQuantity >= item.quantity,
+      );
+
+      // Rounded per refund because that is what is handed over and stored.
+      // The last refund takes whatever is left, so three thirds of 100 come
+      // to 100 and not 99.99.
+      const alreadyRefunded = new Prisma.Decimal(sale.refundedAmount);
+      const refundable = new Prisma.Decimal(sale.total).sub(alreadyRefunded);
+      refundedValue = allItemsFullyRefunded
+        ? refundable
+        : Prisma.Decimal.min(refundedValue.toDecimalPlaces(2), refundable);
+
       // F4.2: if the original sale carried debt and a customer, drop the
       // debt by min(refundedValue, sale.debtAmount). totalSpent goes
       // down by the gross refunded value because the customer no longer
@@ -652,20 +764,6 @@ export class SalesService {
         });
       }
 
-      // BUG-REFUND-2: the old check only looked at whether THIS call's
-      // dto.items fully covered every line item, so a legitimately
-      // full refund spread across multiple calls (e.g. item A refunded
-      // in one call, item B in another) never reached the RETURNED
-      // terminal state. Read the cumulative refundedQuantity for every
-      // line item instead, which is correct regardless of how many
-      // calls it took.
-      const allSaleItems = await tx.saleItem.findMany({
-        where: { saleId },
-      });
-      const allItemsFullyRefunded = allSaleItems.every(
-        (item) => item.refundedQuantity >= item.quantity,
-      );
-
       const newStatus = allItemsFullyRefunded
         ? 'RETURNED'
         : 'PARTIALLY_RETURNED';
@@ -674,6 +772,8 @@ export class SalesService {
         where: { id: saleId },
         data: {
           status: newStatus,
+          refundedAmount: alreadyRefunded.add(refundedValue),
+          refundedDebt: saleDebtDecrement.add(sale.refundedDebt),
           // F4.2: drop the sale's outstanding debt by the same amount we
           // credited back to the customer.
           ...(saleDebtDecrement.gt(0) && {
@@ -701,7 +801,7 @@ export class SalesService {
     // Notify the merchant's e-commerce site of the restored stock levels
     // for every refunded product. Fire-and-forget, same as create() above.
     for (const refundItem of dto.items) {
-      const saleItem = sale.items.find((i) => i.id === refundItem.saleItemId)!;
+      const saleItem = saleItems.find((i) => i.id === refundItem.saleItemId)!;
       void this.ecommerceOutbound.pushStockUpdate(saleItem.productId, storeId);
     }
 

@@ -8,6 +8,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { OpenShiftDto } from './dto/open-shift.dto';
 import { CloseShiftDto } from './dto/close-shift.dto';
 import { Prisma } from '@prisma/client';
+import { closedShiftFigures, computeShiftTotals } from './shift-totals';
 
 @Injectable()
 export class ShiftsService {
@@ -80,84 +81,39 @@ export class ShiftsService {
   async closeShift(storeId: string, shiftId: string, userId: string, dto: CloseShiftDto) {
     const staffId = await this.getStaffId(storeId, userId);
 
-    const shift = await this.prisma.shift.findFirst({
-      where: { id: shiftId, storeId, staffId, status: 'OPEN' },
-    });
+    return this.prisma.$transaction(async (tx) => {
+      // A sale being written locks its shift too, so by the time this returns
+      // either the sale is committed and counted below, or it will see the
+      // shift closed and correct the figures itself.
+      await tx.$queryRaw`SELECT id FROM shifts WHERE id = ${shiftId} FOR UPDATE`;
+      const shift = await tx.shift.findFirst({
+        where: { id: shiftId, storeId, staffId, status: 'OPEN' },
+      });
 
-    if (!shift) {
-      throw new NotFoundException(
-        'Active shift not found. It may be already closed or does not belong to you.',
-      );
-    }
-
-    // Aggregate sales within this shift
-    const completedSales = await this.prisma.sale.findMany({
-      where: { shiftId, status: 'COMPLETED' },
-      select: { total: true, paymentType: true },
-    });
-
-    const returnedSales = await this.prisma.sale.findMany({
-      where: { shiftId, status: { in: ['RETURNED', 'PARTIALLY_RETURNED'] } },
-      select: { total: true },
-    });
-
-    let salesTotal = new Prisma.Decimal(0);
-    let cashSales = new Prisma.Decimal(0);
-    let cardSales = new Prisma.Decimal(0);
-    let debtSales = new Prisma.Decimal(0);
-    const salesCount = completedSales.length;
-
-    for (const sale of completedSales) {
-      salesTotal = salesTotal.add(sale.total);
-      if (sale.paymentType === 'CASH') {
-        cashSales = cashSales.add(sale.total);
-      } else if (sale.paymentType === 'CARD') {
-        cardSales = cardSales.add(sale.total);
-      } else if (sale.paymentType === 'DEBT') {
-        debtSales = debtSales.add(sale.total);
-      } else if (sale.paymentType === 'MIXED') {
-        // For MIXED payments, count toward cash (conservative approach)
-        cashSales = cashSales.add(sale.total);
+      if (!shift) {
+        throw new NotFoundException(
+          'Active shift not found. It may be already closed or does not belong to you.',
+        );
       }
-    }
 
-    let returnsTotal = new Prisma.Decimal(0);
-    const returnsCount = returnedSales.length;
-    for (const ret of returnedSales) {
-      returnsTotal = returnsTotal.add(ret.total);
-    }
-
-    const openingCash = shift.openingCash;
-    const cashWithdrawals = shift.cashWithdrawals;
-    const expectedCash = openingCash
-      .add(cashSales)
-      .sub(returnsTotal)
-      .sub(cashWithdrawals);
-
-    const closingCash = new Prisma.Decimal(dto.closingCash);
-    const difference = closingCash.sub(expectedCash);
-
-    return this.prisma.shift.update({
-      where: { id: shiftId },
-      data: {
-        closedAt: new Date(),
-        closingCash: dto.closingCash,
-        salesTotal,
-        salesCount,
-        cashSales,
-        cardSales,
-        debtSales,
-        returnsTotal,
-        returnsCount,
-        expectedCash,
-        difference,
-        status: 'CLOSED',
-      },
-      include: {
-        staff: {
-          include: { user: { select: { id: true, name: true } } },
+      const closingCash = new Prisma.Decimal(dto.closingCash);
+      return tx.shift.update({
+        where: { id: shiftId },
+        data: {
+          ...closedShiftFigures(
+            await computeShiftTotals(tx, shift),
+            closingCash,
+          ),
+          closedAt: new Date(),
+          closingCash,
+          status: 'CLOSED',
         },
-      },
+        include: {
+          staff: {
+            include: { user: { select: { id: true, name: true } } },
+          },
+        },
+      });
     });
   }
 
@@ -253,58 +209,37 @@ export class ShiftsService {
       throw new NotFoundException('Shift not found');
     }
 
-    // Sales breakdown
-    const completedSales = await this.prisma.sale.findMany({
-      where: { shiftId, status: 'COMPLETED' },
-      select: { total: true, paymentType: true },
-    });
-
-    let cashTotal = new Prisma.Decimal(0);
-    let cardTotal = new Prisma.Decimal(0);
-    let debtTotal = new Prisma.Decimal(0);
-    let salesGrandTotal = new Prisma.Decimal(0);
-
-    for (const sale of completedSales) {
-      salesGrandTotal = salesGrandTotal.add(sale.total);
-      if (sale.paymentType === 'CASH') {
-        cashTotal = cashTotal.add(sale.total);
-      } else if (sale.paymentType === 'CARD') {
-        cardTotal = cardTotal.add(sale.total);
-      } else if (sale.paymentType === 'DEBT') {
-        debtTotal = debtTotal.add(sale.total);
-      } else if (sale.paymentType === 'MIXED') {
-        cashTotal = cashTotal.add(sale.total);
-      }
-    }
-
-    // Returns breakdown
-    const returnedSales = await this.prisma.sale.findMany({
-      where: { shiftId, status: { in: ['RETURNED', 'PARTIALLY_RETURNED'] } },
-      select: { total: true },
-    });
-
-    let returnsGrandTotal = new Prisma.Decimal(0);
-    for (const ret of returnedSales) {
-      returnsGrandTotal = returnsGrandTotal.add(ret.total);
-    }
+    // A closed shift reports the figures it closed with, the ones its
+    // `difference` was worked out from. Recomputing would let a refund made
+    // next week change a report that has already been printed and signed.
+    const totals =
+      shift.status === 'CLOSED' && shift.expectedCash
+        ? {
+            salesTotal: shift.salesTotal,
+            salesCount: shift.salesCount,
+            cashSales: shift.cashSales,
+            cardSales: shift.cardSales,
+            debtSales: shift.debtSales,
+            returnsTotal: shift.returnsTotal,
+            returnsCount: shift.returnsCount,
+            cashReturns: shift.openingCash
+              .add(shift.cashSales)
+              .sub(shift.cashWithdrawals)
+              .sub(shift.expectedCash),
+            expectedCash: shift.expectedCash,
+          }
+        : await computeShiftTotals(this.prisma, shift);
 
     // Top 3 products by quantity sold in this shift
     const topProducts = await this.prisma.saleItem.groupBy({
       by: ['productId', 'productName'],
       where: {
-        sale: { shiftId, status: 'COMPLETED' },
+        sale: { shiftId, status: { not: 'CANCELLED' } },
       },
       _sum: { quantity: true, total: true },
       orderBy: { _sum: { quantity: 'desc' } },
       take: 3,
     });
-
-    const openingCash = shift.openingCash;
-    const cashWithdrawals = shift.cashWithdrawals;
-    const expectedCash = openingCash
-      .add(cashTotal)
-      .sub(returnsGrandTotal)
-      .sub(cashWithdrawals);
 
     return {
       shift: {
@@ -318,22 +253,22 @@ export class ShiftsService {
         notes: shift.notes,
       },
       sales: {
-        cashTotal,
-        cardTotal,
-        debtTotal,
-        total: salesGrandTotal,
-        count: completedSales.length,
+        cashTotal: totals.cashSales,
+        cardTotal: totals.cardSales,
+        debtTotal: totals.debtSales,
+        total: totals.salesTotal,
+        count: totals.salesCount,
       },
       returns: {
-        count: returnedSales.length,
-        total: returnsGrandTotal,
+        count: totals.returnsCount,
+        total: totals.returnsTotal,
       },
       cashDrawer: {
-        opening: openingCash,
-        cashSales: cashTotal,
-        cashReturns: new Prisma.Decimal(0),
-        withdrawals: cashWithdrawals,
-        expected: expectedCash,
+        opening: shift.openingCash,
+        cashSales: totals.cashSales,
+        cashReturns: totals.cashReturns,
+        withdrawals: shift.cashWithdrawals,
+        expected: totals.expectedCash,
         actual: shift.closingCash,
         difference: shift.difference,
       },
