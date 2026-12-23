@@ -698,5 +698,42 @@ void main() {
         expect(restocked.quantity, 1);
       });
     });
+
+    group('amounts are whole cents', () {
+      CartItem item(double price, int quantity) => CartItem(
+            productId: 'p1',
+            productName: 'A',
+            unitPrice: price,
+            quantity: quantity,
+          );
+
+      test('should total 3.30 when three items cost 1.10', () {
+        // As doubles this is 3.3000000000000003, which the API refuses and
+        // which no exact payment ever reaches.
+        final cart = CartState(items: [item(1.1, 3)]);
+        expect(cart.subtotal, 3.3);
+        expect(cart.total, 3.3);
+      });
+
+      test('should round a percentage discount', () {
+        final cart = CartState(
+          items: [item(9.99, 10)],
+          discount: 3.33,
+          discountType: 'PERCENTAGE',
+        );
+        expect(cart.discountAmount, 3.33);
+        expect(cart.total, 96.57);
+      });
+
+      test('should round the value of redeemed points half up', () {
+        final cart = CartState(
+          items: [item(10, 1)],
+          loyaltyPointValue: 0.0067,
+          redemptionPoints: 150, // 1.005
+        );
+        expect(cart.loyaltyRedemptionValue, 1.01);
+        expect(cart.total, 8.99);
+      });
+    });
   });
 }

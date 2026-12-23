@@ -20,6 +20,27 @@ export function addDays(date: Date, days: number): Date {
   return d;
 }
 
+/**
+ * What `points` take off `payable`. Points beyond what the amount can absorb
+ * are left with the customer rather than burned for nothing.
+ */
+export function redemptionFor(
+  points: number,
+  pointValue: Prisma.Decimal,
+  payable: Prisma.Decimal,
+): { points: number; value: Prisma.Decimal } {
+  const none = { points: 0, value: new Prisma.Decimal(0) };
+  const rate = new Prisma.Decimal(pointValue);
+  if (points <= 0 || rate.lte(0) || payable.lte(0)) return none;
+
+  const value = rate.mul(points).toDecimalPlaces(2);
+  if (value.lte(payable)) return { points, value };
+  return {
+    points: Math.min(points, payable.div(rate).ceil().toNumber()),
+    value: payable,
+  };
+}
+
 type PrismaTx = Omit<
   PrismaService,
   '$connect' | '$disconnect' | '$on' | '$transaction' | '$use' | '$extends'
@@ -90,7 +111,8 @@ export class LoyaltyService {
         select: { loyaltyPoints: true },
       }),
       this.prisma.loyaltyTransaction.findMany({
-        where: { customerId, storeId },
+        // Zero-point rows only mark an earn as expired with nothing left of it.
+        where: { customerId, storeId, points: { not: 0 } },
         orderBy: { createdAt: 'desc' },
         take: 20,
       }),
@@ -283,72 +305,120 @@ export class LoyaltyService {
   }> {
     const now = new Date();
 
-    const alreadyExpired = await this.prisma.loyaltyTransaction.findMany({
-      where: { type: 'EXPIRE', sourceEarnId: { not: null } },
-      select: { sourceEarnId: true },
-    });
-    const expiredEarnIds = new Set(alreadyExpired.map((r) => r.sourceEarnId!));
+    // NOT EXISTS rather than a list of handled ids: the list grows for ever,
+    // and a query can only carry so many parameters.
+    const candidates = await this.prisma.$queryRaw<
+      { customerId: string; storeId: string }[]
+    >`
+      SELECT DISTINCT e."customerId", e."storeId"
+      FROM loyalty_transactions e
+      WHERE e.type = 'EARN'
+        AND e."expiresAt" < ${now}::timestamptz AT TIME ZONE 'UTC'
+        AND NOT EXISTS (
+          SELECT 1 FROM loyalty_transactions x WHERE x."sourceEarnId" = e.id
+        )`;
 
-    const overdueEarns = await this.prisma.loyaltyTransaction.findMany({
-      where: {
-        type: 'EARN',
-        expiresAt: { lt: now },
-        ...(expiredEarnIds.size > 0 && {
-          NOT: { id: { in: [...expiredEarnIds] } },
-        }),
-      },
-      take: 100,
-    });
-
-    if (overdueEarns.length === 0) return { expired: 0, customersAffected: 0 };
-
-    const affectedCustomers = new Set(overdueEarns.map((e) => e.customerId));
-
-    await this.prisma.$transaction(async (tx) => {
-      for (const earn of overdueEarns) {
-        await tx.loyaltyTransaction.create({
-          data: {
-            customerId: earn.customerId,
-            storeId: earn.storeId,
-            type: 'EXPIRE',
-            points: -earn.points,
-            sourceEarnId: earn.id,
-            note: `Points from ${earn.createdAt.toISOString()} expired`,
-          },
-        });
+    let expired = 0;
+    let customersAffected = 0;
+    const affectedPerStore = new Map<string, number>();
+    for (const { customerId, storeId } of candidates) {
+      try {
+        const rows = await this.expireForCustomer(customerId, storeId, now);
+        if (rows === 0) continue;
+        expired += rows;
+        customersAffected += 1;
+        affectedPerStore.set(storeId, (affectedPerStore.get(storeId) ?? 0) + 1);
+      } catch (err) {
+        // One bad customer must not keep everyone else's points alive.
+        this.logger.error(`points expiry failed for ${customerId}`, err);
       }
-
-      for (const customerId of affectedCustomers) {
-        const expiredTotal = overdueEarns
-          .filter((e) => e.customerId === customerId)
-          .reduce((sum, e) => sum + e.points, 0);
-        await tx.customer.update({
-          where: { id: customerId },
-          data: { loyaltyPoints: { decrement: expiredTotal } },
-        });
-      }
-    });
-
-    const storeCustomerCounts = new Map<string, Set<string>>();
-    for (const earn of overdueEarns) {
-      if (!storeCustomerCounts.has(earn.storeId)) {
-        storeCustomerCounts.set(earn.storeId, new Set());
-      }
-      storeCustomerCounts.get(earn.storeId)!.add(earn.customerId);
     }
-    for (const [sid, customerSet] of storeCustomerCounts) {
+
+    for (const [sid, count] of affectedPerStore) {
       void this.notifications.sendToStoreUsers(
         sid,
         '⏳ Баллы истекли',
-        `У ${customerSet.size} клиентов истекли баллы лояльности`,
+        `У ${count} клиентов истекли баллы лояльности`,
         'LOYALTY_EXPIRY',
       );
     }
 
-    return {
-      expired: overdueEarns.length,
-      customersAffected: affectedCustomers.size,
-    };
+    return { expired, customersAffected };
+  }
+
+  /**
+   * Expires what is left of a customer's overdue earns and returns how many of
+   * them still had points to lose.
+   *
+   * Spending is not tied to a particular earn, so it is charged to the oldest
+   * points first. Whatever the balance holds beyond the points still valid is
+   * therefore what remains of the overdue ones. Deducting each earn in full
+   * took spent points away a second time and drove balances below zero.
+   */
+  private expireForCustomer(
+    customerId: string,
+    storeId: string,
+    now: Date,
+  ): Promise<number> {
+    return this.prisma.$transaction(async (tx) => {
+      const [customer] = await tx.$queryRaw<{ loyaltyPoints: number }[]>`
+        SELECT "loyaltyPoints" FROM customers
+        WHERE id = ${customerId} FOR UPDATE`;
+      if (!customer) return 0;
+
+      // Re-read under the lock: another instance may have just done this.
+      const overdue = await tx.$queryRaw<
+        { id: string; points: number; createdAt: Date }[]
+      >`
+        SELECT e.id, e.points, e."createdAt"
+        FROM loyalty_transactions e
+        WHERE e."customerId" = ${customerId}
+          AND e.type = 'EARN'
+          AND e."expiresAt" < ${now}::timestamptz AT TIME ZONE 'UTC'
+          AND NOT EXISTS (
+            SELECT 1 FROM loyalty_transactions x WHERE x."sourceEarnId" = e.id
+          )
+        ORDER BY e."expiresAt" DESC, e."createdAt" DESC`;
+      if (overdue.length === 0) return 0;
+
+      const valid = await tx.loyaltyTransaction.aggregate({
+        where: {
+          customerId,
+          type: 'EARN',
+          OR: [{ expiresAt: null }, { expiresAt: { gte: now } }],
+        },
+        _sum: { points: true },
+      });
+
+      let left = Math.max(0, customer.loyaltyPoints - (valid._sum.points ?? 0));
+      let lost = 0;
+      let rows = 0;
+      const expiries: Prisma.LoyaltyTransactionCreateManyInput[] = [];
+      // Newest first, because the oldest were spent first.
+      for (const earn of overdue) {
+        const points = Math.min(earn.points, left);
+        left -= points;
+        lost += points;
+        if (points > 0) rows += 1;
+        // Written even at zero: the row is what marks the earn as handled.
+        expiries.push({
+          customerId,
+          storeId,
+          type: 'EXPIRE',
+          points: points === 0 ? 0 : -points,
+          sourceEarnId: earn.id,
+          note: `Points from ${earn.createdAt.toISOString()} expired`,
+        });
+      }
+      await tx.loyaltyTransaction.createMany({ data: expiries });
+      if (lost > 0) {
+        await tx.customer.update({
+          where: { id: customerId },
+          data: { loyaltyPoints: { decrement: lost } },
+        });
+      }
+      return rows;
+    });
   }
 
   async notifyLowBalanceIfNeeded(

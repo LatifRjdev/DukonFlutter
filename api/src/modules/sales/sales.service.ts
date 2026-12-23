@@ -18,6 +18,7 @@ import {
   LoyaltyService,
   isBirthday,
   addDays,
+  redemptionFor,
 } from '../loyalty/loyalty.service';
 import { EcommerceOutboundService } from '../ecommerce/ecommerce-outbound.service';
 
@@ -180,10 +181,30 @@ export class SalesService {
       let saleDiscount = new Prisma.Decimal(dto.discount || 0);
       if (dto.discountType === 'PERCENTAGE') {
         const pct = Math.min(Math.max(dto.discount || 0, 0), 100);
-        saleDiscount = subtotal.mul(pct).div(100);
+        // Whole cents: a till cannot take 96.57333, and without rounding the
+        // nearest payable amount falls short of the total and is refused.
+        saleDiscount = subtotal.mul(pct).div(100).toDecimalPlaces(2);
       } else if (saleDiscount.gt(subtotal)) {
         saleDiscount = subtotal;
       }
+
+      // Redeemed points are money off, so they belong in the total before it
+      // is compared with what was paid. They are stored as part of
+      // sale.discount, which keeps subtotal - discount = total and makes a
+      // refund return what was paid rather than the price before points.
+      const loyaltySettings = await this.activeLoyaltySettings(
+        tx,
+        storeId,
+        dto.customerId,
+      );
+      const redemption = loyaltySettings
+        ? redemptionFor(
+            dto.redemptionPoints ?? 0,
+            loyaltySettings.pointValue,
+            subtotal.sub(saleDiscount),
+          )
+        : { points: 0, value: new Prisma.Decimal(0) };
+      saleDiscount = saleDiscount.add(redemption.value);
 
       const total = subtotal.sub(saleDiscount);
       const paidAmount = new Prisma.Decimal(dto.paidAmount);
@@ -304,102 +325,81 @@ export class SalesService {
       }
 
       // ── LOYALTY INTEGRATION ────────────────────────────────────────
-      if (dto.customerId) {
-        const [sub, loyaltySettings] = await Promise.all([
-          tx.subscription.findUnique({
-            where: { storeId },
-            select: { plan: true },
-          }),
-          tx.loyaltySettings.findUnique({
-            where: { storeId },
-          }),
-        ]);
+      if (dto.customerId && loyaltySettings) {
+        // Read after the customer update above, which holds the row lock:
+        // two sales cannot both see, and spend, the same balance.
+        const customerRow = await tx.customer.findUnique({
+          where: { id: dto.customerId },
+          select: {
+            loyaltyPoints: true,
+            totalSpent: true,
+            birthday: true,
+          },
+        });
 
-        if (loyaltySettings?.isEnabled) {
-          const planConfig = sub?.plan
-            ? await tx.subscriptionPlanConfig.findUnique({
-                where: { plan: sub.plan },
-                select: { hasLoyalty: true },
-              })
-            : null;
+        // totalSpent was already incremented by `total` above in this tx,
+        // so subtract to get the pre-sale value for isFirstSale check.
+        const preSaleTotalSpent = new Prisma.Decimal(
+          customerRow?.totalSpent ?? 0,
+        ).sub(total);
+        const isFirstSale = preSaleTotalSpent.lte(0);
 
-          if (planConfig?.hasLoyalty) {
-            const customerRow = await tx.customer.findUnique({
-              where: { id: dto.customerId },
-              select: {
-                loyaltyPoints: true,
-                totalSpent: true,
-                birthday: true,
-              },
-            });
+        // The birthday rate applies to the price before points.
+        let effectiveTotal = total.add(redemption.value);
 
-            // totalSpent was already incremented by `total` above in this tx,
-            // so subtract to get the pre-sale value for isFirstSale check.
-            const preSaleTotalSpent = new Prisma.Decimal(
-              customerRow?.totalSpent ?? 0,
-            ).sub(total);
-            const isFirstSale = preSaleTotalSpent.lte(0);
+        // Birthday discount (auto-applied when today matches birthday)
+        if (
+          loyaltySettings.birthdayDiscount &&
+          customerRow?.birthday &&
+          isBirthday(customerRow.birthday)
+        ) {
+          const factor = new Prisma.Decimal(1).sub(
+            new Prisma.Decimal(loyaltySettings.birthdayDiscount).div(100),
+          );
+          effectiveTotal = effectiveTotal.mul(factor).toDecimalPlaces(2);
+        }
 
-            let effectiveTotal = total; // Prisma.Decimal — sale total
-
-            // Birthday discount (auto-applied when today matches birthday)
-            if (
-              loyaltySettings.birthdayDiscount &&
-              customerRow?.birthday &&
-              isBirthday(customerRow.birthday)
-            ) {
-              const factor = new Prisma.Decimal(1).sub(
-                new Prisma.Decimal(loyaltySettings.birthdayDiscount).div(100),
-              );
-              effectiveTotal = effectiveTotal.mul(factor).toDecimalPlaces(2);
-            }
-
-            // Redemption
-            if (dto.redemptionPoints && dto.redemptionPoints > 0) {
-              const currentPoints = customerRow?.loyaltyPoints ?? 0;
-              if (dto.redemptionPoints > currentPoints) {
-                throw new BadRequestException(
-                  `Cannot redeem ${dto.redemptionPoints} points — customer only has ${currentPoints}`,
-                );
-              }
-              const redemptionValue = new Prisma.Decimal(
-                loyaltySettings.pointValue,
-              ).mul(dto.redemptionPoints);
-              effectiveTotal = Prisma.Decimal.max(
-                effectiveTotal.sub(redemptionValue),
-                new Prisma.Decimal(0),
-              );
-              await this.loyaltyService.redeemPoints(tx as any, {
-                customerId: dto.customerId,
-                storeId,
-                saleId: sale.id,
-                points: dto.redemptionPoints,
-              });
-            }
-
-            // Earn points on effectiveTotal
-            const basePoints =
-              Math.floor(
-                effectiveTotal
-                  .div(new Prisma.Decimal(loyaltySettings.amountForPoints))
-                  .toNumber(),
-              ) * loyaltySettings.pointsPerAmount;
-            const bonusPoints = isFirstSale ? loyaltySettings.welcomePoints : 0;
-            const totalEarned = basePoints + bonusPoints;
-
-            if (totalEarned > 0) {
-              const expiresAt = loyaltySettings.pointsExpireDays
-                ? addDays(new Date(), loyaltySettings.pointsExpireDays)
-                : null;
-              await this.loyaltyService.earnPoints(tx as any, {
-                customerId: dto.customerId,
-                storeId,
-                saleId: sale.id,
-                points: totalEarned,
-                expiresAt,
-              });
-            }
+        // Redemption
+        if (redemption.points > 0) {
+          const currentPoints = customerRow?.loyaltyPoints ?? 0;
+          if (redemption.points > currentPoints) {
+            throw new BadRequestException(
+              `Cannot redeem ${redemption.points} points — customer only has ${currentPoints}`,
+            );
           }
+          effectiveTotal = Prisma.Decimal.max(
+            effectiveTotal.sub(redemption.value),
+            new Prisma.Decimal(0),
+          );
+          await this.loyaltyService.redeemPoints(tx as any, {
+            customerId: dto.customerId,
+            storeId,
+            saleId: sale.id,
+            points: redemption.points,
+          });
+        }
+
+        // Earn points on effectiveTotal
+        const basePoints =
+          Math.floor(
+            effectiveTotal
+              .div(new Prisma.Decimal(loyaltySettings.amountForPoints))
+              .toNumber(),
+          ) * loyaltySettings.pointsPerAmount;
+        const bonusPoints = isFirstSale ? loyaltySettings.welcomePoints : 0;
+        const totalEarned = basePoints + bonusPoints;
+
+        if (totalEarned > 0) {
+          const expiresAt = loyaltySettings.pointsExpireDays
+            ? addDays(new Date(), loyaltySettings.pointsExpireDays)
+            : null;
+          await this.loyaltyService.earnPoints(tx as any, {
+            customerId: dto.customerId,
+            storeId,
+            saleId: sale.id,
+            points: totalEarned,
+            expiresAt,
+          });
         }
       }
       // ── END LOYALTY ─────────────────────────────────────────────────
@@ -429,6 +429,28 @@ export class SalesService {
     }
 
     return result;
+  }
+
+  /** The store's loyalty settings, or null when they do not apply. */
+  private async activeLoyaltySettings(
+    tx: Prisma.TransactionClient,
+    storeId: string,
+    customerId?: string,
+  ) {
+    if (!customerId) return null;
+    const [sub, settings] = await Promise.all([
+      tx.subscription.findUnique({
+        where: { storeId },
+        select: { plan: true },
+      }),
+      tx.loyaltySettings.findUnique({ where: { storeId } }),
+    ]);
+    if (!settings?.isEnabled || !sub?.plan) return null;
+    const planConfig = await tx.subscriptionPlanConfig.findUnique({
+      where: { plan: sub.plan },
+      select: { hasLoyalty: true },
+    });
+    return planConfig?.hasLoyalty ? settings : null;
   }
 
   private async maybeNotifyBigSale(

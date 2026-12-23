@@ -1,5 +1,7 @@
 import 'package:equatable/equatable.dart';
 
+import '../../../core/utils/money.dart';
+
 class CartItem {
   final String productId;
   final String productName;
@@ -62,14 +64,18 @@ class CartState extends Equatable {
     this.redemptionPoints = 0,
   });
 
-  double get subtotal => items.fold(0, (sum, item) => sum + item.total);
+  double get subtotal =>
+      roundMoney(items.fold(0, (sum, item) => sum + item.total));
 
   double get discountAmount {
-    if (discountType == 'PERCENTAGE') return subtotal * discount / 100;
-    return discount;
+    if (discountType == 'PERCENTAGE') {
+      return roundMoney(subtotal * discount / 100);
+    }
+    return roundMoney(discount);
   }
 
-  double get loyaltyRedemptionValue => redemptionPoints * loyaltyPointValue;
+  double get loyaltyRedemptionValue =>
+      roundMoney(redemptionPoints * loyaltyPointValue);
 
   // Clamped at 0 — mirrors CheckoutBloc._onDiscountApplied's own
   // `newTotal > 0 ? newTotal : 0` clamp, so a discount (or loyalty
@@ -80,7 +86,7 @@ class CartState extends Equatable {
   // pages, PosCheckoutPage's CheckoutInitiated). SPEC.md #7.
   double get total {
     final rawTotal = subtotal - discountAmount - loyaltyRedemptionValue;
-    return rawTotal > 0 ? rawTotal : 0;
+    return rawTotal > 0 ? roundMoney(rawTotal) : 0;
   }
   int get itemCount => items.fold(0, (sum, item) => sum + item.quantity);
   bool get isEmpty => items.isEmpty;
