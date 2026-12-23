@@ -6,7 +6,6 @@ import {
   Logger,
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
-import { RedisService } from '../../redis/redis.service';
 import { AuditLogService } from '../../common/audit/audit-log.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { CreateSaleDto } from './dto/create-sale.dto';
@@ -27,7 +26,6 @@ export class SalesService {
 
   constructor(
     private prisma: PrismaService,
-    private redis: RedisService,
     private audit: AuditLogService,
     private notifications: NotificationsService,
     private loyaltyService: LoyaltyService,
@@ -222,7 +220,7 @@ export class SalesService {
 
       // F4.3: now safe to allocate a receipt number — every validation
       // above has passed, so this number will land in the DB.
-      const receiptNo = await this.generateReceiptNo(storeId);
+      const receiptNo = await this.nextReceiptNo(tx, storeId);
 
       // Create sale
       const sale = await tx.sale.create({
@@ -708,15 +706,19 @@ export class SalesService {
     return result;
   }
 
-  private async generateReceiptNo(storeId: string): Promise<string> {
-    const key = `receipt:${storeId}`;
-    try {
-      const num = await this.redis.incr(key);
-      return `R-${num.toString().padStart(6, '0')}`;
-    } catch {
-      // Fallback: count sales in DB
-      const count = await this.prisma.sale.count({ where: { storeId } });
-      return `R-${(count + 1).toString().padStart(6, '0')}`;
-    }
+  /**
+   * The upsert locks the store's counter until the sale commits, so sales in
+   * one store queue here briefly and a rolled-back sale leaves no gap.
+   */
+  private async nextReceiptNo(
+    tx: Prisma.TransactionClient,
+    storeId: string,
+  ): Promise<string> {
+    const { lastNo } = await tx.receiptCounter.upsert({
+      where: { storeId },
+      create: { storeId, lastNo: 1 },
+      update: { lastNo: { increment: 1 } },
+    });
+    return `R-${lastNo.toString().padStart(6, '0')}`;
   }
 }
