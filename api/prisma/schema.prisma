@@ -69,6 +69,7 @@ model Store {
   products                Product[]
   categories              Category[]
   sales                   Sale[]
+  receiptCounter          ReceiptCounter?
   expenses                Expense[]
   customers               Customer[]
   suppliers               Supplier[]
@@ -354,6 +355,16 @@ enum MovementType {
 }
 
 // ============ SALES ============
+
+// The last receipt number given out in a store. Incremented inside the sale's
+// own transaction, so a refused sale gives its number back.
+model ReceiptCounter {
+  storeId String @id
+  store   Store  @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  lastNo  Int    @default(0)
+
+  @@map("receipt_counters")
+}
 
 model Sale {
   id              String          @id @default(uuid())
