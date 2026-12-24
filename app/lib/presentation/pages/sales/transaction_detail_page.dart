@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import '../../../core/utils/money.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/theme_extensions.dart';
 import '../../../core/constants/app_constants.dart';
@@ -14,8 +15,7 @@ class TransactionDetailPage extends StatelessWidget {
   const TransactionDetailPage({super.key, required this.sale});
 
   String _formatPrice(double value) {
-    final formatter = NumberFormat('#,##0', 'ru');
-    return '${formatter.format(value)} TJS';
+    return '${formatMoney(value)} TJS';
   }
 
   String _paymentTypeLabel(AppLocalizations l10n, String type) {
@@ -119,7 +119,7 @@ class TransactionDetailPage extends StatelessWidget {
                           const SizedBox(height: 12),
                           _InfoRow(label: l10n.date, value: dateFormat.format(sale.createdAt)),
                           const Divider(height: 20),
-                          _InfoRow(label: l10n.cashier, value: sale.staffId ?? '—'),
+                          _InfoRow(label: l10n.cashier, value: sale.staffName ?? '—'),
                           const Divider(height: 20),
                           _InfoRow(label: l10n.deliveryDetailCustomerLabel, value: sale.customerName ?? l10n.transactionDetailRetailCustomerFallback),
                           const Divider(height: 20),
@@ -252,7 +252,12 @@ class TransactionDetailPage extends StatelessWidget {
                     const SizedBox(width: 12),
                     Expanded(
                       child: OutlinedButton.icon(
-                        onPressed: () => context.push('/sales/${sale.id}/refund', extra: sale),
+                        onPressed: () async {
+                          final done = await context.push<bool>(
+                              '/sales/${sale.id}/refund', extra: sale);
+                          // This page shows the sale as it was before.
+                          if (done == true && context.mounted) context.pop();
+                        },
                         style: OutlinedButton.styleFrom(
                           foregroundColor: AppColors.error,
                           side: const BorderSide(color: AppColors.error),

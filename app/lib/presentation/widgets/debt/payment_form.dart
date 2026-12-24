@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/utils/money.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/theme_extensions.dart';
 import '../../../core/constants/app_constants.dart';
@@ -31,7 +32,7 @@ class _PaymentFormState extends State<PaymentForm> {
 
   String? _validateAmount(String? value) {
     final l10n = AppLocalizations.of(context)!;
-    final amount = double.tryParse(value ?? '');
+    final amount = tryParseAmount(value ?? '');
     if (amount == null || amount <= 0) return l10n.invalidAmount;
     if (amount > widget.maxAmount) {
       return l10n.amountExceedsMax(widget.maxAmount.toStringAsFixed(2));
@@ -91,7 +92,7 @@ class _PaymentFormState extends State<PaymentForm> {
             text: l10n.acceptDebtPayment,
             onPressed: () {
               if (!_formKey.currentState!.validate()) return;
-              final amount = double.parse(_amountController.text);
+              final amount = tryParseAmount(_amountController.text)!;
               widget.onSubmit((amount: amount, method: _method, notes: _notesController.text.isEmpty ? null : _notesController.text));
             },
           ),

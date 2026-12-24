@@ -336,7 +336,17 @@ class _PosCheckoutPageState extends State<PosCheckoutPage> {
                           style: TextStyle(fontSize: 13, color: context.textSecondary)),
                       ],
                     ),
-                    const Spacer(),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: BlocSelector<CartBloc, CartState, String?>(
+                        selector: (cart) => cart.customerName,
+                        builder: (context, name) => Text(name ?? '',
+                          textAlign: TextAlign.end,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w600)),
+                      ),
+                    ),
                     IconButton(
                       tooltip: l10n.a11ySelectClient,
                       icon: const Icon(Icons.person_outline),
@@ -832,6 +842,7 @@ class _PosCheckoutPageState extends State<PosCheckoutPage> {
       return const SizedBox.shrink();
     }
     final redeemValue = (cart.redemptionPoints * cart.loyaltyPointValue).toStringAsFixed(2);
+    final onContainer = Theme.of(context).colorScheme.onPrimaryContainer;
     return InkWell(
       onTap: () => _showRedemptionSheet(context, cart),
       borderRadius: BorderRadius.circular(8),
@@ -843,17 +854,17 @@ class _PosCheckoutPageState extends State<PosCheckoutPage> {
         ),
         child: Row(
           children: [
-            const Icon(Icons.card_giftcard_outlined, size: 18),
+            Icon(Icons.card_giftcard_outlined, size: 18, color: onContainer),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
                 cart.redemptionPoints > 0
                     ? l10n.posCheckoutPointsRedeemPreview(cart.redemptionPoints.toString(), redeemValue)
                     : l10n.posCheckoutPointsAvailableInline(cart.customerLoyaltyPoints.toString()),
-                style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: onContainer),
               ),
             ),
-            const Icon(Icons.chevron_right, size: 18),
+            Icon(Icons.chevron_right, size: 18, color: onContainer),
           ],
         ),
       ),

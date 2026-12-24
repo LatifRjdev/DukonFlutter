@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:intl/intl.dart';
+import '../../../core/utils/money.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/theme_extensions.dart';
@@ -514,7 +515,7 @@ class _CurrenciesPageState extends State<CurrenciesPage> {
                   ),
                   onChanged: (v) {
                     setState(() {
-                      _inputAmount = double.tryParse(v) ?? 0;
+                      _inputAmount = tryParseAmount(v) ?? 0;
                     });
                   },
                 ),

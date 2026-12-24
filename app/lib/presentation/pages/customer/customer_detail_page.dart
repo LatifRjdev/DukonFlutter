@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../../core/utils/money.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/theme_extensions.dart';
 import '../../../core/constants/app_constants.dart';
@@ -178,7 +179,7 @@ class _CustomerDetailPageState extends State<CustomerDetailPage> {
                             children: [
                               Text(l10n.customerDetailSpentLabel, style: TextStyle(fontSize: 12, color: context.textSecondary)),
                               const SizedBox(height: 4),
-                              Text('${customer.totalSpent.toStringAsFixed(0)} TJS', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.success)),
+                              Text('${formatMoney(customer.totalSpent)} TJS', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.success)),
                             ],
                           ),
                         ),
@@ -190,7 +191,7 @@ class _CustomerDetailPageState extends State<CustomerDetailPage> {
                             children: [
                               Text(l10n.debtLabel, style: TextStyle(fontSize: 12, color: context.textSecondary)),
                               const SizedBox(height: 4),
-                              Text('${customer.debt.toStringAsFixed(0)} TJS', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: customer.debt > 0 ? AppColors.error : context.textPrimary)),
+                              Text('${formatMoney(customer.debt)} TJS', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: customer.debt > 0 ? AppColors.error : context.textPrimary)),
                             ],
                           ),
                         ),

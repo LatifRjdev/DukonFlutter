@@ -9,6 +9,7 @@ import 'package:excel/excel.dart' as xl;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:dio/dio.dart';
+import '../../../core/utils/money.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/theme_extensions.dart';
 import '../../../core/constants/app_constants.dart';
@@ -247,7 +248,7 @@ class _ReportsPageState extends State<ReportsPage>
   }
 
   String _fmt(DateTime d) => DateFormat('yyyy-MM-dd').format(d);
-  String _fmtPrice(double v) => '${NumberFormat('#,##0', 'ru').format(v)} TJS';
+  String _fmtPrice(double v) => '${formatMoney(v)} TJS';
   String _fmtDate(DateTime d) => DateFormat('dd.MM.yyyy').format(d);
 
   // ── Fetch helpers ──────────────────────────────────────────────────────────

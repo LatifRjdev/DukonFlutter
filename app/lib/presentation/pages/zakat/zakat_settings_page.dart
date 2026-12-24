@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../../core/utils/money.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/theme_extensions.dart';
 import '../../../core/constants/app_constants.dart';
@@ -100,7 +101,7 @@ class _ZakatSettingsPageState extends State<ZakatSettingsPage> {
 
   void _save() {
     if (!(_formKey.currentState?.validate() ?? false)) return;
-    final goldPrice = double.tryParse(_goldPriceController.text);
+    final goldPrice = tryParseAmount(_goldPriceController.text);
     final nisabAmount = _nisabStandard == 'gold' ? (goldPrice ?? 920) * 85 : (goldPrice ?? 920) * 595 / 85;
 
     // Local-only settings (see fields' doc comment above) — not part of
@@ -116,7 +117,7 @@ class _ZakatSettingsPageState extends State<ZakatSettingsPage> {
         'includeStock': _includeStock,
         'includeCash': _includeCash,
         'includeDebts': _includeDebts,
-        'cashOnHand': double.tryParse(_cashOnHandController.text) ?? 0,
+        'cashOnHand': tryParseAmount(_cashOnHandController.text) ?? 0,
       },
     ));
   }
@@ -233,7 +234,7 @@ class _ZakatSettingsPageState extends State<ZakatSettingsPage> {
                                       keyboardType: TextInputType.number,
                                       validator: (v) {
                                         if (v == null || v.isEmpty) return l10n.requiredFieldError;
-                                        final parsed = double.tryParse(v);
+                                        final parsed = tryParseAmount(v);
                                         if (parsed == null) return l10n.requiredNumberError;
                                         if (parsed < 0) return l10n.cannotBeNegativeError;
                                         return null;
@@ -283,7 +284,7 @@ class _ZakatSettingsPageState extends State<ZakatSettingsPage> {
                                 keyboardType: TextInputType.number,
                                 validator: (v) {
                                   if (v == null || v.isEmpty) return null;
-                                  final parsed = double.tryParse(v);
+                                  final parsed = tryParseAmount(v);
                                   if (parsed == null) return l10n.requiredNumberError;
                                   if (parsed < 0) return l10n.cannotBeNegativeError;
                                   return null;

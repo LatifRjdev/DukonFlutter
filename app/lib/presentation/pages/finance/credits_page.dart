@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:uuid/uuid.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
+import '../../../core/utils/money.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/theme_extensions.dart';
@@ -140,8 +141,7 @@ class _CreditsPageState extends State<CreditsPage> with SingleTickerProviderStat
   }
 
   String _formatPrice(double value) {
-    final formatter = NumberFormat('#,##0', 'ru');
-    return '${formatter.format(value)} TJS';
+    return '${formatMoney(value)} TJS';
   }
 
   String _formatDate(String? raw) {
@@ -447,7 +447,7 @@ class _CreditCardState extends State<_CreditCard> {
                 TextField(
                   controller: amountCtrl,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
+                  inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
                   decoration: InputDecoration(
                     labelText: l10n.amountTjs,
                     border: OutlineInputBorder(
@@ -495,7 +495,7 @@ class _CreditCardState extends State<_CreditCard> {
                     ? null
                     : () async {
                         final raw = amountCtrl.text.trim();
-                        final amount = double.tryParse(raw);
+                        final amount = tryParseAmount(raw);
                         if (amount == null || amount <= 0) {
                           setDialogState(() => dialogError = l10n.creditsInvalidAmountError);
                           return;

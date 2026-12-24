@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/utils/money.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/theme_extensions.dart';
 import '../../../core/constants/app_constants.dart';
@@ -32,7 +33,7 @@ class _OpenShiftPageState extends State<OpenShiftPage> {
 
   void _submit() {
     if (!_formKey.currentState!.validate()) return;
-    final cash = double.tryParse(_cashController.text);
+    final cash = tryParseAmount(_cashController.text);
     if (cash == null || cash < 0) return;
 
     context.read<ShiftBloc>().add(OpenShift(
@@ -99,8 +100,8 @@ class _OpenShiftPageState extends State<OpenShiftPage> {
                   keyboardType: TextInputType.number,
                   validator: (v) {
                     if (v == null || v.isEmpty) return l10n.amountRequired;
-                    if (double.tryParse(v) == null) return l10n.invalidAmount;
-                    if (double.parse(v) < 0) return l10n.shiftsCashAmountNegative;
+                    if (tryParseAmount(v) == null) return l10n.invalidAmount;
+                    if (tryParseAmount(v)! < 0) return l10n.shiftsCashAmountNegative;
                     return null;
                   },
                 ),

@@ -145,12 +145,14 @@ class SaleRemoteDatasourceImpl implements SaleRemoteDatasource {
               ? (json['customer'] as Map<String, dynamic>)['name'] as String?
               : null),
       staffId: json['staffId'] as String?,
+      staffName: ((json['staff'] as Map?)?['user'] as Map?)?['name'] as String?,
       shiftId: json['shiftId'] as String?,
       receiptNo: json['receiptNo'] as String,
       subtotal: (json['subtotal'] as num).toDouble(),
       discount: (json['discount'] as num?)?.toDouble() ?? 0,
       discountType: json['discountType'] as String?,
       total: (json['total'] as num).toDouble(),
+      refundedAmount: (json['refundedAmount'] as num?)?.toDouble() ?? 0,
       paymentType: json['paymentType'] as String,
       paidAmount: (json['paidAmount'] as num).toDouble(),
       change: (json['change'] as num?)?.toDouble() ?? 0,
@@ -199,6 +201,7 @@ class SaleRemoteDatasourceImpl implements SaleRemoteDatasource {
       costPrice: (json['costPrice'] as num?)?.toDouble(),
       discount: (json['discount'] as num?)?.toDouble() ?? 0,
       total: total,
+      refundedQuantity: (json['refundedQuantity'] as num?)?.toInt() ?? 0,
     );
   }
 

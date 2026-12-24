@@ -92,6 +92,45 @@ describe('Access control (e2e)', () => {
       [method](`/stores/${storeId}/${path}`)
       .set('Authorization', `Bearer ${users[role].token}`);
 
+  describe('the store list', () => {
+    const list = async (role: string) => {
+      const res = await request(app.getHttpServer())
+        .get('/stores')
+        .set('Authorization', `Bearer ${users[role].token}`)
+        .expect(200);
+      return (res.body as { id: string }[]).map((s) => s.id);
+    };
+
+    // The app opens whatever store this returns; an empty list sends the
+    // person to "create a store".
+    it.each(['OWNER', 'ADMIN', 'CASHIER', 'WAREHOUSE'])(
+      'should include the store once when the %s works there',
+      async (role) => {
+        expect(await list(role)).toEqual([storeId]);
+      },
+    );
+
+    it('should drop the store when the person is no longer active staff', async () => {
+      const where = { id: staffIds.CASHIER };
+      await prisma.staff.update({ where, data: { isActive: false } });
+      try {
+        expect(await list('CASHIER')).toEqual([]);
+      } finally {
+        await prisma.staff.update({ where, data: { isActive: true } });
+      }
+    });
+
+    it('should not show a closed store to its staff', async () => {
+      const where = { id: storeId };
+      await prisma.store.update({ where, data: { isActive: false } });
+      try {
+        expect(await list('CASHIER')).toEqual([]);
+      } finally {
+        await prisma.store.update({ where, data: { isActive: true } });
+      }
+    });
+  });
+
   describe('who may do what', () => {
     // Bodies are empty on purpose: anything but 403 means the caller got past
     // the permission check, and nothing is written.
@@ -102,6 +141,11 @@ describe('Access control (e2e)', () => {
       ['WAREHOUSE', 'post', 'customers/:customer/payments'],
       ['WAREHOUSE', 'put', 'customers/:customer/telegram'],
       ['WAREHOUSE', 'delete', 'customers/:customer'],
+      ['CASHIER', 'get', 'finances/dashboard'],
+      ['CASHIER', 'get', 'finances/summary'],
+      ['WAREHOUSE', 'get', 'finances/balance'],
+      ['CASHIER', 'get', 'expenses'],
+      ['WAREHOUSE', 'get', 'expenses/any'],
       ['CASHIER', 'post', 'suppliers'],
       ['CASHIER', 'post', 'suppliers/:supplier/payments'],
       ['CASHIER', 'delete', 'suppliers/:supplier'],
@@ -120,6 +164,12 @@ describe('Access control (e2e)', () => {
 
     it.each([
       ['ADMIN', 'get', 'payroll'],
+      ['ADMIN', 'get', 'finances/dashboard'],
+      ['ADMIN', 'get', 'finances/summary'],
+      ['ADMIN', 'get', 'finances/balance'],
+      ['ADMIN', 'get', 'expenses'],
+      ['CASHIER', 'get', 'finances/overview'],
+      ['CASHIER', 'get', 'finances/credits-summary'],
       ['CASHIER', 'get', 'customers'],
       ['CASHIER', 'post', 'customers/none/payments'],
       ['WAREHOUSE', 'get', 'suppliers'],
@@ -219,6 +269,129 @@ describe('Access control (e2e)', () => {
       expect(text).toContain(staffIds.ADMIN);
       expect(text).not.toContain('salary');
       expect(text).not.toContain('commission');
+    });
+  });
+
+  describe('what the store earns', () => {
+    let productId = '';
+    let saleId = '';
+
+    beforeAll(async () => {
+      const product = await prisma.product.create({
+        data: {
+          storeId,
+          name: 'secret cost',
+          barcode: '77',
+          costPrice: 7,
+          sellPrice: 10,
+          quantity: 50,
+        },
+      });
+      productId = product.id;
+      await prisma.stockMovement.create({
+        data: {
+          productId,
+          type: 'PURCHASE',
+          quantity: 50,
+          unitCost: 7,
+          totalCost: 350,
+        },
+      });
+      const sold = await call('CASHIER', 'post', 'sales').send({
+        items: [{ productId, quantity: 2 }],
+        paymentType: 'CASH',
+        paidAmount: 20,
+      });
+      expect(sold.status).toBe(201);
+      // Selling must not give the cost away either.
+      expect(sold.body.items[0].costPrice).toBeNull();
+      saleId = sold.body.id;
+    });
+
+    it('should leave profit off a cashier’s home screen', async () => {
+      const { body } = await call('CASHIER', 'get', 'finances/overview');
+      expect(body).toMatchObject({
+        canViewProfit: false,
+        todayRevenue: 20,
+        todaySalesCount: 1,
+        todayCost: null,
+        todayExpenses: null,
+        todayProfit: null,
+      });
+      const admin = await call('ADMIN', 'get', 'finances/overview');
+      expect(admin.body).toMatchObject({
+        canViewProfit: true,
+        todayCost: 14,
+        todayProfit: 6,
+      });
+    });
+
+    // Warehouse staff type purchase prices in, so they have to see them.
+    it.each([
+      ['CASHIER', false],
+      ['WAREHOUSE', true],
+      ['ADMIN', true],
+      ['OWNER', true],
+    ] as const)('should show purchase prices to %s: %s', async (role, sees) => {
+      const get = async (path: string) => {
+        const res = await call(role, 'get', path);
+        expect(res.status).toBe(200);
+        return res.body;
+      };
+      const cost = (value: unknown) => (value === null ? null : Number(value));
+
+      expect(
+        cost((await get('products')).data.find((p: any) => p.id === productId).costPrice),
+      ).toBe(sees ? 7 : null);
+      expect(cost((await get(`products/${productId}`)).costPrice)).toBe(
+        sees ? 7 : null,
+      );
+      expect(cost((await get('products/barcode/77')).costPrice)).toBe(
+        sees ? 7 : null,
+      );
+      expect(cost((await get(`sales/${saleId}`)).items[0].costPrice)).toBe(
+        sees ? 7 : null,
+      );
+      const moves = await get(`products/${productId}/stock-movements`);
+      const intake = (moves.data ?? moves).find(
+        (m: any) => m.type === 'PURCHASE',
+      );
+      expect(cost(intake.unitCost)).toBe(sees ? 7 : null);
+      expect(cost(intake.totalCost)).toBe(sees ? 350 : null);
+      // The rest of the row is untouched.
+      expect(intake.quantity).toBe(50);
+    });
+
+    it('should follow the owner’s view_profit switch', async () => {
+      const where = { storeId, role: 'CASHIER' as const };
+      await prisma.rolePermission.create({
+        data: { ...where, permission: 'view_profit', isGranted: true },
+      });
+      try {
+        const { body } = await call('CASHIER', 'get', 'finances/overview');
+        expect(body.canViewProfit).toBe(true);
+        expect(
+          (await call('CASHIER', 'get', 'finances/dashboard')).status,
+        ).toBe(200);
+      } finally {
+        await prisma.rolePermission.deleteMany({ where });
+      }
+    });
+
+    it('should tell the app what each person may do', async () => {
+      const permissions = async (role: string) => {
+        const res = await request(app.getHttpServer())
+          .get('/stores')
+          .set('Authorization', `Bearer ${users[role].token}`);
+        return res.body[0].permissions as string[];
+      };
+      const cashier = await permissions('CASHIER');
+      expect(cashier).toContain('sales.manage');
+      expect(cashier).not.toContain('finances.view');
+      expect(cashier).not.toContain('payroll.manage');
+      expect(await permissions('OWNER')).toEqual(
+        expect.arrayContaining(['finances.view', 'payroll.manage']),
+      );
     });
   });
 

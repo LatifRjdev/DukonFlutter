@@ -583,11 +583,13 @@ export class SalesService {
         where,
         include: {
           customer: { select: { id: true, name: true } },
+          staff: { select: { user: { select: { name: true } } } },
           items: {
             select: {
               id: true,
               productName: true,
               quantity: true,
+              refundedQuantity: true,
               total: true,
             },
           },
@@ -618,6 +620,7 @@ export class SalesService {
           },
         },
         customer: true,
+        staff: { select: { user: { select: { name: true } } } },
         debtPayments: true,
       },
     });

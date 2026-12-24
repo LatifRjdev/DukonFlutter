@@ -68,7 +68,9 @@ function makePrismaFake() {
       }),
       findMany: jest.fn(async ({ where }: any) => {
         return Array.from(stores.values()).filter((s) => {
-          if (where?.ownerId && s.ownerId !== where.ownerId) return false;
+          // The staff branch of the filter is covered by access-control.e2e.
+          const ownerId = where?.OR?.[0]?.ownerId ?? where?.ownerId;
+          if (ownerId && s.ownerId !== ownerId) return false;
           if (where?.isActive !== undefined && s.isActive !== where.isActive)
             return false;
           return true;

@@ -11,6 +11,10 @@ class SaleItem extends Equatable {
   final double discount;
   final double total;
 
+  /// Units already returned. Known only for sales read from the server; the
+  /// local cache does not keep it, and refunds need a connection anyway.
+  final int refundedQuantity;
+
   const SaleItem({
     required this.id,
     required this.saleId,
@@ -21,8 +25,11 @@ class SaleItem extends Equatable {
     this.costPrice,
     this.discount = 0,
     required this.total,
+    this.refundedQuantity = 0,
   });
 
+  int get refundableQuantity => quantity - refundedQuantity;
+
   @override
-  List<Object?> get props => [id, saleId, productId, quantity, total];
+  List<Object?> get props => [id, saleId, productId, quantity, total, refundedQuantity];
 }

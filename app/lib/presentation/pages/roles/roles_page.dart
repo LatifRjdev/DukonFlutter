@@ -47,6 +47,7 @@ class _RolesPageState extends State<RolesPage> with SingleTickerProviderStateMix
     'manage_sales',
     'manage_returns',
     'view_reports',
+    'view_profit',
     'manage_staff',
     'manage_expenses',
     'manage_customers',
