@@ -1,4 +1,7 @@
+import 'dart:math';
+
 import 'package:equatable/equatable.dart';
+import '../../core/utils/money.dart';
 import 'sale_item.dart';
 
 class Sale extends Equatable {
@@ -13,6 +16,9 @@ class Sale extends Equatable {
   final double discount;
   final String? discountType;
   final double total;
+
+  /// Handed back so far. Like [SaleItem.refundedQuantity], server-only.
+  final double refundedAmount;
   final String paymentType;
   final double paidAmount;
   final double change;
@@ -37,6 +43,7 @@ class Sale extends Equatable {
     this.discount = 0,
     this.discountType,
     required this.total,
+    this.refundedAmount = 0,
     required this.paymentType,
     required this.paidAmount,
     this.change = 0,
@@ -50,6 +57,26 @@ class Sale extends Equatable {
     this.pointsBalance = 0,
   });
 
+  /// What to hand back for [quantities] (sale item id → units).
+  ///
+  /// Mirrors `SalesService.refund`: the discount on the whole sale is spread
+  /// over the lines, and returning everything that is left returns exactly
+  /// what is left of the money, so rounding never adds up to a cent more.
+  double refundAmountFor(Map<String, int> quantities) {
+    final left = roundMoney(total - refundedAmount);
+    if (items.every((i) => (quantities[i.id] ?? 0) >= i.refundableQuantity)) {
+      return left;
+    }
+    final paidShare = subtotal > 0 ? 1 - discount / subtotal : 1.0;
+    var amount = 0.0;
+    for (final item in items) {
+      if (item.quantity == 0) continue;
+      amount += item.total / item.quantity * (quantities[item.id] ?? 0);
+    }
+    return min(roundMoney(amount * paidShare), left);
+  }
+
   @override
-  List<Object?> get props => [id, storeId, receiptNo, total, status, createdAt];
+  List<Object?> get props =>
+      [id, storeId, receiptNo, total, refundedAmount, status, createdAt];
 }

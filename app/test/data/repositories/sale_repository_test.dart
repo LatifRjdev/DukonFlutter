@@ -425,52 +425,40 @@ void main() {
           ));
     });
 
-    test('enqueues an UPDATE refund op and returns the cached sale when '
-        'offline (refunds require server; must not be lost)', () async {
+    // The queue used to take these. It replays them as PUT /sales/:id, which
+    // the API does not have, so the refund was lost while the app said nothing.
+    test('should refuse and queue nothing when offline', () async {
       when(() => networkInfo.isConnected).thenAnswer((_) async => false);
-      when(() => local.getSale(any())).thenAnswer((_) async => _makeSale());
-
-      final result = await repo.refundSale('store-1', 'sale-1', {'reason': 'x'});
-
-      expect(result.id, 'sale-1');
-      final captured = verify(() => syncQueue.enqueue(
-            entityType: 'sale',
-            entityId: 'store-1:sale-1',
-            operation: 'UPDATE',
-            payload: captureAny(named: 'payload'),
-          )).captured;
-      final payload = captured.single as Map<String, dynamic>;
-      expect(payload['action'], 'refund');
-      expect(payload['reason'], 'x');
-      verifyNever(() => remote.refundSale(any(), any(), any()));
-    });
-
-    test('throws CacheException when offline and refunding a sale that is '
-        'not cached locally', () async {
-      when(() => networkInfo.isConnected).thenAnswer((_) async => false);
-      when(() => local.getSale(any())).thenAnswer((_) async => null);
 
       await expectLater(
-        () => repo.refundSale('store-1', 'missing', {}),
-        throwsA(isA<CacheException>()),
+        repo.refundSale('store-1', 'sale-1', {'reason': 'x'}),
+        throwsA(isA<NetworkException>()),
       );
+      verifyNever(() => remote.refundSale(any(), any(), any()));
+      verifyNever(() => syncQueue.enqueue(
+            entityType: any(named: 'entityType'),
+            entityId: any(named: 'entityId'),
+            operation: any(named: 'operation'),
+            payload: any(named: 'payload'),
+          ));
     });
 
-    test('enqueues an UPDATE refund op and falls back to cache on '
-        'NetworkException', () async {
+    test('should report the failure and queue nothing when the request times out',
+        () async {
       when(() => networkInfo.isConnected).thenAnswer((_) async => true);
-      when(() => remote.refundSale(any(), any(), any())).thenThrow(const NetworkException());
-      when(() => local.getSale(any())).thenAnswer((_) async => _makeSale());
+      when(() => remote.refundSale(any(), any(), any()))
+          .thenThrow(const NetworkException());
 
-      final result = await repo.refundSale('store-1', 'sale-1', {'reason': 'y'});
-
-      expect(result.id, 'sale-1');
-      verify(() => syncQueue.enqueue(
-            entityType: 'sale',
-            entityId: 'store-1:sale-1',
-            operation: 'UPDATE',
+      await expectLater(
+        repo.refundSale('store-1', 'sale-1', {'reason': 'y'}),
+        throwsA(isA<NetworkException>()),
+      );
+      verifyNever(() => syncQueue.enqueue(
+            entityType: any(named: 'entityType'),
+            entityId: any(named: 'entityId'),
+            operation: any(named: 'operation'),
             payload: any(named: 'payload'),
-          )).called(1);
+          ));
     });
   });
 

@@ -151,6 +151,7 @@ class SaleRemoteDatasourceImpl implements SaleRemoteDatasource {
       discount: (json['discount'] as num?)?.toDouble() ?? 0,
       discountType: json['discountType'] as String?,
       total: (json['total'] as num).toDouble(),
+      refundedAmount: (json['refundedAmount'] as num?)?.toDouble() ?? 0,
       paymentType: json['paymentType'] as String,
       paidAmount: (json['paidAmount'] as num).toDouble(),
       change: (json['change'] as num?)?.toDouble() ?? 0,
@@ -199,6 +200,7 @@ class SaleRemoteDatasourceImpl implements SaleRemoteDatasource {
       costPrice: (json['costPrice'] as num?)?.toDouble(),
       discount: (json['discount'] as num?)?.toDouble() ?? 0,
       total: total,
+      refundedQuantity: (json['refundedQuantity'] as num?)?.toInt() ?? 0,
     );
   }
 
