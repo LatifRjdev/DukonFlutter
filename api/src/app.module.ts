@@ -5,6 +5,7 @@ import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { ScheduleModule } from '@nestjs/schedule';
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { QueryCounterInterceptor } from './common/interceptors/query-counter.interceptor';
+import { HideCostInterceptor } from './common/interceptors/hide-cost.interceptor';
 import { SentryUserContextInterceptor } from './common/interceptors/sentry-user-context.interceptor';
 import { PrismaModule } from './prisma/prisma.module';
 import { RedisModule } from './redis/redis.module';
@@ -89,6 +90,7 @@ import { EcommerceModule } from './modules/ecommerce/ecommerce.module';
   providers: [
     { provide: APP_INTERCEPTOR, useClass: QueryCounterInterceptor },
     { provide: APP_INTERCEPTOR, useClass: SentryUserContextInterceptor },
+    { provide: APP_INTERCEPTOR, useClass: HideCostInterceptor },
     {
       provide: APP_GUARD,
       useClass: ThrottlerGuard,

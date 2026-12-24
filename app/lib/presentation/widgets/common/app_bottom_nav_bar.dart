@@ -10,10 +10,14 @@ class AppBottomNavBar extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onTap;
 
+  /// The other tabs keep their index when this one is left out.
+  final bool showFinance;
+
   const AppBottomNavBar({
     super.key,
     required this.currentIndex,
     required this.onTap,
+    this.showFinance = true,
   });
 
   @override
@@ -63,7 +67,7 @@ class AppBottomNavBar extends StatelessWidget {
             label: l10n.navPOS,
             onTap: () => onTap(2),
           ),
-          _NavItem(
+          if (showFinance) _NavItem(
             icon: Icons.bar_chart_outlined,
             activeIcon: Icons.bar_chart,
             label: l10n.navFinance,

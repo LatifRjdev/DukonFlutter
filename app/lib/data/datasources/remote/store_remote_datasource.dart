@@ -109,6 +109,7 @@ class StoreRemoteDatasourceImpl implements StoreRemoteDatasource {
       settings: (json['settings'] as Map<String, dynamic>?) ?? {},
       isActive: json['isActive'] as bool? ?? true,
       createdAt: DateTime.parse(json['createdAt'] as String).toLocal(),
+      permissions: (json['permissions'] as List?)?.cast<String>(),
     );
   }
 

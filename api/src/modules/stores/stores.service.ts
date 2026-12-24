@@ -4,6 +4,7 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { grantedPermissions } from '../../common/guards/permission-check.helper';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AuditLogService } from '../../common/audit/audit-log.service';
 import { CreateStoreDto } from './dto/create-store.dto';
@@ -58,7 +59,7 @@ export class StoresService {
 
   /** Every store the user can open: the same rule as StoreAccessGuard. */
   async findAll(userId: string) {
-    return this.prisma.store.findMany({
+    const stores = await this.prisma.store.findMany({
       where: {
         isActive: true,
         OR: [
@@ -69,6 +70,14 @@ export class StoresService {
       include: { subscription: true },
       orderBy: { createdAt: 'desc' },
     });
+    // What this person may do in each store, so the app can leave out screens
+    // that would only answer 403. The guards remain what enforces it.
+    return Promise.all(
+      stores.map(async (store) => ({
+        ...store,
+        permissions: await grantedPermissions(this.prisma, store.id, userId),
+      })),
+    );
   }
 
   async findOne(id: string) {
