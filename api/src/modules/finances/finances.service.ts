@@ -1,6 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { computeCostOfGoods } from '../../common/finance/cost-of-goods';
+import {
+  COUNTED_SALE_STATUSES,
+  COUNTED_SALE_STATUSES_SQL,
+  averageCheck,
+  netRevenue,
+  topProducts,
+} from '../../common/finance/net-sales';
 import { FinanceQueryDto } from './dto/finance-query.dto';
 import { BalanceQueryDto, BalancePeriod } from './dto/balance-query.dto';
 
@@ -29,10 +36,10 @@ export class FinancesService {
       this.prisma.sale.aggregate({
         where: {
           storeId,
-          status: 'COMPLETED',
+          status: { in: COUNTED_SALE_STATUSES },
           createdAt: { gte: startDate, lte: endDate },
         },
-        _sum: { total: true },
+        _sum: { total: true, refundedAmount: true },
         _count: true,
       }),
       this.prisma.expense.aggregate({
@@ -78,7 +85,7 @@ export class FinancesService {
       }),
     ]);
 
-    const todayRevenue = Number(salesAggregate._sum.total || 0);
+    const todayRevenue = netRevenue(salesAggregate._sum);
     const todayExpenses = Number(expensesAggregate._sum.amount || 0);
 
     return {
@@ -113,7 +120,7 @@ export class FinancesService {
       salesAggregate,
       expensesAggregate,
       salesCount,
-      topProducts,
+      bestSellers,
       recentSales,
       cogs,
     ] = await Promise.all([
@@ -121,11 +128,10 @@ export class FinancesService {
       this.prisma.sale.aggregate({
         where: {
           storeId,
-          status: 'COMPLETED',
+          status: { in: COUNTED_SALE_STATUSES },
           createdAt: { gte: startDate, lte: endDate },
         },
-        _sum: { total: true },
-        _avg: { total: true },
+        _sum: { total: true, refundedAmount: true },
       }),
       // Total expenses
       this.prisma.expense.aggregate({
@@ -139,27 +145,15 @@ export class FinancesService {
       this.prisma.sale.count({
         where: {
           storeId,
-          status: 'COMPLETED',
+          status: { in: COUNTED_SALE_STATUSES },
           createdAt: { gte: startDate, lte: endDate },
         },
       }),
-      // F7.2: top-products previously filtered status='COMPLETED' only,
-      // which dropped the entire sale row when even one item had been
-      // partially refunded. Include PARTIALLY_RETURNED so the original
-      // sold quantity is still counted. (Refund quantities aren't yet
-      // subtracted line-by-line — follow-up; this fix at least
-      // restores the dashboard's intuitive total.)
-      this.prisma.saleItem.groupBy({
-        by: ['productId', 'productName'],
-        where: {
-          sale: {
-            storeId,
-            status: { in: ['COMPLETED', 'PARTIALLY_RETURNED'] },
-            createdAt: { gte: startDate, lte: endDate },
-          },
-        },
-        _sum: { quantity: true, total: true },
-        orderBy: { _sum: { total: 'desc' } },
+      topProducts(this.prisma, {
+        storeId,
+        startDate,
+        endDate,
+        by: 'revenue',
         take: 5,
       }),
       // Recent sales
@@ -182,9 +176,8 @@ export class FinancesService {
       computeCostOfGoods(this.prisma, storeId, startDate, endDate),
     ]);
 
-    const totalRevenue = Number(salesAggregate._sum.total || 0);
+    const totalRevenue = netRevenue(salesAggregate._sum);
     const totalExpenses = Number(expensesAggregate._sum.amount || 0);
-    const averageCheck = Number(salesAggregate._avg.total || 0);
     const profit = totalRevenue - totalExpenses;
 
     return {
@@ -196,13 +189,8 @@ export class FinancesService {
       cogs,
       profit,
       salesCount,
-      averageCheck,
-      topProducts: topProducts.map((p) => ({
-        productId: p.productId,
-        productName: p.productName,
-        totalQuantity: p._sum.quantity,
-        totalRevenue: Number(p._sum.total),
-      })),
+      averageCheck: averageCheck(totalRevenue, salesCount),
+      topProducts: bestSellers,
       recentSales,
       period: query.period || 'month',
       startDate,
@@ -218,10 +206,10 @@ export class FinancesService {
       SELECT
         DATE("createdAt") as date,
         COUNT(*)::int as count,
-        COALESCE(SUM(total), 0)::float as revenue
+        COALESCE(SUM(total - "refundedAmount"), 0)::float as revenue
       FROM sales
       WHERE "storeId" = ${storeId}
-        AND status = 'COMPLETED'
+        AND status IN ${COUNTED_SALE_STATUSES_SQL}
         AND "createdAt" >= ${startDate}
         AND "createdAt" <= ${endDate}
       GROUP BY DATE("createdAt")
@@ -287,10 +275,10 @@ export class FinancesService {
         this.prisma.sale.aggregate({
           where: {
             storeId,
-            status: 'COMPLETED',
+            status: { in: COUNTED_SALE_STATUSES },
             createdAt: { gte: startDate, lte: endDate },
           },
-          _sum: { total: true },
+          _sum: { total: true, refundedAmount: true },
         }),
         this.prisma.expense.aggregate({
           where: {
@@ -307,6 +295,7 @@ export class FinancesService {
             id: true,
             receiptNo: true,
             total: true,
+            refundedAmount: true,
             paymentType: true,
             status: true,
             createdAt: true,
@@ -340,10 +329,10 @@ export class FinancesService {
           )::date AS date
         ) day
         LEFT JOIN (
-          SELECT DATE("createdAt") as date, SUM(total)::float as income
+          SELECT DATE("createdAt") as date, SUM(total - "refundedAmount")::float as income
           FROM sales
           WHERE "storeId" = ${storeId}
-            AND status = 'COMPLETED'
+            AND status IN ${COUNTED_SALE_STATUSES_SQL}
             AND "createdAt" >= ${startDate}
             AND "createdAt" <= ${endDate}
           GROUP BY DATE("createdAt")
@@ -361,7 +350,7 @@ export class FinancesService {
       computeCostOfGoods(this.prisma, storeId, startDate, endDate),
       ]);
 
-    const income = Number(salesAgg._sum.total ?? 0);
+    const income = netRevenue(salesAgg._sum);
     const expenses = Number(expensesAgg._sum.amount ?? 0);
     // Net of cost of goods, like the dashboard and the profit report. This
     // used to be income - expenses, so Баланс reported 655 where Главная —
@@ -373,7 +362,7 @@ export class FinancesService {
       ...recentSales.map((s) => ({
         type: 'SALE' as const,
         id: s.id,
-        amount: Number(s.total),
+        amount: netRevenue(s),
         // The app composes the user-visible title from this; it used to be
         // sent as an English literal that rendered verbatim in a Russian UI.
         receiptNo: s.receiptNo,

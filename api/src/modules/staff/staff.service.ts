@@ -5,6 +5,10 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { randomBytes } from 'crypto';
+import {
+  COUNTED_SALE_STATUSES,
+  netRevenue,
+} from '../../common/finance/net-sales';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AuditLogService } from '../../common/audit/audit-log.service';
 import { CreateStaffDto } from './dto/create-staff.dto';
@@ -139,9 +143,9 @@ export class StaffService {
         sales: {
           where: {
             createdAt: { gte: today, lt: tomorrow },
-            status: 'COMPLETED',
+            status: { in: COUNTED_SALE_STATUSES },
           },
-          select: { total: true },
+          select: { total: true, refundedAmount: true },
         },
       },
     });
@@ -149,7 +153,7 @@ export class StaffService {
     return staffList.map((staff) => {
       const todaySalesCount = staff.sales.length;
       const todaySalesTotal = staff.sales.reduce(
-        (sum, sale) => sum + Number(sale.total),
+        (sum, sale) => sum + netRevenue(sale),
         0,
       );
       const isOnShift = staff.shifts.length > 0;
