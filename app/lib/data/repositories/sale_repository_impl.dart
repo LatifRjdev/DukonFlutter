@@ -116,35 +116,13 @@ class SaleRepositoryImpl implements SaleRepository {
     String id,
     Map<String, dynamic> data,
   ) async {
-    try {
-      if (await _networkInfo.isConnected) {
-        final sale =
-            await _remoteDatasource.refundSale(storeId, id, data);
-        await _localDatasource.saveSale(sale);
-        return sale;
-      } else {
-        // Refunds require server; enqueue for later processing
-        await _syncQueue.enqueue(
-          entityType: 'sale',
-          entityId: '$storeId:$id',
-          operation: 'UPDATE',
-          payload: {'action': 'refund', ...data},
-        );
-        final localSale = await _localDatasource.getSale(id);
-        if (localSale != null) return localSale;
-        throw const CacheException('Sale not found in local storage');
-      }
-    } on NetworkException {
-      await _syncQueue.enqueue(
-        entityType: 'sale',
-        entityId: '$storeId:$id',
-        operation: 'UPDATE',
-        payload: {'action': 'refund', ...data},
-      );
-      final localSale = await _localDatasource.getSale(id);
-      if (localSale != null) return localSale;
-      throw const CacheException('Sale not found in local storage');
-    }
+    // Never queued. The queue can only PUT a sale, which the API does not
+    // have, so a queued refund was silently lost. And after a timeout the
+    // refund may already be done; sending it again could return more goods.
+    if (!await _networkInfo.isConnected) throw const NetworkException();
+    final sale = await _remoteDatasource.refundSale(storeId, id, data);
+    await _localDatasource.saveSale(sale);
+    return sale;
   }
 
   @override

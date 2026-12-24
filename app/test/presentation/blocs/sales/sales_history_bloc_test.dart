@@ -519,6 +519,24 @@ void main() {
 
     group('SalesHistoryRefundSale', () {
       blocTest<SalesHistoryBloc, SalesHistoryState>(
+        'should still refund when the history was never loaded',
+        setUp: () {
+          when(() => repository.refundSale(any(), any(), any()))
+              .thenAnswer((_) async => _makeSale(id: 's1', receiptNo: 'R-001'));
+        },
+        build: () => SalesHistoryBloc(saleRepository: repository),
+        act: (bloc) => bloc.add(const SalesHistoryRefundSale(
+          storeId: 'store-1',
+          saleId: 's1',
+          refundData: {},
+        )),
+        expect: () => [
+          isA<SalesHistoryLoaded>().having((s) => s.isRefunding, 'busy', true),
+          isA<SalesHistoryLoaded>().having((s) => s.isRefunding, 'busy', false),
+        ],
+      );
+
+      blocTest<SalesHistoryBloc, SalesHistoryState>(
         'replaces the refunded sale in-place and clears isRefunding on '
         'success',
         setUp: () {
@@ -645,20 +663,6 @@ void main() {
               .having((s) => s.isRefunding, 'isRefunding reset', false)
               .having((s) => s.refundError, 'refundError cleared on success', isNull),
         ],
-      );
-
-      blocTest<SalesHistoryBloc, SalesHistoryState>(
-        'does nothing when the current state is not Loaded',
-        build: () => SalesHistoryBloc(saleRepository: repository),
-        act: (bloc) => bloc.add(const SalesHistoryRefundSale(
-          storeId: 'store-1',
-          saleId: 's1',
-          refundData: {},
-        )),
-        expect: () => [],
-        verify: (_) {
-          verifyNever(() => repository.refundSale(any(), any(), any()));
-        },
       );
     });
   });

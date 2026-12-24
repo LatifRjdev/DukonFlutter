@@ -912,7 +912,7 @@ class _SaleCard extends StatelessWidget {
 
     return GlassCard(
       elevated: true,
-      onTap: () => context.push('/sales/${sale.id}'),
+      onTap: () => context.push('/sales/${sale.id}', extra: sale),
       padding: const EdgeInsets.all(10),
       child: Row(
         children: [

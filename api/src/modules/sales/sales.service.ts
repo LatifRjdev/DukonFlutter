@@ -588,6 +588,7 @@ export class SalesService {
               id: true,
               productName: true,
               quantity: true,
+              refundedQuantity: true,
               total: true,
             },
           },

@@ -252,7 +252,12 @@ class TransactionDetailPage extends StatelessWidget {
                     const SizedBox(width: 12),
                     Expanded(
                       child: OutlinedButton.icon(
-                        onPressed: () => context.push('/sales/${sale.id}/refund', extra: sale),
+                        onPressed: () async {
+                          final done = await context.push<bool>(
+                              '/sales/${sale.id}/refund', extra: sale);
+                          // This page shows the sale as it was before.
+                          if (done == true && context.mounted) context.pop();
+                        },
                         style: OutlinedButton.styleFrom(
                           foregroundColor: AppColors.error,
                           side: const BorderSide(color: AppColors.error),

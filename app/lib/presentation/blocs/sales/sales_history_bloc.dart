@@ -133,29 +133,31 @@ class SalesHistoryBloc extends Bloc<SalesHistoryEvent, SalesHistoryState> {
 
   Future<void> _onRefundSale(
       SalesHistoryRefundSale event, Emitter<SalesHistoryState> emit) async {
-    final currentState = state;
-    if (currentState is SalesHistoryLoaded) {
-      emit(currentState.copyWith(isRefunding: true, clearRefundError: true));
-      try {
-        final refundedSale = await _saleRepository.refundSale(
-          event.storeId,
-          event.saleId,
-          event.refundData,
-        );
-        final updatedSales = currentState.sales.map((sale) {
-          return sale.id == event.saleId ? refundedSale : sale;
-        }).toList();
-        emit(currentState.copyWith(
-          sales: updatedSales,
-          isRefunding: false,
-          clearRefundError: true,
-        ));
-      } catch (e) {
-        emit(currentState.copyWith(
-          isRefunding: false,
-          refundError: mapErrorToAppMessage(e),
-        ));
-      }
+    // A sale can be opened from the dashboard, before the history was loaded.
+    final loaded = state;
+    final currentState = loaded is SalesHistoryLoaded
+        ? loaded
+        : const SalesHistoryLoaded(sales: [], total: 0, totalPages: 0);
+    emit(currentState.copyWith(isRefunding: true, clearRefundError: true));
+    try {
+      final refundedSale = await _saleRepository.refundSale(
+        event.storeId,
+        event.saleId,
+        event.refundData,
+      );
+      final updatedSales = currentState.sales.map((sale) {
+        return sale.id == event.saleId ? refundedSale : sale;
+      }).toList();
+      emit(currentState.copyWith(
+        sales: updatedSales,
+        isRefunding: false,
+        clearRefundError: true,
+      ));
+    } catch (e) {
+      emit(currentState.copyWith(
+        isRefunding: false,
+        refundError: mapErrorToAppMessage(e),
+      ));
     }
   }
 }
