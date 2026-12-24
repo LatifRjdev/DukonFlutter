@@ -3,9 +3,9 @@ import 'package:share_plus/share_plus.dart';
 import '../../../core/network/dio_client.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/theme_extensions.dart';
+import '../../../core/utils/money.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../domain/entities/sale.dart';
 import '../../../core/services/thermal_printer_service.dart';
@@ -31,10 +31,7 @@ class _SaleSuccessPageState extends State<SaleSuccessPage>
   late AnimationController _animController;
   late Animation<double> _scaleAnimation;
 
-  String _formatPrice(double value) {
-    final formatter = NumberFormat('#,##0', 'ru');
-    return '${formatter.format(value)} TJS';
-  }
+  String _formatPrice(double value) => '${formatMoney(value)} TJS';
 
   @override
   void initState() {

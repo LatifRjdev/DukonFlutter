@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/theme_extensions.dart';
+import '../../../core/utils/money.dart';
 import '../../blocs/pos/checkout_bloc.dart';
 import '../../blocs/pos/checkout_event.dart';
 import '../../blocs/pos/checkout_state.dart';
@@ -28,10 +28,7 @@ class _CashPaymentPageState extends State<CashPaymentPage> {
   final _receivedController = TextEditingController();
   double _receivedAmount = 0;
 
-  String _formatPrice(double value) {
-    final formatter = NumberFormat('#,##0', 'ru');
-    return '${formatter.format(value)} TJS';
-  }
+  String _formatPrice(double value) => '${formatMoney(value)} TJS';
 
   @override
   void dispose() {
@@ -41,7 +38,7 @@ class _CashPaymentPageState extends State<CashPaymentPage> {
 
   void _onReceivedChanged(String value) {
     setState(() {
-      _receivedAmount = double.tryParse(value) ?? 0;
+      _receivedAmount = parseMoneyInput(value);
     });
   }
 
@@ -59,7 +56,7 @@ class _CashPaymentPageState extends State<CashPaymentPage> {
   }
 
   void _quickAmount(double amount) {
-    _receivedController.text = amount.toStringAsFixed(0);
+    _receivedController.text = moneyInputText(amount);
     _onReceivedChanged(_receivedController.text);
   }
 
@@ -138,7 +135,7 @@ class _CashPaymentPageState extends State<CashPaymentPage> {
                             controller: _receivedController,
                             keyboardType: const TextInputType.numberWithOptions(decimal: true),
                             inputFormatters: [
-                              FilteringTextInputFormatter.allow(RegExp(r'[\d.]')),
+                              FilteringTextInputFormatter.allow(RegExp(r'[\d.,]')),
                             ],
                             style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
                             textAlign: TextAlign.center,
