@@ -38,8 +38,7 @@ class SaleRepositoryImpl implements SaleRepository {
   }
 
   @override
-  Future<({List<Sale> data, int total, int totalPages, int skippedRows})>
-      getSales(
+  Future<SalesPage> getSales(
     String storeId, {
     int page = 1,
     int limit = 20,
@@ -72,21 +71,27 @@ class SaleRepositoryImpl implements SaleRepository {
 
         return result;
       } else {
+        if (page > 1) throw const NetworkException();
         final localSales = await _localDatasource.getSales(storeId);
         return (
           data: localSales,
           total: localSales.length,
           totalPages: 1,
           skippedRows: 0,
+          summary: null,
         );
       }
     } on NetworkException {
+      // The cache is not paged. Handing it all over as "page 2" would repeat
+      // the rows already on screen and end the list there.
+      if (page > 1) rethrow;
       final localSales = await _localDatasource.getSales(storeId);
       return (
         data: localSales,
         total: localSales.length,
         totalPages: 1,
         skippedRows: 0,
+        summary: null,
       );
     }
   }

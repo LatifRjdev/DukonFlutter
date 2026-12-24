@@ -6,34 +6,23 @@ abstract class SalesHistoryEvent extends Equatable {
   List<Object?> get props => [];
 }
 
+/// Loads the first page. The filters are the whole set, not a change to the
+/// previous one: the page shows them, so the page says what they are.
 class SalesHistoryLoadRequested extends SalesHistoryEvent {
   final String storeId;
-  final int page;
-  const SalesHistoryLoadRequested({required this.storeId, this.page = 1});
-  @override
-  List<Object?> get props => [storeId, page];
-}
-
-class SalesHistoryFilterByDate extends SalesHistoryEvent {
   final DateTime? dateFrom;
   final DateTime? dateTo;
-  const SalesHistoryFilterByDate({this.dateFrom, this.dateTo});
-  @override
-  List<Object?> get props => [dateFrom, dateTo];
-}
-
-class SalesHistoryFilterByPaymentMethod extends SalesHistoryEvent {
   final String? paymentType;
-  const SalesHistoryFilterByPaymentMethod(this.paymentType);
-  @override
-  List<Object?> get props => [paymentType];
-}
-
-class SalesHistoryFilterByStatus extends SalesHistoryEvent {
   final String? status;
-  const SalesHistoryFilterByStatus(this.status);
+  const SalesHistoryLoadRequested({
+    required this.storeId,
+    this.dateFrom,
+    this.dateTo,
+    this.paymentType,
+    this.status,
+  });
   @override
-  List<Object?> get props => [status];
+  List<Object?> get props => [storeId, dateFrom, dateTo, paymentType, status];
 }
 
 class SalesHistoryLoadMore extends SalesHistoryEvent {}

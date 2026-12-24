@@ -1,5 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/errors/error_messages.dart';
+import '../../../core/utils/money.dart';
+import '../../../domain/entities/sale.dart';
 import '../../../domain/repositories/sale_repository.dart';
 import 'sales_history_event.dart';
 import 'sales_history_state.dart';
@@ -8,13 +10,14 @@ class SalesHistoryBloc extends Bloc<SalesHistoryEvent, SalesHistoryState> {
   final SaleRepository _saleRepository;
   String _storeId = '';
 
+  /// Counts the lists asked for. An answer to an earlier one is dropped, or a
+  /// slow page of last month would land in today's list.
+  int _listNo = 0;
+
   SalesHistoryBloc({required SaleRepository saleRepository})
       : _saleRepository = saleRepository,
         super(SalesHistoryInitial()) {
     on<SalesHistoryLoadRequested>(_onLoadRequested);
-    on<SalesHistoryFilterByDate>(_onFilterByDate);
-    on<SalesHistoryFilterByPaymentMethod>(_onFilterByPaymentMethod);
-    on<SalesHistoryFilterByStatus>(_onFilterByStatus);
     on<SalesHistoryLoadMore>(_onLoadMore);
     on<SalesHistoryRefundSale>(_onRefundSale);
   }
@@ -22,112 +25,73 @@ class SalesHistoryBloc extends Bloc<SalesHistoryEvent, SalesHistoryState> {
   Future<void> _onLoadRequested(
       SalesHistoryLoadRequested event, Emitter<SalesHistoryState> emit) async {
     _storeId = event.storeId;
-    final currentState = state;
+    final listNo = ++_listNo;
     emit(SalesHistoryLoading());
     try {
-      DateTime? dateFrom;
-      DateTime? dateTo;
-      String? paymentType;
-      String? status;
-
-      if (currentState is SalesHistoryLoaded) {
-        dateFrom = currentState.dateFrom;
-        dateTo = currentState.dateTo;
-        paymentType = currentState.paymentType;
-        status = currentState.status;
-      }
-
       final result = await _saleRepository.getSales(
         event.storeId,
-        page: event.page,
-        dateFrom: dateFrom,
-        dateTo: dateTo,
-        paymentType: paymentType,
-        status: status,
+        dateFrom: event.dateFrom,
+        dateTo: event.dateTo,
+        paymentType: event.paymentType,
+        status: event.status,
       );
+      if (listNo != _listNo) return;
       emit(SalesHistoryLoaded(
         sales: result.data,
         total: result.total,
         totalPages: result.totalPages,
-        currentPage: event.page,
-        dateFrom: dateFrom,
-        dateTo: dateTo,
-        paymentType: paymentType,
-        status: status,
+        dateFrom: event.dateFrom,
+        dateTo: event.dateTo,
+        paymentType: event.paymentType,
+        status: event.status,
         skippedRows: result.skippedRows,
+        serverSummary: result.summary,
       ));
     } catch (e) {
+      if (listNo != _listNo) return;
       emit(SalesHistoryError(mapErrorToAppMessage(e)));
     }
   }
 
-  Future<void> _onFilterByDate(
-      SalesHistoryFilterByDate event, Emitter<SalesHistoryState> emit) async {
-    final currentState = state;
-    if (currentState is SalesHistoryLoaded) {
-      emit(currentState.copyWith(
-        dateFrom: event.dateFrom,
-        dateTo: event.dateTo,
-        clearDateFrom: event.dateFrom == null,
-        clearDateTo: event.dateTo == null,
-      ));
-    }
-    add(SalesHistoryLoadRequested(storeId: _storeId));
-  }
-
-  Future<void> _onFilterByPaymentMethod(
-      SalesHistoryFilterByPaymentMethod event, Emitter<SalesHistoryState> emit) async {
-    final currentState = state;
-    if (currentState is SalesHistoryLoaded) {
-      emit(currentState.copyWith(
-        paymentType: event.paymentType,
-        clearPaymentType: event.paymentType == null,
-      ));
-    }
-    add(SalesHistoryLoadRequested(storeId: _storeId));
-  }
-
-  Future<void> _onFilterByStatus(
-      SalesHistoryFilterByStatus event, Emitter<SalesHistoryState> emit) async {
-    final currentState = state;
-    if (currentState is SalesHistoryLoaded) {
-      emit(currentState.copyWith(
-        status: event.status,
-        clearStatus: event.status == null,
-      ));
-    }
-    add(SalesHistoryLoadRequested(storeId: _storeId));
-  }
-
   Future<void> _onLoadMore(
       SalesHistoryLoadMore event, Emitter<SalesHistoryState> emit) async {
-    final currentState = state;
-    if (currentState is SalesHistoryLoaded && currentState.hasMore && !currentState.isLoadingMore) {
-      emit(currentState.copyWith(isLoadingMore: true));
-      try {
-        final nextPage = currentState.currentPage + 1;
-        final result = await _saleRepository.getSales(
-          _storeId,
-          page: nextPage,
-          dateFrom: currentState.dateFrom,
-          dateTo: currentState.dateTo,
-          paymentType: currentState.paymentType,
-          status: currentState.status,
-        );
-        emit(SalesHistoryLoaded(
-          sales: [...currentState.sales, ...result.data],
-          total: result.total,
-          totalPages: result.totalPages,
-          currentPage: nextPage,
-          dateFrom: currentState.dateFrom,
-          dateTo: currentState.dateTo,
-          paymentType: currentState.paymentType,
-          status: currentState.status,
-          skippedRows: currentState.skippedRows + result.skippedRows,
-        ));
-      } catch (e) {
-        emit(currentState.copyWith(isLoadingMore: false));
-      }
+    final asked = state;
+    if (asked is! SalesHistoryLoaded || !asked.hasMore || asked.isLoadingMore) {
+      return;
+    }
+    final listNo = _listNo;
+    emit(asked.copyWith(isLoadingMore: true, loadMoreFailed: false));
+    try {
+      final nextPage = asked.currentPage + 1;
+      final result = await _saleRepository.getSales(
+        _storeId,
+        page: nextPage,
+        dateFrom: asked.dateFrom,
+        dateTo: asked.dateTo,
+        paymentType: asked.paymentType,
+        status: asked.status,
+      );
+      // Not `asked`: a refund may have started or finished meanwhile.
+      final now = state;
+      if (listNo != _listNo || now is! SalesHistoryLoaded) return;
+      // A sale made since the first page pushes the last rows onto this one.
+      final shown = {for (final sale in now.sales) sale.id};
+      emit(now.copyWith(
+        sales: [
+          ...now.sales,
+          ...result.data.where((sale) => !shown.contains(sale.id)),
+        ],
+        total: result.total,
+        totalPages: result.totalPages,
+        currentPage: nextPage,
+        isLoadingMore: false,
+        skippedRows: now.skippedRows + result.skippedRows,
+        serverSummary: result.summary,
+      ));
+    } catch (e) {
+      final now = state;
+      if (listNo != _listNo || now is! SalesHistoryLoaded) return;
+      emit(now.copyWith(isLoadingMore: false, loadMoreFailed: true));
     }
   }
 
@@ -145,19 +109,39 @@ class SalesHistoryBloc extends Bloc<SalesHistoryEvent, SalesHistoryState> {
         event.saleId,
         event.refundData,
       );
-      final updatedSales = currentState.sales.map((sale) {
-        return sale.id == event.saleId ? refundedSale : sale;
-      }).toList();
-      emit(currentState.copyWith(
-        sales: updatedSales,
+      final now = _loadedOr(currentState);
+      emit(now.copyWith(
+        sales: [
+          for (final sale in now.sales)
+            sale.id == event.saleId ? refundedSale : sale,
+        ],
+        serverSummary: _summaryAfterRefund(now, refundedSale),
         isRefunding: false,
         clearRefundError: true,
       ));
     } catch (e) {
-      emit(currentState.copyWith(
+      emit(_loadedOr(currentState).copyWith(
         isRefunding: false,
         refundError: mapErrorToAppMessage(e),
       ));
     }
+  }
+
+  /// More rows may have loaded while the refund was on its way.
+  SalesHistoryLoaded _loadedOr(SalesHistoryLoaded fallback) {
+    final now = state;
+    return now is SalesHistoryLoaded ? now : fallback;
+  }
+
+  /// The server counted before the refund, so take off what was handed back.
+  SalesSummary? _summaryAfterRefund(SalesHistoryLoaded now, Sale refunded) {
+    final summary = now.serverSummary;
+    final before = now.sales.where((s) => s.id == refunded.id).firstOrNull;
+    if (summary == null || before == null) return summary;
+    return (
+      count: summary.count - (!before.isUndone && refunded.isUndone ? 1 : 0),
+      netRevenue: roundMoney(
+          summary.netRevenue - before.keptAmount + refunded.keptAmount),
+    );
   }
 }

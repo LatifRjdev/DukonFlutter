@@ -20,6 +20,10 @@ import {
   redemptionFor,
 } from '../loyalty/loyalty.service';
 import { EcommerceOutboundService } from '../ecommerce/ecommerce-outbound.service';
+import {
+  COUNTED_SALE_STATUSES,
+  netRevenue,
+} from '../../common/finance/net-sales';
 import { lockSale } from '../../common/prisma/lock-sale';
 import { closedShiftFigures, computeShiftTotals } from '../shifts/shift-totals';
 
@@ -591,7 +595,7 @@ export class SalesService {
       if (query.dateTo) where.createdAt.lte = new Date(query.dateTo);
     }
 
-    const [data, total] = await Promise.all([
+    const [data, total, counted] = await Promise.all([
       this.prisma.sale.findMany({
         where,
         include: {
@@ -607,16 +611,29 @@ export class SalesService {
             },
           },
         },
-        orderBy: { createdAt: 'desc' },
+        // The id settles ties, or a sale could show on two pages or on none.
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         skip: query.skip,
         take: query.limit || 20,
       }),
       this.prisma.sale.count({ where }),
+      // AND, not a spread: a status the caller asked for must still apply.
+      this.prisma.sale.aggregate({
+        where: { AND: [where, { status: { in: COUNTED_SALE_STATUSES } }] },
+        _count: true,
+        _sum: { total: true, refundedAmount: true },
+      }),
     ]);
 
     return {
       data,
       total,
+      // The whole filtered period, whatever the page. `total` counts every
+      // receipt, returned ones too, because the app pages by it.
+      summary: {
+        count: counted._count,
+        netRevenue: netRevenue(counted._sum),
+      },
       page: query.page || 1,
       limit: query.limit || 20,
       totalPages: Math.ceil(total / (query.limit || 20)),

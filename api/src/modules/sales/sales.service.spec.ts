@@ -229,6 +229,11 @@ function makePrismaFake() {
           (s) => !where?.storeId || s.storeId === where.storeId,
         ).length;
       }),
+      // The sums are checked against Postgres, in sales-history-summary.e2e.
+      aggregate: jest.fn(async () => ({
+        _count: 0,
+        _sum: { total: null, refundedAmount: null },
+      })),
     },
     $transaction: jest.fn(async (cb: any) => {
       // Our SalesService calls $transaction with a callback. We run it

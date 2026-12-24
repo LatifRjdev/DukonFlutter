@@ -1,6 +1,8 @@
 import 'package:equatable/equatable.dart';
 import '../../../core/errors/app_message.dart';
+import '../../../core/utils/money.dart';
 import '../../../domain/entities/sale.dart';
+import '../../../domain/repositories/sale_repository.dart';
 
 abstract class SalesHistoryState extends Equatable {
   const SalesHistoryState();
@@ -22,9 +24,15 @@ class SalesHistoryLoaded extends SalesHistoryState {
   final String? paymentType;
   final String? status;
   final bool isLoadingMore;
+
+  /// The next page did not arrive. It is not asked for again by itself.
+  final bool loadMoreFailed;
   final bool isRefunding;
   final AppMessage? refundError;
   final int skippedRows;
+
+  /// Null when the server did not count, see [SalesPage].
+  final SalesSummary? serverSummary;
 
   const SalesHistoryLoaded({
     required this.sales,
@@ -36,30 +44,35 @@ class SalesHistoryLoaded extends SalesHistoryState {
     this.paymentType,
     this.status,
     this.isLoadingMore = false,
+    this.loadMoreFailed = false,
     this.isRefunding = false,
     this.refundError,
     this.skippedRows = 0,
+    this.serverSummary,
   });
 
   bool get hasMore => currentPage < totalPages;
+
+  /// The whole filtered period, or the loaded rows when that is all we know.
+  SalesSummary get summary =>
+      serverSummary ??
+      (
+        count: sales.where((s) => !s.isUndone).length,
+        netRevenue:
+            roundMoney(sales.fold<double>(0, (sum, s) => sum + s.keptAmount)),
+      );
 
   SalesHistoryLoaded copyWith({
     List<Sale>? sales,
     int? total,
     int? totalPages,
     int? currentPage,
-    DateTime? dateFrom,
-    DateTime? dateTo,
-    String? paymentType,
-    String? status,
     bool? isLoadingMore,
+    bool? loadMoreFailed,
     bool? isRefunding,
     AppMessage? refundError,
     int? skippedRows,
-    bool clearDateFrom = false,
-    bool clearDateTo = false,
-    bool clearPaymentType = false,
-    bool clearStatus = false,
+    SalesSummary? serverSummary,
     bool clearRefundError = false,
   }) {
     return SalesHistoryLoaded(
@@ -67,14 +80,16 @@ class SalesHistoryLoaded extends SalesHistoryState {
       total: total ?? this.total,
       totalPages: totalPages ?? this.totalPages,
       currentPage: currentPage ?? this.currentPage,
-      dateFrom: clearDateFrom ? null : (dateFrom ?? this.dateFrom),
-      dateTo: clearDateTo ? null : (dateTo ?? this.dateTo),
-      paymentType: clearPaymentType ? null : (paymentType ?? this.paymentType),
-      status: clearStatus ? null : (status ?? this.status),
+      dateFrom: dateFrom,
+      dateTo: dateTo,
+      paymentType: paymentType,
+      status: status,
       isLoadingMore: isLoadingMore ?? this.isLoadingMore,
+      loadMoreFailed: loadMoreFailed ?? this.loadMoreFailed,
       isRefunding: isRefunding ?? this.isRefunding,
       refundError: clearRefundError ? null : (refundError ?? this.refundError),
       skippedRows: skippedRows ?? this.skippedRows,
+      serverSummary: serverSummary ?? this.serverSummary,
     );
   }
 
@@ -89,9 +104,11 @@ class SalesHistoryLoaded extends SalesHistoryState {
         paymentType,
         status,
         isLoadingMore,
+        loadMoreFailed,
         isRefunding,
         refundError,
         skippedRows,
+        serverSummary,
       ];
 }
 

@@ -5,12 +5,12 @@ import '../../../core/errors/exceptions.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../domain/entities/sale.dart';
 import '../../../domain/entities/sale_item.dart';
+import '../../../domain/repositories/sale_repository.dart';
 
 abstract class SaleRemoteDatasource {
   Future<Sale> createSale(String storeId, Map<String, dynamic> data);
 
-  Future<({List<Sale> data, int total, int totalPages, int skippedRows})>
-      getSales(
+  Future<SalesPage> getSales(
     String storeId, {
     int page = 1,
     int limit = 20,
@@ -49,8 +49,7 @@ class SaleRemoteDatasourceImpl implements SaleRemoteDatasource {
   }
 
   @override
-  Future<({List<Sale> data, int total, int totalPages, int skippedRows})>
-      getSales(
+  Future<SalesPage> getSales(
     String storeId, {
     int page = 1,
     int limit = 20,
@@ -94,11 +93,18 @@ class SaleRemoteDatasourceImpl implements SaleRemoteDatasource {
         }
       }
 
+      final summary = responseData['summary'] as Map<String, dynamic>?;
       return (
         data: list,
         total: responseData['total'] as int? ?? 0,
         totalPages: responseData['totalPages'] as int? ?? 1,
         skippedRows: skipped,
+        summary: summary == null
+            ? null
+            : (
+                count: summary['count'] as int,
+                netRevenue: (summary['netRevenue'] as num).toDouble(),
+              ),
       );
     } on DioException catch (e) {
       throw _handleDioError(e);

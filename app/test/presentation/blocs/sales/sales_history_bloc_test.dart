@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -30,10 +32,20 @@ Sale _makeSale({
   );
 }
 
-typedef _SalesPage = ({List<Sale> data, int total, int totalPages, int skippedRows});
-
-_SalesPage _page(List<Sale> sales, {int total = 1, int totalPages = 1, int skippedRows = 0}) {
-  return (data: sales, total: total, totalPages: totalPages, skippedRows: skippedRows);
+SalesPage _page(
+  List<Sale> sales, {
+  int total = 1,
+  int totalPages = 1,
+  int skippedRows = 0,
+  SalesSummary? summary,
+}) {
+  return (
+    data: sales,
+    total: total,
+    totalPages: totalPages,
+    skippedRows: skippedRows,
+    summary: summary,
+  );
 }
 
 void main() {
@@ -46,6 +58,16 @@ void main() {
   setUp(() {
     repository = MockSaleRepository();
   });
+
+  void onGetSales(Future<SalesPage> Function() answer) =>
+      when(() => repository.getSales(
+            any(),
+            page: any(named: 'page'),
+            dateFrom: any(named: 'dateFrom'),
+            dateTo: any(named: 'dateTo'),
+            paymentType: any(named: 'paymentType'),
+            status: any(named: 'status'),
+          )).thenAnswer((_) => answer());
 
   group('SalesHistoryBloc', () {
     test('initial state is SalesHistoryInitial', () {
@@ -146,245 +168,186 @@ void main() {
       );
 
       blocTest<SalesHistoryBloc, SalesHistoryState>(
-        'reuses the dateFrom/dateTo/paymentType filters already present on '
-        'a Loaded state when reloading a different page',
-        setUp: () {
-          when(() => repository.getSales(
-                any(),
-                page: any(named: 'page'),
-                dateFrom: any(named: 'dateFrom'),
-                dateTo: any(named: 'dateTo'),
-                paymentType: any(named: 'paymentType'),
-                status: any(named: 'status'),
-              )).thenAnswer((_) async => _page([_makeSale()]));
-        },
+        'should query with the filters it is given and forget the old ones',
+        setUp: () => onGetSales(() async => _page([_makeSale()])),
         build: () => SalesHistoryBloc(saleRepository: repository),
-        seed: () => SalesHistoryLoaded(
-          sales: const [],
+        seed: () => const SalesHistoryLoaded(
+          sales: [],
           total: 0,
           totalPages: 5,
-          currentPage: 1,
-          dateFrom: DateTime(2026, 1, 1),
-          dateTo: DateTime(2026, 1, 31),
+          currentPage: 3,
           paymentType: 'CARD',
         ),
-        act: (bloc) => bloc.add(const SalesHistoryLoadRequested(storeId: 'store-1', page: 2)),
+        act: (bloc) => bloc.add(SalesHistoryLoadRequested(
+          storeId: 'store-1',
+          dateFrom: DateTime(2026, 2, 1),
+          dateTo: DateTime(2026, 2, 28),
+          status: 'RETURNED',
+        )),
         expect: () => [
           isA<SalesHistoryLoading>(),
           isA<SalesHistoryLoaded>()
-              .having((s) => s.dateFrom, 'dateFrom', DateTime(2026, 1, 1))
-              .having((s) => s.dateTo, 'dateTo', DateTime(2026, 1, 31))
-              .having((s) => s.paymentType, 'paymentType', 'CARD')
-              .having((s) => s.currentPage, 'currentPage', 2),
+              .having((s) => s.dateFrom, 'dateFrom', DateTime(2026, 2, 1))
+              .having((s) => s.dateTo, 'dateTo', DateTime(2026, 2, 28))
+              .having((s) => s.status, 'status', 'RETURNED')
+              .having((s) => s.paymentType, 'paymentType', isNull)
+              .having((s) => s.currentPage, 'currentPage', 1),
         ],
         verify: (_) {
           verify(() => repository.getSales(
                 'store-1',
-                page: 2,
-                dateFrom: DateTime(2026, 1, 1),
-                dateTo: DateTime(2026, 1, 31),
-                paymentType: 'CARD',
-                status: null,
-              )).called(1);
-        },
-      );
-    });
-
-    group('SalesHistoryFilterByDate', () {
-      blocTest<SalesHistoryBloc, SalesHistoryState>(
-        'applies the new date range and reloads, ending in a Loaded state '
-        'with those dates',
-        setUp: () {
-          when(() => repository.getSales(
-                any(),
-                page: any(named: 'page'),
-                dateFrom: any(named: 'dateFrom'),
-                dateTo: any(named: 'dateTo'),
-                paymentType: any(named: 'paymentType'),
-                status: any(named: 'status'),
-              )).thenAnswer((_) async => _page([_makeSale()]));
-        },
-        build: () => SalesHistoryBloc(saleRepository: repository),
-        act: (bloc) async {
-          bloc.add(const SalesHistoryLoadRequested(storeId: 'store-1'));
-          await Future<void>.delayed(Duration.zero);
-          bloc.add(SalesHistoryFilterByDate(
-            dateFrom: DateTime(2026, 2, 1),
-            dateTo: DateTime(2026, 2, 28),
-          ));
-        },
-        skip: 2, // initial Loading + Loaded from the seeding load
-        expect: () => [
-          // synchronous copyWith update, still Loading not yet started
-          isA<SalesHistoryLoaded>()
-              .having((s) => s.dateFrom, 'dateFrom', DateTime(2026, 2, 1))
-              .having((s) => s.dateTo, 'dateTo', DateTime(2026, 2, 28)),
-          isA<SalesHistoryLoading>(),
-          isA<SalesHistoryLoaded>()
-              .having((s) => s.dateFrom, 'dateFrom', DateTime(2026, 2, 1))
-              .having((s) => s.dateTo, 'dateTo', DateTime(2026, 2, 28)),
-        ],
-        verify: (_) {
-          // The reload triggered by SalesHistoryFilterByDate must actually
-          // query with the selected range, not silently drop it (SPEC.md #9:
-          // period chips / custom date-range picker were pure UI state).
-          verify(() => repository.getSales(
-                'store-1',
-                page: any(named: 'page'),
                 dateFrom: DateTime(2026, 2, 1),
                 dateTo: DateTime(2026, 2, 28),
-                paymentType: any(named: 'paymentType'),
-                status: any(named: 'status'),
-              )).called(1);
-        },
-      );
-
-      blocTest<SalesHistoryBloc, SalesHistoryState>(
-        'clears the date range when dateFrom/dateTo are both null',
-        setUp: () {
-          when(() => repository.getSales(
-                any(),
-                page: any(named: 'page'),
-                dateFrom: any(named: 'dateFrom'),
-                dateTo: any(named: 'dateTo'),
-                paymentType: any(named: 'paymentType'),
-                status: any(named: 'status'),
-              )).thenAnswer((_) async => _page([_makeSale()]));
-        },
-        build: () => SalesHistoryBloc(saleRepository: repository),
-        seed: () => SalesHistoryLoaded(
-          sales: const [],
-          total: 0,
-          totalPages: 1,
-          dateFrom: DateTime(2026, 1, 1),
-          dateTo: DateTime(2026, 1, 31),
-        ),
-        act: (bloc) => bloc.add(const SalesHistoryFilterByDate()),
-        expect: () => [
-          isA<SalesHistoryLoaded>()
-              .having((s) => s.dateFrom, 'dateFrom', isNull)
-              .having((s) => s.dateTo, 'dateTo', isNull),
-          isA<SalesHistoryLoading>(),
-          isA<SalesHistoryLoaded>()
-              .having((s) => s.dateFrom, 'dateFrom', isNull)
-              .having((s) => s.dateTo, 'dateTo', isNull),
-        ],
-      );
-    });
-
-    group('SalesHistoryFilterByPaymentMethod', () {
-      blocTest<SalesHistoryBloc, SalesHistoryState>(
-        'applies the payment method filter and reloads',
-        setUp: () {
-          when(() => repository.getSales(
-                any(),
-                page: any(named: 'page'),
-                dateFrom: any(named: 'dateFrom'),
-                dateTo: any(named: 'dateTo'),
-                paymentType: any(named: 'paymentType'),
-                status: any(named: 'status'),
-              )).thenAnswer((_) async => _page([_makeSale()]));
-        },
-        build: () => SalesHistoryBloc(saleRepository: repository),
-        seed: () => SalesHistoryLoaded(sales: const [], total: 0, totalPages: 1),
-        act: (bloc) => bloc.add(const SalesHistoryFilterByPaymentMethod('DEBT')),
-        expect: () => [
-          isA<SalesHistoryLoaded>().having((s) => s.paymentType, 'paymentType', 'DEBT'),
-          isA<SalesHistoryLoading>(),
-          isA<SalesHistoryLoaded>().having((s) => s.paymentType, 'paymentType', 'DEBT'),
-        ],
-        verify: (_) {
-          verify(() => repository.getSales(
-                any(),
-                page: any(named: 'page'),
-                dateFrom: any(named: 'dateFrom'),
-                dateTo: any(named: 'dateTo'),
-                paymentType: 'DEBT',
-                status: any(named: 'status'),
-              )).called(1);
-        },
-      );
-
-      blocTest<SalesHistoryBloc, SalesHistoryState>(
-        'clears the payment method filter when null is passed',
-        setUp: () {
-          when(() => repository.getSales(
-                any(),
-                page: any(named: 'page'),
-                dateFrom: any(named: 'dateFrom'),
-                dateTo: any(named: 'dateTo'),
-                paymentType: any(named: 'paymentType'),
-                status: any(named: 'status'),
-              )).thenAnswer((_) async => _page([_makeSale()]));
-        },
-        build: () => SalesHistoryBloc(saleRepository: repository),
-        seed: () => SalesHistoryLoaded(sales: const [], total: 0, totalPages: 1, paymentType: 'CARD'),
-        act: (bloc) => bloc.add(const SalesHistoryFilterByPaymentMethod(null)),
-        expect: () => [
-          isA<SalesHistoryLoaded>().having((s) => s.paymentType, 'paymentType', isNull),
-          isA<SalesHistoryLoading>(),
-          isA<SalesHistoryLoaded>().having((s) => s.paymentType, 'paymentType', isNull),
-        ],
-      );
-    });
-
-    group('SalesHistoryFilterByStatus', () {
-      blocTest<SalesHistoryBloc, SalesHistoryState>(
-        'applies the status filter and reloads, ending in a Loaded state '
-        'carrying that status, and actually queries with it (SPEC.md #10: '
-        'the SalesFilterSheet status filter used to be collected but never '
-        'threaded into the query)',
-        setUp: () {
-          when(() => repository.getSales(
-                any(),
-                page: any(named: 'page'),
-                dateFrom: any(named: 'dateFrom'),
-                dateTo: any(named: 'dateTo'),
-                paymentType: any(named: 'paymentType'),
-                status: any(named: 'status'),
-              )).thenAnswer((_) async => _page([_makeSale()]));
-        },
-        build: () => SalesHistoryBloc(saleRepository: repository),
-        seed: () => SalesHistoryLoaded(sales: const [], total: 0, totalPages: 1),
-        act: (bloc) => bloc.add(const SalesHistoryFilterByStatus('RETURNED')),
-        expect: () => [
-          isA<SalesHistoryLoaded>().having((s) => s.status, 'status', 'RETURNED'),
-          isA<SalesHistoryLoading>(),
-          isA<SalesHistoryLoaded>().having((s) => s.status, 'status', 'RETURNED'),
-        ],
-        verify: (_) {
-          verify(() => repository.getSales(
-                any(),
-                page: any(named: 'page'),
-                dateFrom: any(named: 'dateFrom'),
-                dateTo: any(named: 'dateTo'),
-                paymentType: any(named: 'paymentType'),
+                paymentType: null,
                 status: 'RETURNED',
               )).called(1);
         },
       );
+    });
 
-      blocTest<SalesHistoryBloc, SalesHistoryState>(
-        'clears the status filter when null is passed',
-        setUp: () {
-          when(() => repository.getSales(
-                any(),
-                page: any(named: 'page'),
-                dateFrom: any(named: 'dateFrom'),
-                dateTo: any(named: 'dateTo'),
-                paymentType: any(named: 'paymentType'),
-                status: any(named: 'status'),
-              )).thenAnswer((_) async => _page([_makeSale()]));
-        },
-        build: () => SalesHistoryBloc(saleRepository: repository),
-        seed: () => SalesHistoryLoaded(sales: const [], total: 0, totalPages: 1, status: 'COMPLETED'),
-        act: (bloc) => bloc.add(const SalesHistoryFilterByStatus(null)),
-        expect: () => [
-          isA<SalesHistoryLoaded>().having((s) => s.status, 'status', isNull),
-          isA<SalesHistoryLoading>(),
-          isA<SalesHistoryLoaded>().having((s) => s.status, 'status', isNull),
-        ],
-      );
+    group('answers that arrive late', () {
+      late List<Completer<SalesPage>> answers;
+
+      Future<void> settle() => Future<void>.delayed(Duration.zero);
+      SalesHistoryLoaded loaded(SalesHistoryBloc bloc) =>
+          bloc.state as SalesHistoryLoaded;
+      List<String> ids(SalesHistoryBloc bloc) =>
+          [for (final s in loaded(bloc).sales) s.id];
+
+      setUp(() {
+        answers = [];
+        onGetSales(() {
+          answers.add(Completer());
+          return answers.last.future;
+        });
+      });
+
+      test('should keep the newest list when an older one arrives after it',
+          () async {
+        final bloc = SalesHistoryBloc(saleRepository: repository);
+        addTearDown(bloc.close);
+        bloc.add(const SalesHistoryLoadRequested(storeId: 'store-1'));
+        await settle();
+        bloc.add(const SalesHistoryLoadRequested(
+            storeId: 'store-1', paymentType: 'CARD'));
+        await settle();
+        answers[1].complete(_page([_makeSale(id: 'new')]));
+        await settle();
+        answers[0].complete(_page([_makeSale(id: 'old')]));
+        await settle();
+
+        expect(ids(bloc), ['new']);
+        expect(loaded(bloc).paymentType, 'CARD');
+      });
+
+      test('should not show an error of an older list', () async {
+        final bloc = SalesHistoryBloc(saleRepository: repository);
+        addTearDown(bloc.close);
+        bloc.add(const SalesHistoryLoadRequested(storeId: 'store-1'));
+        await settle();
+        bloc.add(const SalesHistoryLoadRequested(
+            storeId: 'store-1', paymentType: 'CARD'));
+        await settle();
+        answers[1].complete(_page([_makeSale(id: 'new')]));
+        await settle();
+        answers[0].completeError(const NetworkException());
+        await settle();
+
+        expect(ids(bloc), ['new']);
+      });
+
+      for (final fails in [false, true]) {
+        test(
+            'should ignore the next page of the old list when it '
+            '${fails ? 'fails' : 'arrives'} after a filter change', () async {
+          final bloc = SalesHistoryBloc(saleRepository: repository);
+          addTearDown(bloc.close);
+          bloc.add(const SalesHistoryLoadRequested(storeId: 'store-1'));
+          await settle();
+          answers[0].complete(_page([_makeSale(id: 'old')], totalPages: 2));
+          await settle();
+          bloc.add(SalesHistoryLoadMore());
+          await settle();
+          bloc.add(const SalesHistoryLoadRequested(
+              storeId: 'store-1', paymentType: 'CARD'));
+          await settle();
+          answers[2].complete(_page([_makeSale(id: 'new')], totalPages: 2));
+          await settle();
+          fails
+              ? answers[1].completeError(const NetworkException())
+              : answers[1].complete(_page([_makeSale(id: 'old-2')]));
+          await settle();
+
+          expect(ids(bloc), ['new']);
+          expect(loaded(bloc).currentPage, 1);
+          expect(loaded(bloc).loadMoreFailed, isFalse);
+        });
+      }
+
+      test('should keep a running refund running when a page arrives', () async {
+        // The refund page takes "no longer refunding" as "refunded".
+        final refund = Completer<Sale>();
+        when(() => repository.refundSale(any(), any(), any()))
+            .thenAnswer((_) => refund.future);
+        final bloc = SalesHistoryBloc(saleRepository: repository);
+        addTearDown(bloc.close);
+        bloc.add(const SalesHistoryLoadRequested(storeId: 'store-1'));
+        await settle();
+        answers[0].complete(_page([_makeSale(id: 's1')], totalPages: 2));
+        await settle();
+        bloc.add(SalesHistoryLoadMore());
+        await settle();
+        bloc.add(const SalesHistoryRefundSale(
+            storeId: 'store-1', saleId: 's1', refundData: {}));
+        await settle();
+
+        answers[1].complete(_page([_makeSale(id: 's2')], totalPages: 2));
+        await settle();
+        expect(loaded(bloc).isRefunding, isTrue);
+
+        refund.complete(_makeSale(id: 's1', total: 7));
+        await settle();
+        expect(loaded(bloc).isRefunding, isFalse);
+        expect(ids(bloc), ['s1', 's2'], reason: 'the new page must survive');
+        expect(loaded(bloc).sales.first.total, 7);
+      });
+    });
+
+    test('should take a refund off the period total', () async {
+      Sale after(String status, double refunded) => Sale(
+            id: 's1',
+            storeId: 'store-1',
+            receiptNo: 'R-001',
+            subtotal: 100,
+            total: 100,
+            refundedAmount: refunded,
+            status: status,
+            paymentType: 'CASH',
+            paidAmount: 100,
+            createdAt: DateTime(2026, 1, 1),
+          );
+      onGetSales(() async => _page(
+            [_makeSale()],
+            summary: (count: 50, netRevenue: 1000.5),
+          ));
+      final bloc = SalesHistoryBloc(saleRepository: repository);
+      addTearDown(bloc.close);
+      Future<SalesSummary> refundTo(Sale sale) async {
+        when(() => repository.refundSale(any(), any(), any()))
+            .thenAnswer((_) async => sale);
+        bloc.add(const SalesHistoryRefundSale(
+            storeId: 'store-1', saleId: 's1', refundData: {}));
+        await Future<void>.delayed(Duration.zero);
+        return (bloc.state as SalesHistoryLoaded).summary;
+      }
+
+      bloc.add(const SalesHistoryLoadRequested(storeId: 'store-1'));
+      await Future<void>.delayed(Duration.zero);
+
+      expect(await refundTo(after('PARTIALLY_RETURNED', 30.3)),
+          (count: 50, netRevenue: 970.2));
+      expect(await refundTo(after('RETURNED', 100)),
+          (count: 49, netRevenue: 900.5));
     });
 
     group('SalesHistoryLoadMore', () {
@@ -438,6 +401,27 @@ void main() {
       );
 
       blocTest<SalesHistoryBloc, SalesHistoryState>(
+        'should show a sale once when a new one pushed it onto the next page',
+        setUp: () => onGetSales(() async => _page(
+              [_makeSale(id: 's1'), _makeSale(id: 's2')],
+              total: 3,
+              totalPages: 2,
+            )),
+        build: () => SalesHistoryBloc(saleRepository: repository),
+        seed: () => SalesHistoryLoaded(
+          sales: [_makeSale(id: 's1')],
+          total: 2,
+          totalPages: 2,
+        ),
+        act: (bloc) => bloc.add(SalesHistoryLoadMore()),
+        skip: 1,
+        expect: () => [
+          isA<SalesHistoryLoaded>()
+              .having((s) => s.sales.map((e) => e.id), 'ids', ['s1', 's2']),
+        ],
+      );
+
+      blocTest<SalesHistoryBloc, SalesHistoryState>(
         'does nothing when hasMore is false (currentPage >= totalPages)',
         build: () => SalesHistoryBloc(saleRepository: repository),
         seed: () => SalesHistoryLoaded(
@@ -486,9 +470,7 @@ void main() {
       );
 
       blocTest<SalesHistoryBloc, SalesHistoryState>(
-        'resets isLoadingMore to false and silently swallows the error when '
-        'the next page fails to load (existing sales are preserved, no '
-        'error state)',
+        'should keep the sales and say so when the next page fails to load',
         setUp: () {
           when(() => repository.getSales(
                 any(),
@@ -511,6 +493,7 @@ void main() {
           isA<SalesHistoryLoaded>().having((s) => s.isLoadingMore, 'isLoadingMore', true),
           isA<SalesHistoryLoaded>()
               .having((s) => s.isLoadingMore, 'isLoadingMore reset', false)
+              .having((s) => s.loadMoreFailed, 'loadMoreFailed', true)
               .having((s) => s.sales.length, 'sales preserved', 1)
               .having((s) => s.currentPage, 'currentPage unchanged', 1),
         ],
