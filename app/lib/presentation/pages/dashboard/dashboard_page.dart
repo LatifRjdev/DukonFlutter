@@ -923,12 +923,20 @@ class _SaleCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final timeFormat = DateFormat('HH:mm');
 
-    final paymentLabel = switch (sale.paymentType) {
-      'CASH' => l10n.cash,
-      'CARD' => l10n.card,
-      'DEBT' => l10n.debt,
-      _ => sale.paymentType,
-    };
+    // Same wording and sums as the sales history.
+    final label = sale.isUndone
+        ? l10n.refund
+        : sale.isPartlyReturned
+            ? l10n.partiallyReturned
+            : switch (sale.paymentType) {
+                'CASH' => l10n.cash,
+                'CARD' => l10n.card,
+                'DEBT' => l10n.debt,
+                _ => sale.paymentType,
+              };
+    final amount = sale.isUndone
+        ? '-${formatMoney(sale.total)}'
+        : formatMoney(sale.keptAmount);
 
     return GlassCard(
       elevated: true,
@@ -956,14 +964,14 @@ class _SaleCard extends StatelessWidget {
                     fontWeight: FontWeight.w600, fontSize: 14)),
                 const SizedBox(height: 2),
                 Text(
-                  '${timeFormat.format(sale.createdAt)} · $paymentLabel',
+                  '${timeFormat.format(sale.createdAt)} · $label',
                   style: TextStyle(
                     fontSize: 12, color: context.textSecondary),
                 ),
               ],
             ),
           ),
-          Text('${formatMoney(sale.total)} TJS',
+          Text('$amount TJS',
             style: const TextStyle(
               fontWeight: FontWeight.w700,
               fontSize: 14,

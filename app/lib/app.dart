@@ -5,6 +5,7 @@ import 'core/theme/app_theme.dart';
 import 'core/router/app_router.dart';
 import 'injection.dart';
 import 'presentation/widgets/common/offline_banner.dart';
+import 'presentation/widgets/common/status_bar_style.dart';
 import 'presentation/widgets/common/store_scope.dart';
 import 'presentation/blocs/auth/auth_bloc.dart';
 import 'presentation/blocs/auth/auth_event.dart';
@@ -161,7 +162,10 @@ class DukonProApp extends StatelessWidget {
                               child: Column(
                                 children: [
                                   const OfflineBanner(),
-                                  Expanded(child: child ?? const SizedBox.shrink()),
+                                  Expanded(
+                                    child: StatusBarStyle(
+                                        child: child ?? const SizedBox.shrink()),
+                                  ),
                                 ],
                               ),
                             ),

@@ -63,6 +63,8 @@ class _CashPaymentPageState extends State<CashPaymentPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    // Read here: inside the Scaffold the keyboard is already taken off.
+    final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
     return BlocListener<CheckoutBloc, CheckoutState>(
       listener: (context, state) {
         if (state.saleResult != null) {
@@ -192,7 +194,7 @@ class _CashPaymentPageState extends State<CashPaymentPage> {
                           const SizedBox(height: 24),
 
                           // Change card
-                          if (_receivedAmount > 0)
+                          if (_receivedAmount > 0 && !keyboardOpen)
                             Container(
                               width: double.infinity,
                               padding: const EdgeInsets.symmetric(vertical: 24),
@@ -223,6 +225,29 @@ class _CashPaymentPageState extends State<CashPaymentPage> {
                       ),
                     ),
                   ),
+
+                  // The keyboard covers the card above, and the cashier needs
+                  // the change while typing.
+                  if (_receivedAmount > 0 && keyboardOpen)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(change >= 0 ? l10n.change : l10n.cashPaymentInsufficientLabel,
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: change >= 0 ? AppColors.success : AppColors.error,
+                            )),
+                          Text(_formatPrice(change.abs()),
+                            style: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.w700,
+                              color: change >= 0 ? AppColors.success : AppColors.error,
+                            )),
+                        ],
+                      ),
+                    ),
 
                   // Bottom button
                   Padding(

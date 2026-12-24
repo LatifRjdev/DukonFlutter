@@ -151,6 +151,37 @@ describe('Revenue net of returns (e2e)', () => {
     ).toBe(REVENUE);
   });
 
+  it('should say how much of a recent sale came back', async () => {
+    const { recentSales } = await finances.getOverview(storeId);
+    const rows = recentSales.map((s) => [
+      s.status,
+      s.total,
+      (s as { refundedAmount?: number }).refundedAmount,
+    ]);
+    expect(rows).toEqual(
+      expect.arrayContaining([
+        ['PARTIALLY_RETURNED', 45, 9],
+        ['COMPLETED', 40, 0],
+        ['RETURNED', 50, 50],
+      ]),
+    );
+  });
+
+  // The app puts this answer in place of the row it had on screen.
+  it('should name the customer and the cashier when a sale is refunded', async () => {
+    const customer = await prisma.customer.create({
+      data: { storeId, name: 'Firuz' },
+    });
+    const sale = await sell([{ productId: milk, quantity: 2 }], {
+      paidAmount: 40,
+      customerId: customer.id,
+    });
+    expect(await refund(sale, milk, 1)).toMatchObject({
+      customer: { name: 'Firuz' },
+      staff: { user: { name: expect.any(String) } },
+    });
+  });
+
   it('should show the same figures in every report', async () => {
     const report = await reports.getSalesReport(storeId, {});
     expect(report.totalRevenue).toBe(REVENUE);

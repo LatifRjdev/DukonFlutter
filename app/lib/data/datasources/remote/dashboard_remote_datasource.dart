@@ -37,6 +37,7 @@ class DashboardRemoteDatasourceImpl implements DashboardRemoteDatasource {
           receiptNo: m['receiptNo'] as String? ?? '',
           subtotal: (m['total'] as num?)?.toDouble() ?? 0,
           total: (m['total'] as num?)?.toDouble() ?? 0,
+          refundedAmount: (m['refundedAmount'] as num?)?.toDouble() ?? 0,
           paymentType: m['paymentType'] as String? ?? 'CASH',
           paidAmount: (m['total'] as num?)?.toDouble() ?? 0,
           status: m['status'] as String? ?? 'COMPLETED',

@@ -78,6 +78,29 @@ void main() {
     expect(paid(), 3.3);
   });
 
+  testWidgets('should keep the change in sight when the keyboard is open',
+      (tester) async {
+    // iPhone 17 Pro and its number pad.
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(402, 874);
+    tester.view.padding = const FakeViewPadding(top: 62);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 317);
+    addTearDown(tester.view.reset);
+    await pump(tester);
+    await tester.enterText(find.byType(TextFormField), '5');
+    await tester.pumpAndSettle();
+
+    final change = find.text('1,70 TJS');
+    expect(change, findsOneWidget);
+    expect(change.hitTestable(), findsOneWidget);
+    expect(find.text(l10n(tester).change), findsOneWidget);
+
+    await tester.enterText(find.byType(TextFormField), '3');
+    await tester.pumpAndSettle();
+    expect(find.text(l10n(tester).cashPaymentInsufficientLabel), findsOneWidget);
+    expect(find.text('0,30 TJS').hitTestable(), findsOneWidget);
+  });
+
   testWidgets('should accept an amount typed with a comma', (tester) async {
     await pump(tester);
     await tester.enterText(find.byType(TextFormField), '3,50');

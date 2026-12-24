@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_gradients.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../blocs/auth/auth_bloc.dart';
 import '../../blocs/auth/auth_event.dart';
 import '../../blocs/auth/auth_state.dart';
@@ -59,22 +61,25 @@ class _LoginPageState extends State<LoginPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(vertical: 48),
-                  decoration: const BoxDecoration(
-                    gradient: AppGradients.primary,
-                    borderRadius: BorderRadius.only(
-                      bottomLeft: Radius.circular(32),
-                      bottomRight: Radius.circular(32),
+                AnnotatedRegion<SystemUiOverlayStyle>(
+                  value: AppTheme.lightStatusIcons,
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(vertical: 48),
+                    decoration: const BoxDecoration(
+                      gradient: AppGradients.primary,
+                      borderRadius: BorderRadius.only(
+                        bottomLeft: Radius.circular(32),
+                        bottomRight: Radius.circular(32),
+                      ),
                     ),
-                  ),
-                  child: Column(
-                    children: [
-                      const Text('DukonPro', style: TextStyle(color: Colors.white, fontSize: 32, fontWeight: FontWeight.w800)),
-                      const SizedBox(height: 8),
-                      Text(l10n.appTagline, style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 14)),
-                    ],
+                    child: Column(
+                      children: [
+                        const Text('DukonPro', style: TextStyle(color: Colors.white, fontSize: 32, fontWeight: FontWeight.w800)),
+                        const SizedBox(height: 8),
+                        Text(l10n.appTagline, style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 14)),
+                      ],
+                    ),
                   ),
                 ),
                 Padding(

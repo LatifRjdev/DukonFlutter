@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../constants/app_colors.dart';
 import '../constants/app_constants.dart';
 
@@ -25,6 +26,20 @@ class AppTheme {
     labelSmall:    TextStyle(fontFamily: _font, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.0),
   );
 
+  // Android reads the brightness of the icons, iOS that of what is behind them.
+  // Spelled out because app bars here are transparent, which Flutter takes for
+  // black and answers with white icons.
+  static const darkStatusIcons = SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    statusBarIconBrightness: Brightness.dark,
+    statusBarBrightness: Brightness.light,
+  );
+  static const lightStatusIcons = SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    statusBarIconBrightness: Brightness.light,
+    statusBarBrightness: Brightness.dark,
+  );
+
   static ThemeData get light => ThemeData(
     useMaterial3: true,
     brightness: Brightness.light,
@@ -45,6 +60,7 @@ class AppTheme {
     appBarTheme: const AppBarTheme(
       backgroundColor: Colors.transparent,
       foregroundColor: AppColors.lightTextPrimary,
+      systemOverlayStyle: darkStatusIcons,
       elevation: 0,
       centerTitle: true,
     ),
@@ -143,6 +159,7 @@ class AppTheme {
     appBarTheme: const AppBarTheme(
       backgroundColor: Colors.transparent,
       foregroundColor: AppColors.darkTextPrimary,
+      systemOverlayStyle: lightStatusIcons,
       elevation: 0,
       centerTitle: true,
     ),

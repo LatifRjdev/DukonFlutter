@@ -12,8 +12,15 @@ import 'package:dukonpro/core/theme/app_theme.dart';
 import 'package:dukonpro/domain/entities/sale.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
 import 'package:dukonpro/presentation/pages/sales/transaction_detail_page.dart';
+import 'package:dukonpro/domain/entities/store.dart';
+import 'package:dukonpro/presentation/blocs/store/store_bloc.dart';
+import 'package:dukonpro/presentation/blocs/store/store_state.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+
+import '../../../fixtures/mock_blocs.dart';
 
 Sale _fakeSale({required String status}) => Sale(
       id: 'test-sale-id',
@@ -27,14 +34,29 @@ Sale _fakeSale({required String status}) => Sale(
       createdAt: DateTime(2026, 1, 15, 10, 30),
     );
 
-Future<void> _pump(WidgetTester tester, Sale sale) async {
+Future<void> _pump(WidgetTester tester, Sale sale,
+    {List<String>? permissions}) async {
+  final store = Store(
+    id: 'test-store-id',
+    ownerId: 'o1',
+    name: 'Shop',
+    category: 'GROCERY',
+    createdAt: DateTime(2026),
+    permissions: permissions,
+  );
+  final storeBloc = MockStoreBloc();
+  when(() => storeBloc.state)
+      .thenReturn(StoreLoaded(stores: [store], selectedStore: store));
   await tester.pumpWidget(
-    MaterialApp(
+    BlocProvider<StoreBloc>.value(
+      value: storeBloc,
+      child: MaterialApp(
       theme: AppTheme.light,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       locale: const Locale('ru'),
       home: TransactionDetailPage(sale: sale),
+    ),
     ),
   );
   await tester.pumpAndSettle();
@@ -50,6 +72,18 @@ void main() {
       expect(find.widgetWithText(OutlinedButton, 'Возврат'), findsNothing);
       // The print action should still be there and now take the full row.
       expect(find.widgetWithText(OutlinedButton, 'Печатать чек'), findsOneWidget);
+    });
+
+    testWidgets('should offer a refund only to those the server lets refund',
+        (tester) async {
+      final refund = find.widgetWithText(OutlinedButton, 'Возврат');
+      await _pump(tester, _fakeSale(status: 'COMPLETED'),
+          permissions: ['sales.manage']);
+      expect(refund, findsNothing);
+
+      await _pump(tester, _fakeSale(status: 'COMPLETED'),
+          permissions: ['sales.manage', 'sales.refund']);
+      expect(refund, findsOneWidget);
     });
 
     testWidgets('shows an enabled "Возврат" button for a COMPLETED sale',

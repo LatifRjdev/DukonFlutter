@@ -7,6 +7,7 @@ import '../../../core/theme/theme_extensions.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_shadows.dart';
 import '../../../domain/entities/sale.dart';
+import '../../blocs/store/store_permissions.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
 
 class TransactionDetailPage extends StatelessWidget {
@@ -56,7 +57,7 @@ class TransactionDetailPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final dateFormat = DateFormat('dd.MM.yyyy, HH:mm');
-    final canRefund = _canRefund(sale);
+    final canRefund = _canRefund(sale) && context.can('sales.refund');
 
     return Scaffold(
       backgroundColor: context.bg,
