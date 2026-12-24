@@ -39,6 +39,10 @@ URL для поля **Account deletion**:
 | Email address | Yes | No | Account management | Нет (поле необязательное) |
 | User IDs | Yes | **Yes — Sentry** | App functionality, Crash reporting | Да |
 
+`Email address` передаётся сервису Resend, который отправляет письма с кодами
+по нашему поручению. Google не считает передачу такому исполнителю
+(service provider) за sharing, поэтому Shared = No.
+
 `User IDs` помечается как shared из-за `_bindSentryUser` в
 `app/lib/presentation/blocs/auth/auth_bloc.dart`: при каждом отчёте о сбое
 в Sentry уходит `SentryUser(id: user.id)`. Скрубер в
