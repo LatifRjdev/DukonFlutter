@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/utils/money.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/theme_extensions.dart';
 import '../../../core/constants/app_constants.dart';
@@ -132,7 +133,7 @@ class _PayrollPageState extends State<PayrollPage> {
         content: Text(
           '"${adjustment.description}" '
           '${adjustment.type == 'BONUS' ? '+' : '-'}'
-          '${adjustment.amount.toStringAsFixed(0)} TJS',
+          '${formatMoney(adjustment.amount)} TJS',
         ),
         actions: [
           TextButton(

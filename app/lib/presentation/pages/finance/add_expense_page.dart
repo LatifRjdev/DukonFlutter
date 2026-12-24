@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/utils/money.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/theme_extensions.dart';
 import '../../blocs/expense/expense_bloc.dart';
@@ -69,7 +70,7 @@ class _AddExpensePageState extends State<AddExpensePage> {
 
   void _submit() {
     if (!_formKey.currentState!.validate()) return;
-    final amount = double.tryParse(_amountController.text);
+    final amount = tryParseAmount(_amountController.text);
     if (amount == null || amount <= 0) return;
 
     context.read<ExpenseBloc>().add(ExpenseCreateRequested(
@@ -136,7 +137,7 @@ class _AddExpensePageState extends State<AddExpensePage> {
                   prefixIcon: Icons.attach_money,
                   validator: (v) {
                     if (v == null || v.isEmpty) return l10n.amountRequired;
-                    if (double.tryParse(v) == null) return l10n.invalidAmount;
+                    if (tryParseAmount(v) == null) return l10n.invalidAmount;
                     return null;
                   },
                 ),

@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
+import '../../../core/utils/money.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/theme_extensions.dart';
 import '../../../core/constants/app_constants.dart';
@@ -84,8 +85,7 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   String _formatPrice(double value) {
-    final formatter = NumberFormat('#,##0', 'ru');
-    return '${formatter.format(value)} TJS';
+    return '${formatMoney(value)} TJS';
   }
 
   @override
@@ -901,7 +901,6 @@ class _SaleCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final timeFormat = DateFormat('HH:mm');
-    final formatter = NumberFormat('#,##0', 'ru');
 
     final paymentLabel = switch (sale.paymentType) {
       'CASH' => l10n.cash,
@@ -943,7 +942,7 @@ class _SaleCard extends StatelessWidget {
               ],
             ),
           ),
-          Text('${formatter.format(sale.total)} TJS',
+          Text('${formatMoney(sale.total)} TJS',
             style: const TextStyle(
               fontWeight: FontWeight.w700,
               fontSize: 14,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/utils/money.dart';
 import '../../../core/router/route_names.dart';
 import 'package:intl/intl.dart';
 import '../../../core/constants/app_colors.dart';
@@ -41,8 +42,7 @@ class _SalesHistoryPageState extends State<SalesHistoryPage> {
   }
 
   String _formatPrice(double value) {
-    final formatter = NumberFormat('#,##0', 'ru');
-    return '${formatter.format(value)} TJS';
+    return '${formatMoney(value)} TJS';
   }
 
   @override

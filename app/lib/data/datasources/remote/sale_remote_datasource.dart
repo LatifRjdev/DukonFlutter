@@ -145,6 +145,7 @@ class SaleRemoteDatasourceImpl implements SaleRemoteDatasource {
               ? (json['customer'] as Map<String, dynamic>)['name'] as String?
               : null),
       staffId: json['staffId'] as String?,
+      staffName: ((json['staff'] as Map?)?['user'] as Map?)?['name'] as String?,
       shiftId: json['shiftId'] as String?,
       receiptNo: json['receiptNo'] as String,
       subtotal: (json['subtotal'] as num).toDouble(),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/utils/money.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/theme_extensions.dart';
 import '../../../core/constants/app_constants.dart';
@@ -164,7 +165,7 @@ class _StaffDetailPageState extends State<StaffDetailPage> with SingleTickerProv
                         children: [
                           _InfoColumn(
                             label: l10n.baseSalary,
-                            value: member.salary != null ? '${member.salary!.toStringAsFixed(0)} TJS' : '-',
+                            value: member.salary != null ? '${formatMoney(member.salary!)} TJS' : '-',
                           ),
                           _InfoColumn(
                             label: l10n.commission,
@@ -284,7 +285,7 @@ class _StatsTab extends StatelessWidget {
       padding: const EdgeInsets.all(AppConstants.spacingMd),
       child: Column(
         children: [
-          _StatRow(label: l10n.staffTodaySalesLabel, value: '${member.todaySales?.toStringAsFixed(0) ?? "0"} TJS'),
+          _StatRow(label: l10n.staffTodaySalesLabel, value: '${formatMoney(member.todaySales ?? 0)} TJS'),
           Divider(height: 1, color: context.border),
           _StatRow(label: l10n.staffRegistrationDateLabel, value: '${member.createdAt.day.toString().padLeft(2, '0')}.${member.createdAt.month.toString().padLeft(2, '0')}.${member.createdAt.year}'),
         ],

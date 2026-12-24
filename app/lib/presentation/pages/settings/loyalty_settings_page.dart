@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/utils/money.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/router/route_names.dart';
@@ -69,7 +70,7 @@ class _LoyaltySettingsPageState extends State<LoyaltySettingsPage> {
     final l10n = AppLocalizations.of(context)!;
     final trimmed = value?.trim() ?? '';
     if (trimmed.isEmpty) return null;
-    final parsed = double.tryParse(trimmed);
+    final parsed = tryParseAmount(trimmed);
     if (parsed == null) return l10n.invalidFormatError;
     if (parsed <= 0) return l10n.invalidValue;
     return null;
@@ -104,7 +105,7 @@ class _LoyaltySettingsPageState extends State<LoyaltySettingsPage> {
     final l10n = AppLocalizations.of(context)!;
     final trimmed = value?.trim() ?? '';
     if (trimmed.isEmpty) return null;
-    final parsed = double.tryParse(trimmed);
+    final parsed = tryParseAmount(trimmed);
     if (parsed == null) return l10n.invalidFormatError;
     if (parsed < 0 || parsed > 100) return l10n.percentRangeError;
     return null;
@@ -131,19 +132,19 @@ class _LoyaltySettingsPageState extends State<LoyaltySettingsPage> {
     context.read<LoyaltySettingsBloc>().add(
       LoyaltySettingsSaveRequested(widget.storeId, {
         'isEnabled': _isEnabled,
-        'amountForPoints': amountText.isEmpty ? null : double.parse(amountText),
+        'amountForPoints': amountText.isEmpty ? null : tryParseAmount(amountText)!,
         'pointsPerAmount': pointsPerAmountText.isEmpty
             ? null
             : int.parse(pointsPerAmountText),
         'pointValue': pointValueText.isEmpty
             ? null
-            : double.parse(pointValueText),
+            : tryParseAmount(pointValueText)!,
         'welcomePoints': welcomePointsText.isEmpty
             ? null
             : int.parse(welcomePointsText),
         'birthdayDiscount': birthdayDiscountText.isEmpty
             ? null
-            : double.parse(birthdayDiscountText),
+            : tryParseAmount(birthdayDiscountText)!,
         'pointsExpireDays': pointsExpireDaysText.isEmpty
             ? null
             : int.parse(pointsExpireDaysText),

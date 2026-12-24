@@ -2,6 +2,7 @@ import 'package:dukonpro/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/theme_extensions.dart';
+import '../../../core/utils/money.dart';
 import '../common/app_card.dart';
 
 class StatSummaryRow extends StatelessWidget {
@@ -34,7 +35,7 @@ class StatSummaryRow extends StatelessWidget {
               children: [
                 const Icon(Icons.trending_up, color: AppColors.primary),
                 const SizedBox(height: 4),
-                Text(avgCheck.toStringAsFixed(0), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+                Text(formatMoney(avgCheck), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
                 Text(l10n.avgCheck, style: TextStyle(fontSize: 12, color: context.textSecondary)),
               ],
             ),

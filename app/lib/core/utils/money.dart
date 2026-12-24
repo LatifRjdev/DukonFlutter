@@ -24,8 +24,13 @@ String moneyInputText(double value) {
   return amount.toStringAsFixed(amount == amount.truncateToDouble() ? 0 : 2);
 }
 
-/// Reads an amount field. The decimal key on a Russian keyboard is a comma.
+/// Reads a number typed by hand, or null when it is not one. The decimal key
+/// on a Russian keyboard is a comma, which `double.tryParse` refuses.
+double? tryParseAmount(String text) =>
+    double.tryParse(text.trim().replaceAll(',', '.'));
+
+/// Reads an amount field, taking anything unusable as nothing entered.
 double parseMoneyInput(String text) {
-  final value = double.tryParse(text.trim().replaceAll(',', '.')) ?? 0;
+  final value = tryParseAmount(text) ?? 0;
   return value > 0 ? roundMoney(value) : 0;
 }

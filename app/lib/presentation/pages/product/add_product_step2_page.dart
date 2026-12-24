@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
+import '../../../core/utils/money.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/theme_extensions.dart';
@@ -47,9 +48,9 @@ class _AddProductStep2PageState extends State<AddProductStep2Page> {
       context.read<ProductFormBloc>().add(ProductFormSaveStep(
         step: 1,
         data: {
-          'costPrice': double.tryParse(_costPriceController.text) ?? 0,
-          'sellPrice': double.tryParse(_sellPriceController.text) ?? 0,
-          'wholesalePrice': double.tryParse(_wholesalePriceController.text) ?? 0,
+          'costPrice': tryParseAmount(_costPriceController.text) ?? 0,
+          'sellPrice': tryParseAmount(_sellPriceController.text) ?? 0,
+          'wholesalePrice': tryParseAmount(_wholesalePriceController.text) ?? 0,
           'unit': _selectedUnit,
         },
       ));
@@ -100,11 +101,11 @@ class _AddProductStep2PageState extends State<AddProductStep2Page> {
                         prefixIcon: Icons.money_outlined,
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
                         inputFormatters: [
-                          FilteringTextInputFormatter.allow(RegExp(r'[\d.]')),
+                          FilteringTextInputFormatter.allow(RegExp(r'[\d.,]')),
                         ],
                         validator: (v) {
                           if (v == null || v.trim().isEmpty) return l10n.costPriceRequiredError;
-                          if (double.tryParse(v) == null) return l10n.invalidFormatError;
+                          if (tryParseAmount(v) == null) return l10n.invalidFormatError;
                           return null;
                         },
                       ),
@@ -116,11 +117,11 @@ class _AddProductStep2PageState extends State<AddProductStep2Page> {
                         prefixIcon: Icons.sell_outlined,
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
                         inputFormatters: [
-                          FilteringTextInputFormatter.allow(RegExp(r'[\d.]')),
+                          FilteringTextInputFormatter.allow(RegExp(r'[\d.,]')),
                         ],
                         validator: (v) {
                           if (v == null || v.trim().isEmpty) return l10n.sellPriceRequiredError;
-                          if (double.tryParse(v) == null) return l10n.invalidFormatError;
+                          if (tryParseAmount(v) == null) return l10n.invalidFormatError;
                           return null;
                         },
                       ),
@@ -132,7 +133,7 @@ class _AddProductStep2PageState extends State<AddProductStep2Page> {
                         prefixIcon: Icons.price_change_outlined,
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
                         inputFormatters: [
-                          FilteringTextInputFormatter.allow(RegExp(r'[\d.]')),
+                          FilteringTextInputFormatter.allow(RegExp(r'[\d.,]')),
                         ],
                       ),
                       const SizedBox(height: 24),

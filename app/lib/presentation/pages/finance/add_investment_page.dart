@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/utils/money.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/theme_extensions.dart';
 import '../../../injection.dart';
@@ -86,10 +87,10 @@ class _AddInvestmentPageState extends State<AddInvestmentPage> {
   // button looked like it was doing nothing on every tap.
   void _submit(BuildContext ctx) {
     if (!_formKey.currentState!.validate()) return;
-    final amount = double.tryParse(_amountController.text);
+    final amount = tryParseAmount(_amountController.text);
     if (amount == null || amount <= 0) return;
 
-    final returnAmount = double.tryParse(_returnAmountController.text);
+    final returnAmount = tryParseAmount(_returnAmountController.text);
 
     ctx.read<InvestmentBloc>().add(InvestmentCreateRequested(
       storeId: widget.storeId,
@@ -163,7 +164,7 @@ class _AddInvestmentPageState extends State<AddInvestmentPage> {
                         prefixIcon: Icons.attach_money,
                         validator: (v) {
                           if (v == null || v.isEmpty) return l10n.amountRequired;
-                          if (double.tryParse(v) == null) {
+                          if (tryParseAmount(v) == null) {
                             return l10n.invalidAmount;
                           }
                           return null;

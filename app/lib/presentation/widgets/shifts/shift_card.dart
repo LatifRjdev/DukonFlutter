@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/utils/money.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/theme_extensions.dart';
 import '../../../core/constants/app_constants.dart';
@@ -65,9 +66,13 @@ class ShiftCard extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        Text(
-                          shift.staffName ?? l10n.unknownStaffLabel,
-                          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+                        Flexible(
+                          child: Text(
+                            shift.staffName ?? l10n.unknownStaffLabel,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+                          ),
                         ),
                         const SizedBox(width: AppConstants.spacingSm),
                         Container(
@@ -99,7 +104,7 @@ class ShiftCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text(
-                    '${shift.salesTotal.toStringAsFixed(0)} TJS',
+                    '${formatMoney(shift.salesTotal)} TJS',
                     style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
                   ),
                   Text(
