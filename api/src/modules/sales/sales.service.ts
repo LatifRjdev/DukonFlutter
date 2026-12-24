@@ -203,6 +203,18 @@ export class SalesService {
         storeId,
         dto.customerId,
       );
+      if (dto.birthdayDiscount) {
+        // On what is left after the cashier's own discount, and before
+        // points. The till works it out in the same order.
+        saleDiscount = saleDiscount.add(
+          subtotal
+            .sub(saleDiscount)
+            .mul(await this.birthdayPercent(tx, loyaltySettings, dto))
+            .div(100)
+            .toDecimalPlaces(2),
+        );
+      }
+
       const redemption = loyaltySettings
         ? redemptionFor(
             dto.redemptionPoints ?? 0,
@@ -353,7 +365,6 @@ export class SalesService {
           select: {
             loyaltyPoints: true,
             totalSpent: true,
-            birthday: true,
           },
         });
 
@@ -364,21 +375,6 @@ export class SalesService {
         ).sub(total);
         const isFirstSale = preSaleTotalSpent.lte(0);
 
-        // The birthday rate applies to the price before points.
-        let effectiveTotal = total.add(redemption.value);
-
-        // Birthday discount (auto-applied when today matches birthday)
-        if (
-          loyaltySettings.birthdayDiscount &&
-          customerRow?.birthday &&
-          isBirthday(customerRow.birthday)
-        ) {
-          const factor = new Prisma.Decimal(1).sub(
-            new Prisma.Decimal(loyaltySettings.birthdayDiscount).div(100),
-          );
-          effectiveTotal = effectiveTotal.mul(factor).toDecimalPlaces(2);
-        }
-
         // Redemption
         if (redemption.points > 0) {
           const currentPoints = customerRow?.loyaltyPoints ?? 0;
@@ -387,10 +383,6 @@ export class SalesService {
               `Cannot redeem ${redemption.points} points — customer only has ${currentPoints}`,
             );
           }
-          effectiveTotal = Prisma.Decimal.max(
-            effectiveTotal.sub(redemption.value),
-            new Prisma.Decimal(0),
-          );
           await this.loyaltyService.redeemPoints(tx as any, {
             customerId: dto.customerId,
             storeId,
@@ -399,10 +391,10 @@ export class SalesService {
           });
         }
 
-        // Earn points on effectiveTotal
+        // Earn points on what was charged
         const basePoints =
           Math.floor(
-            effectiveTotal
+            total
               .div(new Prisma.Decimal(loyaltySettings.amountForPoints))
               .toNumber(),
           ) * loyaltySettings.pointsPerAmount;
@@ -471,6 +463,27 @@ export class SalesService {
       select: { hasLoyalty: true },
     });
     return planConfig?.hasLoyalty ? settings : null;
+  }
+
+  /** The store's birthday percentage, once the sale is known to qualify. */
+  private async birthdayPercent(
+    tx: Prisma.TransactionClient,
+    settings: { birthdayDiscount: Prisma.Decimal | null } | null,
+    dto: CreateSaleDto,
+  ): Promise<Prisma.Decimal> {
+    const customer = settings?.birthdayDiscount
+      ? await tx.customer.findUnique({
+          where: { id: dto.customerId },
+          select: { birthday: true },
+        })
+      : null;
+    const at = dto.occurredAt ? new Date(dto.occurredAt) : new Date();
+    if (!customer?.birthday || !isBirthday(customer.birthday, at)) {
+      throw new BadRequestException(
+        'The birthday discount does not apply to this customer today',
+      );
+    }
+    return settings!.birthdayDiscount!;
   }
 
   /**
@@ -801,6 +814,26 @@ export class SalesService {
         await tx.customer.update({
           where: { id: sale.customerId },
           data: { totalSpent: { decrement: refundedValue } },
+        });
+      }
+
+      // By the value of the goods rather than the money: a sale paid for
+      // entirely with points has no money to go by.
+      if (sale.customerId) {
+        const gross = allSaleItems.reduce(
+          (sum, item) => sum + Number(item.total),
+          0,
+        );
+        const returned = allSaleItems.reduce(
+          (sum, item) =>
+            sum + (Number(item.total) * item.refundedQuantity) / item.quantity,
+          0,
+        );
+        await this.loyaltyService.reverseSalePoints(tx as any, {
+          customerId: sale.customerId,
+          storeId,
+          saleId,
+          share: allItemsFullyRefunded ? 1 : gross > 0 ? returned / gross : 0,
         });
       }
 

@@ -236,6 +236,7 @@ class _CustomerDetailPageState extends State<CustomerDetailPage> {
                             : tx.type == 'REDEEM'
                                 ? Colors.blue
                                 : Colors.grey;
+                        // ADJUST: points moved back by a refund.
                         return ListTile(
                           dense: true,
                           contentPadding: EdgeInsets.zero,
@@ -244,7 +245,9 @@ class _CustomerDetailPageState extends State<CustomerDetailPage> {
                                 ? Icons.add_circle_outline
                                 : tx.type == 'REDEEM'
                                     ? Icons.remove_circle_outline
-                                    : Icons.timer_off_outlined,
+                                    : tx.type == 'ADJUST'
+                                        ? Icons.undo
+                                        : Icons.timer_off_outlined,
                             color: color,
                             size: 20,
                           ),

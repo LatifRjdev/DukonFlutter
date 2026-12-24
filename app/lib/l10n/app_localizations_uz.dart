@@ -877,6 +877,11 @@ class AppLocalizationsUz extends AppLocalizations {
   }
 
   @override
+  String posCheckoutBirthdayDiscountLabel(String percent) {
+    return 'День рождения (-$percent%)';
+  }
+
+  @override
   String posCheckoutPointsRedeemPreview(String points, String value) {
     return '$points баллов = -$value сом';
   }
@@ -1417,7 +1422,12 @@ class AppLocalizationsUz extends AppLocalizations {
   String get inventoryCountingTitle => 'Подсчёт';
 
   @override
-  String get inventoryCountEditHint => 'Нажмите на строку для редактирования';
+  String get inventoryCountEditHint =>
+      'Нажмите на число и введите, сколько на полке. Товары без отметки не изменятся.';
+
+  @override
+  String get inventoryCountNothingCounted =>
+      'Посчитайте хотя бы один товар: нажмите на число и введите, сколько на полке.';
 
   @override
   String inventoryExpectedLine(String expected) {
@@ -1474,6 +1484,9 @@ class AppLocalizationsUz extends AppLocalizations {
 
   @override
   String get customerUpdated => 'Клиент обновлён';
+
+  @override
+  String get customerFormBirthdayLabel => 'День рождения';
 
   @override
   String get customerFormPhoneLabel => 'Телефон (+992)';

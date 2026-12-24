@@ -8,6 +8,7 @@ import {
   netRevenue,
   topProducts,
 } from '../../common/finance/net-sales';
+import { checkStaffPermission } from '../../common/guards/permission-check.helper';
 import { FinanceQueryDto } from './dto/finance-query.dto';
 import { BalanceQueryDto, BalancePeriod } from './dto/balance-query.dto';
 
@@ -110,6 +111,26 @@ export class FinancesService {
         createdAt: s.createdAt,
         customerName: s.customer?.name ?? null,
       })),
+    };
+  }
+
+  /** Blanks the margin for staff without `finances.view`. */
+  async hideProfit<
+    T extends { todayCost: number; todayExpenses: number; todayProfit: number },
+  >(storeId: string, userId: string, overview: T) {
+    const canViewProfit = await checkStaffPermission(
+      this.prisma,
+      storeId,
+      userId,
+      ['finances.view'],
+    );
+    if (canViewProfit) return { ...overview, canViewProfit };
+    return {
+      ...overview,
+      canViewProfit,
+      todayCost: null,
+      todayExpenses: null,
+      todayProfit: null,
     };
   }
 

@@ -1,5 +1,6 @@
 import { PrismaService } from '../../prisma/prisma.service';
 import {
+  ALL_PERMISSIONS,
   hasDefaultPermission,
   legacyPermissionKeyFor,
 } from './permissions-matrix';
@@ -28,19 +29,35 @@ export async function checkStaffPermission(
   requiredPermissions: string[],
 ): Promise<boolean> {
   if (requiredPermissions.length === 0) return true;
+  const granted = await grantedPermissions(
+    prisma,
+    storeId,
+    userId,
+    requiredPermissions,
+  );
+  return granted.length === requiredPermissions.length;
+}
+
+/** The subset of `candidates` this person holds in the store. */
+export async function grantedPermissions(
+  prisma: PrismaService,
+  storeId: string,
+  userId: string,
+  candidates: readonly string[] = ALL_PERMISSIONS,
+): Promise<string[]> {
 
   const store = await prisma.store.findUnique({
     where: { id: storeId },
     select: { ownerId: true },
   });
-  if (store?.ownerId === userId) return true;
+  if (store?.ownerId === userId) return [...candidates];
 
   const staffRecord = await prisma.staff.findUnique({
     where: { storeId_userId: { storeId, userId } },
     select: { role: true, isActive: true },
   });
-  if (!staffRecord || !staffRecord.isActive) return false;
-  if (staffRecord.role === 'OWNER') return true;
+  if (!staffRecord || !staffRecord.isActive) return [];
+  if (staffRecord.role === 'OWNER') return [...candidates];
 
   // Check role permissions in the database — DB overrides the default
   // matrix, so a store owner can grant or revoke specific actions per
@@ -49,12 +66,12 @@ export async function checkStaffPermission(
   // BE-P1-011: RolePermission rows are written by RolesService using a
   // legacy snake_case vocabulary (`manage_products`, ...), not the
   // dotted `resource.action` strings required permissions use. Translate
-  // each required permission to its legacy key (where one exists) before
+  // each candidate to its legacy key (where one exists) before
   // querying, otherwise the DB lookup below always misses and every
   // override silently no-ops. See permissions-matrix.ts for the alias
   // table and why some permissions are intentionally left unmapped.
   const legacyKeyByPermission = new Map<string, string>();
-  for (const perm of requiredPermissions) {
+  for (const perm of candidates) {
     const legacyKey = legacyPermissionKeyFor(perm);
     if (legacyKey) legacyKeyByPermission.set(perm, legacyKey);
   }
@@ -83,7 +100,7 @@ export async function checkStaffPermission(
     rolePermissions.filter((rp) => !rp.isGranted).map((rp) => rp.permission),
   );
 
-  return requiredPermissions.every((perm) => {
+  return candidates.filter((perm) => {
     const legacyKey = legacyKeyByPermission.get(perm);
     if (legacyKey) {
       if (dbDeny.has(legacyKey)) return false;

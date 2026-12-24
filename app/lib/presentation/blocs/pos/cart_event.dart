@@ -51,11 +51,21 @@ class CartCustomerSelected extends CartEvent {
 }
 
 class LoyaltyBalanceLoaded extends CartEvent {
+  /// Whose balance this is. It arrives later than the choice of customer, who
+  /// may have been changed by then.
+  final String customerId;
   final int points;
   final double pointValue;
-  const LoyaltyBalanceLoaded({required this.points, required this.pointValue});
+  final double birthdayDiscountPercent;
+  const LoyaltyBalanceLoaded({
+    required this.customerId,
+    required this.points,
+    required this.pointValue,
+    this.birthdayDiscountPercent = 0,
+  });
   @override
-  List<Object?> get props => [points, pointValue];
+  List<Object?> get props =>
+      [customerId, points, pointValue, birthdayDiscountPercent];
 }
 
 class RedemptionPointsChanged extends CartEvent {

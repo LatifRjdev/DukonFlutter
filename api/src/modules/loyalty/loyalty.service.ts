@@ -6,11 +6,16 @@ import { TelegramService } from '../telegram/telegram.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { UpdateLoyaltySettingsDto } from './dto/update-loyalty-settings.dto';
 
-export function isBirthday(birthday: Date): boolean {
-  const today = new Date();
+// Tajikistan, which has no daylight saving. In UTC the day would turn at five
+// in the morning, and the discount with it.
+const SHOP_UTC_OFFSET_MS = 5 * 3_600_000;
+
+/** Whether `at` falls on the birthday by the shop's calendar. */
+export function isBirthday(birthday: Date, at: Date = new Date()): boolean {
+  const day = new Date(at.getTime() + SHOP_UTC_OFFSET_MS);
   return (
-    birthday.getUTCMonth() === today.getUTCMonth() &&
-    birthday.getUTCDate() === today.getUTCDate()
+    birthday.getUTCMonth() === day.getUTCMonth() &&
+    birthday.getUTCDate() === day.getUTCDate()
   );
 }
 
@@ -105,11 +110,12 @@ export class LoyaltyService {
   }
 
   async getCustomerBalance(storeId: string, customerId: string) {
-    const [customer, transactions] = await Promise.all([
+    const [customer, settings, transactions] = await Promise.all([
       this.prisma.customer.findFirst({
         where: { id: customerId, storeId },
-        select: { loyaltyPoints: true },
+        select: { loyaltyPoints: true, birthday: true },
       }),
+      this.prisma.loyaltySettings.findUnique({ where: { storeId } }),
       this.prisma.loyaltyTransaction.findMany({
         // Zero-point rows only mark an earn as expired with nothing left of it.
         where: { customerId, storeId, points: { not: 0 } },
@@ -119,6 +125,14 @@ export class LoyaltyService {
     ]);
     return {
       points: customer?.loyaltyPoints ?? 0,
+      // Percent off today, 0 on any other day. The till shows it and asks for
+      // it with the sale; it does not work out the date for itself.
+      birthdayDiscount:
+        settings?.isEnabled &&
+        customer?.birthday &&
+        isBirthday(customer.birthday)
+          ? Number(settings.birthdayDiscount ?? 0)
+          : 0,
       transactions,
     };
   }
@@ -202,17 +216,119 @@ export class LoyaltyService {
     });
   }
 
+  /**
+   * Undoes the points of a sale as far as it has been refunded: gives back
+   * what was redeemed on it and takes back what it earned.
+   *
+   * `share` is how much of the sale has been returned so far, 0 to 1, and not
+   * just by this refund. Working from the total keeps the rounding of several
+   * partial refunds from adding up, and the last one ends exact.
+   *
+   * Points taken back point at their earn, so expiry knows the earn is worth
+   * less. Points given back do not expire again: which earn they came from is
+   * not recorded.
+   */
+  async reverseSalePoints(
+    tx: PrismaTx,
+    opts: {
+      customerId: string;
+      storeId: string;
+      saleId: string;
+      share: number;
+    },
+  ): Promise<{ returned: number; takenBack: number }> {
+    const nothing = { returned: 0, takenBack: 0 };
+    const rows = await tx.loyaltyTransaction.findMany({
+      where: { saleId: opts.saleId, customerId: opts.customerId },
+    });
+    if (rows.length === 0) return nothing;
+
+    // Taken before the balance is read: a sale or the expiry job may be
+    // spending the same points.
+    const [customer] = await tx.$queryRaw<{ loyaltyPoints: number }[]>`
+      SELECT "loyaltyPoints" FROM customers
+      WHERE id = ${opts.customerId} FOR UPDATE`;
+    if (!customer) return nothing;
+
+    const sum = (list: { points: number }[]) =>
+      list.reduce((total, row) => total + row.points, 0);
+    const adjustments = rows.filter((row) => row.type === 'ADJUST');
+
+    const redeemed = -sum(rows.filter((row) => row.type === 'REDEEM'));
+    const returnedBefore = sum(adjustments.filter((row) => row.points > 0));
+    const returned = Math.max(
+      0,
+      Math.round(redeemed * opts.share) - returnedBefore,
+    );
+
+    // A sale earns once.
+    const earn = rows.find((row) => row.type === 'EARN');
+    let takenBack = 0;
+    if (earn) {
+      const takenBefore = -sum(adjustments.filter((row) => row.points < 0));
+      const expired = -sum(
+        await tx.loyaltyTransaction.findMany({
+          where: { sourceEarnId: earn.id, type: 'EXPIRE' },
+        }),
+      );
+      takenBack = Math.max(
+        0,
+        Math.min(
+          Math.round(earn.points * opts.share) - takenBefore,
+          // Already gone once.
+          earn.points - expired - takenBefore,
+          // Spent elsewhere since. The shop bears that rather than leave the
+          // customer owing points.
+          customer.loyaltyPoints + returned,
+        ),
+      );
+    }
+
+    const base = {
+      customerId: opts.customerId,
+      storeId: opts.storeId,
+      saleId: opts.saleId,
+      type: 'ADJUST' as const,
+      note: 'Sale refunded',
+    };
+    if (returned > 0) {
+      await tx.loyaltyTransaction.create({
+        data: { ...base, points: returned },
+      });
+    }
+    if (takenBack > 0) {
+      await tx.loyaltyTransaction.create({
+        data: { ...base, points: -takenBack, sourceEarnId: earn!.id },
+      });
+    }
+    if (returned !== takenBack) {
+      await tx.customer.update({
+        where: { id: opts.customerId },
+        data: { loyaltyPoints: { increment: returned - takenBack } },
+      });
+    }
+    return { returned, takenBack };
+  }
+
   async getAnalytics(storeId: string, from: Date, to: Date) {
     const dateFilter = { gte: from, lte: to };
+    // Adjustments only come from refunds: up gives redeemed points back, down
+    // takes earned ones away.
+    const earnedNet: Prisma.LoyaltyTransactionWhereInput = {
+      OR: [{ type: 'EARN' }, { type: 'ADJUST', points: { lt: 0 } }],
+    };
+    const redeemedNet: Prisma.LoyaltyTransactionWhereInput = {
+      OR: [{ type: 'REDEEM' }, { type: 'ADJUST', points: { gt: 0 } }],
+    };
 
     const [earned, redeemed, expired, participants, topCustomers, settings] =
       await Promise.all([
         this.prisma.loyaltyTransaction.aggregate({
-          where: { storeId, type: 'EARN', createdAt: dateFilter },
+          where: { storeId, ...earnedNet, createdAt: dateFilter },
           _sum: { points: true },
         }),
         this.prisma.loyaltyTransaction.aggregate({
-          where: { storeId, type: 'REDEEM', createdAt: dateFilter },
+          where: { storeId, ...redeemedNet, createdAt: dateFilter },
           _sum: { points: true },
         }),
         this.prisma.loyaltyTransaction.aggregate({
@@ -243,7 +359,7 @@ export class LoyaltyService {
             where: {
               storeId,
               customerId: { in: topCustomers.map((c) => c.id) },
-              type: 'EARN',
+              ...earnedNet,
             },
             _sum: { points: true },
           })
@@ -315,7 +431,8 @@ export class LoyaltyService {
       WHERE e.type = 'EARN'
         AND e."expiresAt" < ${now}::timestamptz AT TIME ZONE 'UTC'
         AND NOT EXISTS (
-          SELECT 1 FROM loyalty_transactions x WHERE x."sourceEarnId" = e.id
+          SELECT 1 FROM loyalty_transactions x
+          WHERE x."sourceEarnId" = e.id AND x.type = 'EXPIRE'
         )`;
 
     let expired = 0;
@@ -367,30 +484,34 @@ export class LoyaltyService {
       if (!customer) return 0;
 
       // Re-read under the lock: another instance may have just done this.
-      const overdue = await tx.$queryRaw<
-        { id: string; points: number; createdAt: Date }[]
+      // What a refund took back is no longer part of the earn.
+      const earns = await tx.$queryRaw<
+        { id: string; points: number; createdAt: Date; overdue: boolean }[]
       >`
-        SELECT e.id, e.points, e."createdAt"
+        SELECT e.id, e."createdAt",
+          (e.points + COALESCE((
+            SELECT SUM(a.points) FROM loyalty_transactions a
+            WHERE a."sourceEarnId" = e.id AND a.type = 'ADJUST'
+          ), 0))::int AS points,
+          COALESCE(
+            e."expiresAt" < ${now}::timestamptz AT TIME ZONE 'UTC', false
+          ) AS overdue
         FROM loyalty_transactions e
         WHERE e."customerId" = ${customerId}
           AND e.type = 'EARN'
-          AND e."expiresAt" < ${now}::timestamptz AT TIME ZONE 'UTC'
           AND NOT EXISTS (
-            SELECT 1 FROM loyalty_transactions x WHERE x."sourceEarnId" = e.id
+            SELECT 1 FROM loyalty_transactions x
+            WHERE x."sourceEarnId" = e.id AND x.type = 'EXPIRE'
           )
         ORDER BY e."expiresAt" DESC, e."createdAt" DESC`;
+      const overdue = earns.filter((e) => e.overdue);
       if (overdue.length === 0) return 0;
 
-      const valid = await tx.loyaltyTransaction.aggregate({
-        where: {
-          customerId,
-          type: 'EARN',
-          OR: [{ expiresAt: null }, { expiresAt: { gte: now } }],
-        },
-        _sum: { points: true },
-      });
+      const valid = earns
+        .filter((e) => !e.overdue)
+        .reduce((sum, e) => sum + e.points, 0);
 
-      let left = Math.max(0, customer.loyaltyPoints - (valid._sum.points ?? 0));
+      let left = Math.max(0, customer.loyaltyPoints - valid);
       let lost = 0;
       let rows = 0;
       const expiries: Prisma.LoyaltyTransactionCreateManyInput[] = [];

@@ -16,6 +16,7 @@ import '../../blocs/settings/settings_event.dart';
 import '../../blocs/settings/settings_state.dart';
 import '../../blocs/store/store_bloc.dart';
 import '../../blocs/store/store_event.dart';
+import '../../blocs/store/store_permissions.dart';
 import '../../blocs/store/store_state.dart';
 import '../../blocs/subscription/subscription_bloc.dart';
 import '../../blocs/subscription/subscription_event.dart';
@@ -368,9 +369,11 @@ class _SettingsPageState extends State<SettingsPage> {
                           _buildTile(Icons.people_outlined, l10n.settingsTileStaff,
                             onTap: () => context.push(RouteNames.staffList, extra: _getStoreId())),
                           _buildDivider(),
-                          _buildTile(Icons.admin_panel_settings_outlined, l10n.settingsTileRoles,
-                            onTap: () => context.push(RouteNames.roles, extra: _getStoreId())),
-                          _buildDivider(),
+                          if (context.can('roles.manage')) ...[
+                            _buildTile(Icons.admin_panel_settings_outlined, l10n.settingsTileRoles,
+                              onTap: () => context.push(RouteNames.roles, extra: _getStoreId())),
+                            _buildDivider(),
+                          ],
                           _buildTile(Icons.discount_outlined, l10n.discountsPageTitle,
                             onTap: () => context.push(RouteNames.discounts, extra: _getStoreId())),
                           _buildDivider(),

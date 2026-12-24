@@ -156,6 +156,28 @@ void main() {
     });
   });
 
+  testWidgets('should show the birthday discount and hand it to checkout',
+      (tester) async {
+    when(() => cartBloc.state).thenReturn(
+        cartStateWithQuantity(1).copyWith(birthdayDiscountPercent: 10));
+    await pumpPageWithTheme(tester, page(),
+        brightness: Brightness.light, wrap: wrapWithBlocs);
+
+    expect(find.text('День рождения (-10%)'), findsOneWidget);
+    expect(find.textContaining('90'), findsWidgets);
+
+    await tester.tap(find.text('Карта'));
+    await tester.pump();
+    await tester.tap(find.byType(AppButton));
+    await tester.pump();
+    final started = verify(() => checkoutBloc.add(captureAny()))
+        .captured
+        .whereType<CheckoutInitiated>()
+        .single;
+    expect(started.birthdayDiscount, isTrue);
+    expect(started.total, 90);
+  });
+
   group('PosCheckoutPage card payment confirmation (SPEC.md #8)', () {
     // Cash and debt payments both push a dedicated confirmation screen
     // before CheckoutBloc ever processes the sale. Card payment used to

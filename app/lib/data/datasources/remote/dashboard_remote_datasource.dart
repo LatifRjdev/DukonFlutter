@@ -55,6 +55,7 @@ class DashboardRemoteDatasourceImpl implements DashboardRemoteDatasource {
         lowStockProducts: (json['lowStockProducts'] as num?)?.toInt() ?? 0,
         customerDebtsTotal: (json['customerDebtsTotal'] as num?)?.toDouble() ?? 0,
         supplierDebtsTotal: (json['supplierDebtsTotal'] as num?)?.toDouble() ?? 0,
+        canViewProfit: json['canViewProfit'] as bool? ?? true,
         recentSales: recentSales,
       );
     } on DioException catch (e) {

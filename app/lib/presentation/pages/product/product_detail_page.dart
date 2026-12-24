@@ -21,6 +21,7 @@ import '../../blocs/product/product_list_event.dart';
 import '../../blocs/pos/cart_bloc.dart';
 import '../../blocs/pos/cart_event.dart';
 import '../../blocs/store/store_bloc.dart';
+import '../../blocs/store/store_permissions.dart';
 import '../../blocs/store/store_state.dart';
 import '../settings/plan_gate.dart';
 
@@ -174,6 +175,7 @@ class ProductDetailPage extends StatelessWidget {
                             textColor: AppColors.success,
                           ),
                         ),
+                        if (context.canSeeCost) ...[
                         const SizedBox(width: 12),
                         Expanded(
                           child: _MiniMetricCard(
@@ -185,8 +187,10 @@ class ProductDetailPage extends StatelessWidget {
                             textColor: AppColors.gradientMid,
                           ),
                         ),
+                        ],
                       ],
                     ),
+                    if (context.canSeeCost) ...[
                     const SizedBox(height: 12),
                     Row(
                       children: [
@@ -209,6 +213,7 @@ class ProductDetailPage extends StatelessWidget {
                         ),
                       ],
                     ),
+                    ],
                     const SizedBox(height: 20),
 
                     // Batch profitability — gated on hasBatchProfitability.

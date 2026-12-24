@@ -75,13 +75,17 @@ function makePrismaFake() {
         if (where.storeId && p.storeId !== where.storeId) return false;
         if (where.isActive !== undefined && p.isActive !== where.isActive)
           return false;
+        if (where.id?.in && !where.id.in.includes(p.id)) return false;
         return true;
       });
     }),
     update: jest.fn(async ({ where, data }: any) => {
       const p = products.get(where.id);
       if (!p) throw new Error('Product not found');
-      Object.assign(p, data);
+      p.quantity =
+        data.quantity?.increment !== undefined
+          ? p.quantity + data.quantity.increment
+          : data.quantity;
       return p;
     }),
   };
@@ -119,15 +123,23 @@ function makePrismaFake() {
       if (!include) return row;
       return { ...row, items: filterCountItems(row) };
     }),
-    update: jest.fn(async ({ where, data }: any) => {
+    updateMany: jest.fn(async ({ where, data }: any) => {
       const row = counts.get(where.id);
-      if (!row) throw new Error('Count not found');
+      if (!row || row.status !== where.status) return { count: 0 };
       Object.assign(row, data);
-      return row;
+      return { count: 1 };
     }),
   };
 
   const inventoryCountItem = {
+    findMany: jest.fn(async ({ where }: any) =>
+      Array.from(items.values()).filter(
+        (it) =>
+          it.inventoryCountId === where.inventoryCountId &&
+          (!where.productId || where.productId.in.includes(it.productId)) &&
+          (!where.actualQty || it.actualQty !== null),
+      ),
+    ),
     updateMany: jest.fn(async ({ where, data }: any) => {
       let count = 0;
       for (const it of items.values()) {
@@ -144,7 +156,7 @@ function makePrismaFake() {
     product,
     inventoryCount,
     inventoryCountItem,
-    $transaction: jest.fn(async (ops: Promise<any>[]) => Promise.all(ops)),
+    $transaction: jest.fn(async (run: (tx: any) => unknown) => run(prisma)),
     __products: products,
     __counts: counts,
     __items: items,
@@ -260,6 +272,17 @@ describe('InventoryCountsService', () => {
       expect(byProduct.p2.actual - byProduct.p2.expected).toBe(2);
     });
 
+    it('should refuse a product that is not part of the count', async () => {
+      seedProduct({ id: 'p1', storeId: 'store-A' });
+      const created = await service.create('store-A');
+      // The app used to send the wrong id, and silence is what hid it.
+      await expect(
+        service.updateItems('store-A', created.id, {
+          items: [{ productId: created.items[0].id, actualQty: 1 }],
+        }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+    });
+
     it('should throw BadRequestException when session is already COMPLETED', async () => {
       seedProduct({ id: 'p1', storeId: 'store-A', quantity: 10 });
       const created = await service.create('store-A');
@@ -275,7 +298,7 @@ describe('InventoryCountsService', () => {
   });
 
   describe('apply — write back to product quantity', () => {
-    it('should update product.quantity to actualQty (rounded) and mark session COMPLETED', async () => {
+    it('should bring stock to the counted number (rounded) when nothing was sold and mark session COMPLETED', async () => {
       seedProduct({ id: 'p1', storeId: 'store-A', quantity: 50 });
       seedProduct({ id: 'p2', storeId: 'store-A', quantity: 10 });
       const created = await service.create('store-A');

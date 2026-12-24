@@ -14,6 +14,8 @@ import { ExpenseQueryDto } from './dto/expense-query.dto';
 @ApiTags('Expenses')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, StoreAccessGuard, PermissionsGuard)
+// Reading is gated too: these are the owner's finances.
+@Permissions('expenses.write')
 @Controller('stores/:storeId/expenses')
 export class ExpensesController {
   constructor(private expensesService: ExpensesService) {}

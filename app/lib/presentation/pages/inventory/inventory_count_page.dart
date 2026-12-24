@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
-import '../../../core/utils/money.dart';
 import '../../../core/errors/app_message.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/theme_extensions.dart';
@@ -17,27 +16,37 @@ import '../../widgets/common/barcode_scanner_sheet.dart';
 // ─── Models ──────────────────────────────────────────────────────────────────
 
 class _CountProduct {
+  /// The product, not the line of the count: that is what the server updates by.
   final String id;
   final String name;
-  final double expected;
-  double actual;
+  final String? barcode;
+
+  /// Stock at the moment the line was counted, or when the count was opened
+  /// for a line nobody has counted yet.
+  double expected;
+
+  /// Null until someone has counted it. Such a line is left alone.
+  double? actual;
+
+  /// False while the server does not know [actual] yet.
+  bool isSent = true;
 
   _CountProduct({
     required this.id,
     required this.name,
+    this.barcode,
     required this.expected,
-    required this.actual,
   });
 
-  double get diff => actual - expected;
+  double get diff => (actual ?? expected) - expected;
 
   factory _CountProduct.fromJson(Map<String, dynamic> j) {
-    final expected = (j['expectedQty'] ?? j['quantity'] ?? 0 as num).toDouble();
+    final product = j['product'] as Map<String, dynamic>?;
     return _CountProduct(
-      id: j['id'] as String? ?? j['productId'] as String? ?? '',
-      name: j['name'] as String? ?? j['productName'] as String? ?? '',
-      expected: expected,
-      actual: expected,
+      id: j['productId'] as String,
+      name: product?['name'] as String? ?? '',
+      barcode: product?['barcode'] as String?,
+      expected: (j['expectedQty'] as num).toDouble(),
     );
   }
 }
@@ -109,17 +118,37 @@ class _InvCubit extends Cubit<_InvState> {
     }
   }
 
+  /// Sends one counted line straight away and takes back the stock it was
+  /// compared with. The shop keeps selling during a count: a number sent only
+  /// at the end would be compared with stock that has moved on since.
+  Future<void> sendLine(String countId, _CountProduct product) async {
+    final actual = product.actual;
+    if (actual == null || product.isSent) return;
+    final response = await _client.put(
+      '/stores/$storeId/inventory-counts/$countId',
+      data: {
+        'items': [
+          {'productId': product.id, 'actualQty': actual},
+        ],
+      },
+    );
+    final items = (response.data as Map<String, dynamic>)['items'] as List;
+    for (final item in items.cast<Map<String, dynamic>>()) {
+      if (item['productId'] == product.id) {
+        product.expected = (item['expectedQty'] as num).toDouble();
+      }
+    }
+    // Typed over while the request was on its way: that number is still due.
+    if (product.actual == actual) product.isSent = true;
+  }
+
+  /// Sends whatever did not get through and moves on to the results.
   Future<void> save(String countId, List<_CountProduct> products) async {
     emit(_InvSaving(countId: countId, products: products));
     try {
-      await _client.put(
-        '/stores/$storeId/inventory-counts/$countId',
-        data: {
-          'items': products
-              .map((p) => {'productId': p.id, 'actualQty': p.actual})
-              .toList(),
-        },
-      );
+      for (final product in products) {
+        await sendLine(countId, product);
+      }
       emit(_InvDiff(countId: countId, products: products));
     } catch (e) {
       emit(_InvError(mapErrorToAppMessage(e),
@@ -195,8 +224,12 @@ class _InventoryView extends StatelessWidget {
           title = l10n.inventoryResultsTitle;
           final countId =
               state is _InvDiff ? state.countId : (state as _InvApplying).countId;
-          final products =
-              state is _InvDiff ? state.products : (state as _InvApplying).products;
+          // Lines nobody counted are not touched, so they are not results.
+          final products = (state is _InvDiff
+                  ? state.products
+                  : (state as _InvApplying).products)
+              .where((p) => p.actual != null)
+              .toList();
           body = _DiffScreen(
             countId: countId,
             products: products,
@@ -336,13 +369,23 @@ class _CountScreen extends StatefulWidget {
 
 class _CountScreenState extends State<_CountScreen> {
   late final List<TextEditingController> _controllers;
+  late final List<FocusNode> _focusNodes;
   final _scrollCtrl = ScrollController();
+
+  /// One request at a time, so two numbers for a line cannot overtake.
+  Future<void> _sending = Future.value();
+
   @override
   void initState() {
     super.initState();
-    _controllers = widget.products
-        .map((p) => TextEditingController(text: p.actual.toStringAsFixed(0)))
-        .toList();
+    _controllers = [
+      for (final p in widget.products)
+        TextEditingController(text: (p.actual ?? p.expected).toStringAsFixed(0)),
+    ];
+    _focusNodes = [
+      for (var i = 0; i < widget.products.length; i++)
+        FocusNode()..addListener(() => _onFocusChange(i)),
+    ];
   }
 
   @override
@@ -350,12 +393,50 @@ class _CountScreenState extends State<_CountScreen> {
     for (final c in _controllers) {
       c.dispose();
     }
+    for (final n in _focusNodes) {
+      n.dispose();
+    }
     _scrollCtrl.dispose();
     super.dispose();
   }
 
+  void _onFocusChange(int i) {
+    if (_focusNodes[i].hasFocus) {
+      _controllers[i].selection = TextSelection(
+          baseOffset: 0, extentOffset: _controllers[i].text.length);
+    } else {
+      _countLine(i);
+    }
+  }
+
+  /// Leaving a line counts it, even with the number unchanged: that says the
+  /// shelf holds exactly what was expected.
+  void _countLine(int i) {
+    final product = widget.products[i];
+    final value = double.tryParse(_controllers[i].text);
+    if (value == null) {
+      _controllers[i].text =
+          (product.actual ?? product.expected).toStringAsFixed(0);
+      return;
+    }
+    if (value == product.actual) return;
+    setState(() {
+      product.actual = value;
+      product.isSent = false;
+    });
+    final cubit = context.read<_InvCubit>();
+    _sending = _sending
+        .then((_) => cubit.sendLine(widget.countId, product))
+        // Not lost: the line stays unsent and goes with the save button,
+        // which is where a failure is shown.
+        .catchError((_) {})
+        .whenComplete(() {
+      if (mounted) setState(() {});
+    });
+  }
+
   void _onBarcodeScanned(String barcode, AppLocalizations l10n) {
-    final idx = widget.products.indexWhere((p) => p.id == barcode || p.name == barcode);
+    final idx = widget.products.indexWhere((p) => p.barcode == barcode);
     if (idx == -1) {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(l10n.productNotFound)));
@@ -366,16 +447,24 @@ class _CountScreenState extends State<_CountScreen> {
       duration: AppConstants.animationNormal,
       curve: Curves.easeInOut,
     );
-    _controllers[idx].selection = TextSelection(
-        baseOffset: 0, extentOffset: _controllers[idx].text.length);
+    _focusNodes[idx].requestFocus();
   }
 
-  void _save() {
-    for (int i = 0; i < widget.products.length; i++) {
-      widget.products[i].actual =
-          tryParseAmount(_controllers[i].text) ?? widget.products[i].expected;
+  Future<void> _save() async {
+    final focused = _focusNodes.indexWhere((n) => n.hasFocus);
+    if (focused != -1) {
+      _countLine(focused);
+      _focusNodes[focused].unfocus();
     }
-    context.read<_InvCubit>().save(widget.countId, widget.products);
+    if (widget.products.every((p) => p.actual == null)) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(
+              AppLocalizations.of(context)!.inventoryCountNothingCounted)));
+      return;
+    }
+    await _sending;
+    if (!mounted) return;
+    await context.read<_InvCubit>().save(widget.countId, widget.products);
   }
 
   @override
@@ -447,14 +536,28 @@ class _CountScreenState extends State<_CountScreen> {
                     ),
                     const SizedBox(width: 12),
                     SizedBox(
+                      width: 28,
+                      child: product.actual == null
+                          ? null
+                          : Icon(
+                              product.isSent
+                                  ? Icons.check_circle
+                                  : Icons.cloud_upload_outlined,
+                              size: 20,
+                              color: product.isSent
+                                  ? AppColors.success
+                                  : context.textSecondary),
+                    ),
+                    SizedBox(
                       width: 80,
                       child: TextFormField(
                         controller: _controllers[i],
+                        focusNode: _focusNodes[i],
                         enabled: !widget.isSaving,
-                        keyboardType:
-                            const TextInputType.numberWithOptions(decimal: true),
+                        // Stock is kept in whole units.
+                        keyboardType: TextInputType.number,
                         inputFormatters: [
-                          FilteringTextInputFormatter.allow(RegExp(r'^\d*[.,]?\d*')),
+                          FilteringTextInputFormatter.digitsOnly,
                         ],
                         textAlign: TextAlign.center,
                         style: const TextStyle(
@@ -704,7 +807,7 @@ class _DiffRow extends StatelessWidget {
           ),
           SizedBox(
             width: 50,
-            child: Text(fmt.format(product.actual),
+            child: Text(fmt.format(product.actual ?? product.expected),
                 style: const TextStyle(
                     fontFamily: 'Inter',
                     fontSize: 13,

@@ -36,6 +36,9 @@ export const DEFAULT_PERMISSIONS: Record<StaffRole, readonly string[]> = {
     'expenses.write',
     'zakat.manage',
     'reports.view',
+    // Profit, cost of goods and the Финансы screens. Cashiers and warehouse
+    // staff do not get it: the margin is the owner's business.
+    'finances.view',
     // Bug #21 (2026-05-10 matrix probe): ADMIN was missing the four
     // operational write permissions below. The "ADMIN can do everything
     // except billing" intent was undermined — admins couldn't create
@@ -75,6 +78,11 @@ export const DEFAULT_PERMISSIONS: Record<StaffRole, readonly string[]> = {
     'deliveries.write',
   ],
 };
+
+/** Every permission a route can ask for. */
+export const ALL_PERMISSIONS: readonly string[] = [
+  ...new Set(Object.values(DEFAULT_PERMISSIONS).flat()),
+];
 
 /**
  * True iff `role` is allowed `permission` by the default matrix. Always
@@ -116,7 +124,7 @@ export function hasDefaultPermission(
  * `GET /stores/:id/roles` call silently seed a DB row that revokes
  * `staff.manage` from every ADMIN, the moment anyone opens the Roles UI —
  * a behavior change well outside this fix. Left as a follow-up.
- * `view_sales`, `view_profit`, and `change_prices` also have no guarded
+ * `view_sales` and `change_prices` also have no guarded
  * route counterpart today, so they stay unmapped too.
  */
 export const LEGACY_PERMISSION_ALIASES: Record<string, string> = {
@@ -124,6 +132,7 @@ export const LEGACY_PERMISSION_ALIASES: Record<string, string> = {
   'customers.manage': 'manage_customers',
   'expenses.write': 'add_expenses',
   'reports.view': 'view_reports',
+  'finances.view': 'view_profit',
   'sales.manage': 'create_sales',
   'sales.refund': 'cancel_sales',
 };

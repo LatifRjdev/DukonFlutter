@@ -24,6 +24,8 @@ import { assertNonEmptyDto } from '../../common/validators/non-empty-dto';
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, StoreAccessGuard, SubscriptionGuard, PermissionsGuard)
 @RequiresFeature('hasZakat')
+// Reading is gated too: these are the owner's finances.
+@Permissions('zakat.manage')
 @Controller('stores/:storeId/zakat')
 export class ZakatController {
   constructor(private zakatService: ZakatService) {}

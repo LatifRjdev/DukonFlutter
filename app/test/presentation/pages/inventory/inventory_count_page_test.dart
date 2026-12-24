@@ -1,0 +1,145 @@
+// The count never reached the server: the page read the line's own id where
+// the API wants the product's, and names from a field that is not there. The
+// fake answers with the shapes InventoryCountsService really returns.
+import 'package:dio/dio.dart' show Options, RequestOptions, Response;
+import 'package:dukonpro/core/network/dio_client.dart';
+import 'package:dukonpro/injection.dart';
+import 'package:dukonpro/l10n/app_localizations.dart';
+import 'package:dukonpro/presentation/pages/inventory/inventory_count_page.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+class _FakeServer extends Fake implements DioClient {
+  /// Stock now. A test lowers it to stand for a sale during the count.
+  final stock = {'bread': 10, 'milk': 5};
+  final expected = {'bread': 10, 'milk': 5};
+  final sent = <(String, num)>[];
+  bool offline = false;
+  int applied = 0;
+
+  Map<String, dynamic> get _count => {
+        'id': 'count-1',
+        'items': [
+          for (final (id, name) in [('bread', 'Хлеб'), ('milk', 'Молоко')])
+            {
+              'id': 'line-$id',
+              'productId': id,
+              'expectedQty': expected[id],
+              'actualQty': null,
+              'product': {'id': id, 'name': name, 'barcode': '10$id'},
+            },
+        ],
+      };
+
+  Response<T> _ok<T>(Object? data) =>
+      Response(requestOptions: RequestOptions(), data: data as T);
+
+  @override
+  Future<Response<T>> get<T>(String path,
+          {Map<String, dynamic>? queryParameters, Options? options}) async =>
+      _ok(_count);
+
+  @override
+  Future<Response<T>> post<T>(String path,
+      {dynamic data,
+      Map<String, dynamic>? queryParameters,
+      Options? options}) async {
+    if (path.endsWith('/apply')) applied++;
+    return _ok(_count);
+  }
+
+  @override
+  Future<Response<T>> put<T>(String path,
+      {dynamic data,
+      Map<String, dynamic>? queryParameters,
+      Options? options}) async {
+    if (offline) throw Exception('offline');
+    for (final item in (data as Map)['items'] as List) {
+      final id = item['productId'] as String;
+      if (!stock.containsKey(id)) throw Exception('not in this count: $id');
+      sent.add((id, item['actualQty'] as num));
+      expected[id] = stock[id]!;
+    }
+    return _ok(_count);
+  }
+}
+
+void main() {
+  late _FakeServer server;
+
+  setUp(() {
+    server = _FakeServer();
+    sl.registerSingleton<DioClient>(server);
+  });
+  tearDown(() => sl.unregister<DioClient>());
+
+  Future<void> startCount(WidgetTester tester) async {
+    await tester.pumpWidget(const MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      locale: Locale('ru'),
+      home: InventoryCountPage(storeId: 's1'),
+    ));
+    await tester.tap(find.text('Начать инвентаризацию'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('should send a line as soon as the next one is touched',
+      (tester) async {
+    await startCount(tester);
+    expect(find.text('Хлеб'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextFormField).first, '8');
+    expect(server.sent, isEmpty);
+    await tester.tap(find.byType(TextFormField).last);
+    await tester.pumpAndSettle();
+
+    expect(server.sent, [('bread', 8)]);
+  });
+
+  testWidgets('should compare with the stock at the time of counting',
+      (tester) async {
+    await startCount(tester);
+    server.stock['bread'] = 7; // three sold before anyone got to that shelf
+    await tester.enterText(find.byType(TextFormField).first, '7');
+    await tester.tap(find.text('Сохранить'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Результаты'), findsOneWidget);
+    expect(find.text('+0'), findsOneWidget);
+    // Nobody counted the milk, so it is not part of the result.
+    expect(find.text('Молоко'), findsNothing);
+    expect(server.sent, [('bread', 7)]);
+
+    await tester.tap(find.text('Применить'));
+    await tester.pumpAndSettle();
+    expect(server.applied, 1);
+  });
+
+  testWidgets('should keep a line that did not get through and send it on save',
+      (tester) async {
+    await startCount(tester);
+    server.offline = true;
+    await tester.enterText(find.byType(TextFormField).first, '8');
+    await tester.tap(find.byType(TextFormField).last);
+    await tester.pumpAndSettle();
+    expect(server.sent, isEmpty);
+    expect(find.byIcon(Icons.cloud_upload_outlined), findsOneWidget);
+
+    server.offline = false;
+    await tester.tap(find.text('Сохранить'));
+    await tester.pumpAndSettle();
+    // The milk was focused, which counts it with its number unchanged.
+    expect(server.sent, unorderedEquals([('bread', 8), ('milk', 5)]));
+    expect(find.text('Результаты'), findsOneWidget);
+  });
+
+  testWidgets('should not move on when nothing was counted', (tester) async {
+    await startCount(tester);
+    await tester.tap(find.text('Сохранить'));
+    await tester.pump();
+
+    expect(find.textContaining('хотя бы один товар'), findsOneWidget);
+    expect(find.text('Результаты'), findsNothing);
+  });
+}
