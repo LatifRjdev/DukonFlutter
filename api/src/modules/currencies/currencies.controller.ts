@@ -1,5 +1,7 @@
-import { Controller, Get, Post, Query } from '@nestjs/common';
-import { ApiTags, ApiOperation } from '@nestjs/swagger';
+import { Controller, Get, Post, Query, UseGuards } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { AdminGuard } from '../../common/guards/admin.guard';
 import { CurrenciesService } from './currencies.service';
 import { RateHistoryQueryDto } from './dto/rate-history-query.dto';
 
@@ -17,6 +19,8 @@ export class CurrenciesController {
   }
 
   @Post('rates/fetch')
+  @UseGuards(JwtAuthGuard, AdminGuard)
+  @ApiBearerAuth()
   @ApiOperation({
     summary: 'Manually trigger rate fetch from NBT',
   })

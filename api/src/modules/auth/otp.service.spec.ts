@@ -56,11 +56,12 @@ function buildFakePrisma() {
         .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
       return candidates[0] ?? null;
     }),
-    update: jest.fn(async ({ where, data }: { where: any; data: any }) => {
-      const row = otps.find((o) => o.id === where.id);
-      if (!row) throw new Error('not found');
-      Object.assign(row, data);
-      return row;
+    updateMany: jest.fn(async ({ where, data }: { where: any; data: any }) => {
+      const rows = otps.filter(
+        (o) => o.id === where.id && o.used === where.used,
+      );
+      rows.forEach((row) => Object.assign(row, data));
+      return { count: rows.length };
     }),
   };
 
@@ -131,7 +132,7 @@ describe('OtpService', () => {
     ).resolves.toBe(true);
 
     // The matched row is now flagged used so it cannot be replayed.
-    expect(prisma.otpCode.update).toHaveBeenCalledTimes(1);
+    expect(prisma.otpCode.updateMany).toHaveBeenCalledTimes(1);
   });
 
   it('should throw BadRequestException when verifying a non-matching code', async () => {

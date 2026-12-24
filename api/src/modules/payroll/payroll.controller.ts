@@ -23,12 +23,14 @@ export class PayrollController {
   }
 
   @Get()
+  @Permissions('payroll.manage')
   @ApiOperation({ summary: 'List payroll periods' })
   findAll(@Param('storeId') storeId: string) {
     return this.payrollService.findAll(storeId);
   }
 
   @Get(':periodId')
+  @Permissions('payroll.manage')
   @ApiOperation({ summary: 'Get payroll period detail' })
   findOne(@Param('storeId') storeId: string, @Param('periodId') periodId: string) {
     return this.payrollService.findOne(storeId, periodId);

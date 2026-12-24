@@ -1,4 +1,5 @@
 import { Injectable, BadRequestException, Inject } from '@nestjs/common';
+import { randomInt } from 'crypto';
 import { PrismaService } from '../../prisma/prisma.service';
 import { OtpType } from '@prisma/client';
 import type { SmsProvider } from './sms-provider.interface';
@@ -26,7 +27,7 @@ export class OtpService {
       );
     }
 
-    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    const code = randomInt(100000, 1000000).toString();
     const expiresAt = new Date(Date.now() + 60_000);
 
     await this.prisma.otpCode.create({
@@ -59,10 +60,15 @@ export class OtpService {
       throw new BadRequestException('Неверный или истёкший код');
     }
 
-    await this.prisma.otpCode.update({
-      where: { id: otp.id },
+    // Whoever marks it used gets in; a second attempt that found the same
+    // code a moment earlier does not.
+    const { count } = await this.prisma.otpCode.updateMany({
+      where: { id: otp.id, used: false },
       data: { used: true },
     });
+    if (count === 0) {
+      throw new BadRequestException('Неверный или истёкший код');
+    }
 
     return true;
   }

@@ -2,6 +2,8 @@ import { Controller, Get, Post, Put, Delete, Body, Param, Query, UseGuards } fro
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { StoreAccessGuard } from '../../common/guards/store-access.guard';
+import { PermissionsGuard } from '../../common/guards/permissions.guard';
+import { Permissions } from '../../common/decorators/permissions.decorator';
 import { CustomersService } from './customers.service';
 import { CreateCustomerDto } from './dto/create-customer.dto';
 import { UpdateCustomerDto } from './dto/update-customer.dto';
@@ -10,12 +12,13 @@ import { LinkTelegramDto } from './dto/link-telegram.dto';
 
 @ApiTags('Customers')
 @ApiBearerAuth()
-@UseGuards(JwtAuthGuard, StoreAccessGuard)
+@UseGuards(JwtAuthGuard, StoreAccessGuard, PermissionsGuard)
 @Controller('stores/:storeId/customers')
 export class CustomersController {
   constructor(private customersService: CustomersService) {}
 
   @Post()
+  @Permissions('customers.manage')
   @ApiOperation({ summary: 'Create customer' })
   create(@Param('storeId') storeId: string, @Body() dto: CreateCustomerDto) {
     return this.customersService.create(storeId, dto);
@@ -39,6 +42,7 @@ export class CustomersController {
   }
 
   @Put(':id')
+  @Permissions('customers.manage')
   @ApiOperation({ summary: 'Update customer' })
   update(
     @Param('storeId') storeId: string,
@@ -49,6 +53,7 @@ export class CustomersController {
   }
 
   @Delete(':id')
+  @Permissions('customers.manage')
   @ApiOperation({ summary: 'Deactivate customer' })
   remove(@Param('storeId') storeId: string, @Param('id') id: string) {
     return this.customersService.remove(storeId, id);
@@ -61,6 +66,7 @@ export class CustomersController {
   }
 
   @Post(':id/payments')
+  @Permissions('customers.manage')
   @ApiOperation({ summary: 'Accept debt payment from customer' })
   addPayment(
     @Param('storeId') storeId: string,
@@ -77,6 +83,7 @@ export class CustomersController {
   }
 
   @Put(':id/telegram')
+  @Permissions('customers.manage')
   @ApiOperation({ summary: 'Link customer Telegram account by @username' })
   linkTelegram(
     @Param('storeId') storeId: string,

@@ -2,6 +2,8 @@ import { Controller, Get, Put, Body, Param, Query, UseGuards } from '@nestjs/com
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { StoreAccessGuard } from '../../common/guards/store-access.guard';
+import { PermissionsGuard } from '../../common/guards/permissions.guard';
+import { Permissions } from '../../common/decorators/permissions.decorator';
 import { SubscriptionGuard } from '../../common/guards/subscription.guard';
 import { RequiresFeature } from '../../common/decorators/requires-feature.decorator';
 import { LoyaltyService } from './loyalty.service';
@@ -10,7 +12,7 @@ import { LoyaltyAnalyticsQueryDto } from './dto/loyalty-analytics-query.dto';
 
 @ApiTags('Loyalty')
 @ApiBearerAuth()
-@UseGuards(JwtAuthGuard, StoreAccessGuard, SubscriptionGuard)
+@UseGuards(JwtAuthGuard, StoreAccessGuard, SubscriptionGuard, PermissionsGuard)
 @RequiresFeature('hasLoyalty')
 @Controller('stores/:storeId/loyalty')
 export class LoyaltyController {
@@ -23,6 +25,7 @@ export class LoyaltyController {
   }
 
   @Put('settings')
+  @Permissions('store.manage')
   @ApiOperation({ summary: 'Update loyalty program settings' })
   updateSettings(
     @Param('storeId') storeId: string,

@@ -52,20 +52,30 @@ export class StaffController {
     status: 200,
     description: 'Staff list retrieved successfully',
   })
-  findAll(
+  async findAll(
+    @CurrentUser() user: { id: string },
     @Param('storeId') storeId: string,
     @Query('search') search?: string,
     @Query('role') role?: string,
   ) {
-    return this.staffService.findAll(storeId, search, role);
+    const staff = await this.staffService.findAll(storeId, search, role);
+    return this.staffService.hidePay(storeId, user.id, staff);
   }
 
   @Get(':id')
   @ApiOperation({ summary: 'Get staff member details' })
   @ApiResponse({ status: 200, description: 'Staff member details retrieved' })
   @ApiResponse({ status: 404, description: 'Staff member not found' })
-  findOne(@Param('storeId') storeId: string, @Param('id') id: string) {
-    return this.staffService.findOne(storeId, id);
+  async findOne(
+    @CurrentUser() user: { id: string },
+    @Param('storeId') storeId: string,
+    @Param('id') id: string,
+  ) {
+    const staff = await this.staffService.findOne(storeId, id);
+    const [visible] = await this.staffService.hidePay(storeId, user.id, [
+      staff,
+    ]);
+    return visible;
   }
 
   @Put(':id')
