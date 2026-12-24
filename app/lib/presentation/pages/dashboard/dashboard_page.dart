@@ -13,6 +13,7 @@ import '../../blocs/dashboard/dashboard_event.dart';
 import '../../blocs/dashboard/dashboard_state.dart';
 import '../../blocs/store/store_bloc.dart';
 import '../../blocs/store/store_event.dart';
+import '../../blocs/store/store_permissions.dart';
 import '../../blocs/store/store_state.dart';
 import '../../l10n/app_message_l10n.dart';
 import '../../widgets/common/app_card.dart';
@@ -218,7 +219,7 @@ class _DashboardPageState extends State<DashboardPage> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                _build3UpMetrics(stats),
+                                if (stats.canViewProfit) _build3UpMetrics(stats),
                                 const SizedBox(height: 24),
                                 _buildActionTiles(stats),
                                 const SizedBox(height: 24),
@@ -510,7 +511,7 @@ class _DashboardPageState extends State<DashboardPage> {
             extra: _getStoreId() ?? '',
           ),
         ),
-        _ActionTile(
+        if (context.can('inventory.write')) _ActionTile(
           icon: Icons.fact_check_outlined,
           accent: AppColors.info,
           title: l10n.inventoryTitle,

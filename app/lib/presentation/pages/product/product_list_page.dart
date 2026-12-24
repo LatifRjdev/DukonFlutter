@@ -20,6 +20,7 @@ import '../../blocs/product/product_list_bloc.dart';
 import '../../blocs/product/product_list_event.dart';
 import '../../blocs/product/product_list_state.dart';
 import '../../blocs/store/store_bloc.dart';
+import '../../blocs/store/store_permissions.dart';
 import '../../blocs/store/store_state.dart';
 import '../../l10n/app_message_l10n.dart';
 
@@ -365,6 +366,7 @@ class _ProductListPageState extends State<ProductListPage> {
                                   ],
                                 ),
                               ),
+                              if (context.canSeeCost) ...[
                               Container(width: 1, height: 32, color: context.border),
                               const SizedBox(width: 16),
                               Expanded(
@@ -378,6 +380,7 @@ class _ProductListPageState extends State<ProductListPage> {
                                   ],
                                 ),
                               ),
+                              ],
                             ],
                           ),
                         ),

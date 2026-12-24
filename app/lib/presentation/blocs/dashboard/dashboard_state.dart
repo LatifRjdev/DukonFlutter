@@ -12,6 +12,10 @@ class DashboardStats extends Equatable {
   final int lowStockProducts;
   final double customerDebtsTotal;
   final double supplierDebtsTotal;
+
+  /// False for staff the owner keeps the margin from. Cost, expenses and
+  /// profit are then absent, which is not the same as zero.
+  final bool canViewProfit;
   final List<Sale> recentSales;
 
   const DashboardStats({
@@ -24,6 +28,7 @@ class DashboardStats extends Equatable {
     this.lowStockProducts = 0,
     this.customerDebtsTotal = 0,
     this.supplierDebtsTotal = 0,
+    this.canViewProfit = true,
     this.recentSales = const [],
   });
 
@@ -31,7 +36,7 @@ class DashboardStats extends Equatable {
   List<Object?> get props => [
     todayRevenue, todayCost, todayExpenses, todayProfit,
     todaySalesCount, totalProducts, lowStockProducts,
-    customerDebtsTotal, supplierDebtsTotal, recentSales,
+    customerDebtsTotal, supplierDebtsTotal, canViewProfit, recentSales,
   ];
 }
 

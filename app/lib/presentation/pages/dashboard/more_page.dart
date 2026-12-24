@@ -7,6 +7,7 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/theme_extensions.dart';
 import '../../../core/router/route_names.dart';
 import '../../blocs/store/store_bloc.dart';
+import '../../blocs/store/store_permissions.dart';
 import '../../blocs/store/store_state.dart';
 import '../settings/plan_gate.dart';
 import '../settings/settings_page.dart' show planLabel;
@@ -67,13 +68,13 @@ class MorePage extends StatelessWidget {
             color: AppColors.info,
             onTap: () => context.push('/sales/history', extra: _getStoreId(context)),
           ),
-          _MenuItem(
+          if (context.can('finances.view')) _MenuItem(
             icon: Icons.analytics_outlined,
             label: l10n.finances,
             color: AppColors.primary,
             onTap: () => context.push(RouteNames.financeDashboard, extra: _getStoreId(context)),
           ),
-          _MenuItem(
+          if (context.can('expenses.write')) _MenuItem(
             icon: Icons.money_off_outlined,
             label: l10n.expenses,
             color: AppColors.error,
@@ -89,7 +90,7 @@ class MorePage extends StatelessWidget {
           // loads the subscription, and settings_page — which does — may never
           // have been opened. Without the request the gate reads `undetermined`
           // forever and the tile stays disabled for entitled merchants too.
-          PlanGateBuilder(
+          if (context.can('zakat.manage')) PlanGateBuilder(
             storeId: _getStoreId(context),
             needs: (f) => f.hasZakat,
             builder: (context, gate) {
@@ -122,13 +123,13 @@ class MorePage extends StatelessWidget {
             color: AppColors.primary,
             onTap: () => context.push(RouteNames.shifts, extra: _getStoreId(context)),
           ),
-          _MenuItem(
+          if (context.can('payroll.manage')) _MenuItem(
             icon: Icons.payments_outlined,
             label: l10n.payroll,
             color: AppColors.success,
             onTap: () => context.push(RouteNames.payroll, extra: _getStoreId(context)),
           ),
-          _MenuItem(
+          if (context.can('roles.manage')) _MenuItem(
             icon: Icons.admin_panel_settings_outlined,
             label: l10n.moreRolesAndPermissions,
             color: AppColors.warning,
