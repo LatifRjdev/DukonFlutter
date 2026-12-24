@@ -1,4 +1,5 @@
 import { PrismaService } from '../../prisma/prisma.service';
+import { COUNTED_SALE_STATUSES_SQL } from './net-sales';
 
 /**
  * Cost of goods sold for one store over a period.
@@ -7,13 +8,8 @@ import { PrismaService } from '../../prisma/prisma.service';
  * not the product's current costPrice. Re-pricing a product must not rewrite
  * the margin on sales that already happened.
  *
- * Refunds do NOT reach the subtraction today: SalesService.refund moves the
- * sale to RETURNED or PARTIALLY_RETURNED in the same transaction that
- * increments refundedQuantity, so the COMPLETED filter already excludes such a
- * sale in its entirety. That matches how revenue treats it — the revenue
- * aggregates use the identical filter — so margins stay consistent. The
- * `- refundedQuantity` term is kept so this aggregate stays correct if that
- * filter is ever widened; widening it here alone would understate margin.
+ * Returned units are netted off, over the same statuses revenue uses
+ * (see net-sales.ts). The two have to move together or margins go wrong.
  *
  * A NULL costPrice contributes 0. None exist today (verified across every
  * store), but an import path that skipped the snapshot would silently
@@ -25,10 +21,6 @@ import { PrismaService } from '../../prisma/prisma.service';
  * own copy of the aggregate and the copies had already drifted: the reports
  * one omitted the refund term while its comment claimed parity. One
  * definition is what keeps the two screens agreeing.
- *
- * Known inconsistency, deliberately left alone: getDashboard's topProducts
- * does include PARTIALLY_RETURNED, so it disagrees with revenue and cost about
- * partially refunded sales.
  */
 export async function computeCostOfGoods(
   prisma: PrismaService,
@@ -43,9 +35,9 @@ export async function computeCostOfGoods(
     FROM sale_items si
     JOIN sales s ON s.id = si."saleId"
     WHERE s."storeId" = ${storeId}
-      AND s."status" = 'COMPLETED'
       AND s."createdAt" >= ${startDate}
       AND s."createdAt" <= ${endDate}
+      AND s."status" IN ${COUNTED_SALE_STATUSES_SQL}
   `;
   // ::text rather than ::float: a numeric(12,2) sum is exact in Postgres, and
   // routing it through text keeps it exact until Number() instead of through

@@ -57,6 +57,7 @@ describe('Cost of goods sold (e2e)', () => {
         receiptNo,
         subtotal: 25 * qty,
         total: 25 * qty,
+        refundedAmount: 25 * (opts.refundedQuantity ?? 0),
         paymentType: 'CASH',
         paidAmount: 25 * qty,
         status: opts.status ?? 'COMPLETED',
@@ -133,12 +134,7 @@ describe('Cost of goods sold (e2e)', () => {
     expect(r.cogs).toBe(40);
   });
 
-  it('should exclude a partially returned sale from both cost and revenue', async () => {
-    // The refund path moves the sale out of COMPLETED, so the sale leaves the
-    // aggregate whole rather than having its refunded units netted off. This
-    // pins that behaviour deliberately: revenue uses the same filter, so the
-    // two stay consistent and the margin stays right. If the status filter is
-    // ever widened, this test is the one that must be revisited.
+  it('should net returned units out of both cost and revenue', async () => {
     await makeSale('COGS-5', 4);
     await makeSale('COGS-6', 10, {
       status: 'PARTIALLY_RETURNED',
@@ -152,8 +148,9 @@ describe('Cost of goods sold (e2e)', () => {
       totalRevenue: number;
     };
 
-    expect(r.cogs).toBe(40);
-    expect(r.totalRevenue).toBe(100);
+    // 4 kept of each sale, at cost 10 and price 25.
+    expect(r.cogs).toBe(80);
+    expect(r.totalRevenue).toBe(200);
   });
 
   it('should treat a missing cost snapshot as zero rather than returning null', async () => {
@@ -279,11 +276,7 @@ describe('Cost of goods sold (e2e)', () => {
     // copies had drifted: the reports one omitted the refund term and cast
     // through float8 instead of numeric.
     //
-    // The fixture is chosen so BOTH differences are observable. A COMPLETED
-    // sale carrying refundedQuantity is not a state the refund path can
-    // produce — it moves the sale out of COMPLETED — but it is the only way to
-    // make the refund term visible to the aggregate, and the term is exactly
-    // what a third copy would omit. The cost is 0.07 so the sum is not exactly
+    // The fixture is chosen so BOTH differences are observable. The cost is 0.07 so the sum is not exactly
     // representable in binary floating point: the old ::float cast returned
     // 0.35000000000000003 here.
     await makeSale('COGS-13', 10, { refundedQuantity: 5, costPrice: 0.07 });
