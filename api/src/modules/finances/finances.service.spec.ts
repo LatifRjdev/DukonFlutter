@@ -58,7 +58,7 @@ function makePrismaFake() {
   const filterSales = (where: any = {}) =>
     Array.from(sales.values()).filter((s) => {
       if (where.storeId && s.storeId !== where.storeId) return false;
-      if (where.status && s.status !== where.status) return false;
+      if (where.status?.in && !where.status.in.includes(s.status)) return false;
       if (
         where.createdAt &&
         !inRange(s.createdAt, where.createdAt.gte, where.createdAt.lte)
@@ -86,7 +86,7 @@ function makePrismaFake() {
         const totalSum = matched.reduce((s, x) => s + Number(x.total), 0);
         const avg = matched.length ? totalSum / matched.length : 0;
         return {
-          _sum: _sum?.total ? { total: totalSum } : { total: 0 },
+          _sum: { total: _sum?.total ? totalSum : 0, refundedAmount: 0 },
           _avg: _avg?.total ? { total: avg } : { total: 0 },
           _count: matched.length,
         };
@@ -657,7 +657,7 @@ describe('FinancesService.getDashboard', () => {
 
     await service.getOverview('store-1', { period: 'today' } as any);
 
-    expect(cogsQuery(prisma).sql).toContain(`s."status" = 'COMPLETED'`);
+    expect(cogsQuery(prisma).sql).toContain('s."status" IN ?');
   });
 
   it('should net refunded units out of the cost of goods', async () => {

@@ -2,7 +2,22 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { computeCostOfGoods } from '../../common/finance/cost-of-goods';
+import {
+  COUNTED_SALE_STATUSES,
+  COUNTED_SALE_STATUSES_SQL,
+  averageCheck,
+  netRevenue,
+  topProducts,
+  TopProduct,
+} from '../../common/finance/net-sales';
 import { ReportQueryDto } from './dto/report-query.dto';
+
+const toReportRow = (p: TopProduct) => ({
+  productId: p.productId,
+  productName: p.productName,
+  totalQty: p.totalQuantity,
+  totalRevenue: p.totalRevenue,
+});
 
 @Injectable()
 export class ReportsService {
@@ -24,7 +39,7 @@ export class ReportsService {
   async getSalesReport(storeId: string, query: ReportQueryDto) {
     const { startDate, endDate } = this.getDateRange(query);
 
-    const [salesByDate, topProducts, totals, channelBreakdownRaw] =
+    const [salesByDate, bestSellers, totals, channelBreakdownRaw] =
       await Promise.all([
         this.prisma.$queryRaw<
           { date: Date; count: bigint; revenue: number; avg_check: number }[]
@@ -32,42 +47,35 @@ export class ReportsService {
         SELECT
           DATE("createdAt") as date,
           COUNT(*)::bigint as count,
-          COALESCE(SUM(total), 0)::float as revenue,
-          COALESCE(AVG(total), 0)::float as avg_check
+          COALESCE(SUM(total - "refundedAmount"), 0)::float as revenue,
+          COALESCE(AVG(total - "refundedAmount"), 0)::float as avg_check
         FROM sales
         WHERE "storeId" = ${storeId}
-          AND status = 'COMPLETED'
           AND "createdAt" >= ${startDate}
           AND "createdAt" <= ${endDate}
+          AND status IN ${COUNTED_SALE_STATUSES_SQL}
           ${query.channel ? Prisma.sql`AND channel = ${query.channel}::"SalesChannel"` : Prisma.empty}
         GROUP BY DATE("createdAt")
         ORDER BY date ASC
       `,
 
-        this.prisma.saleItem.groupBy({
-          by: ['productId', 'productName'],
-          where: {
-            sale: {
-              storeId,
-              status: 'COMPLETED',
-              createdAt: { gte: startDate, lte: endDate },
-              ...(query.channel && { channel: query.channel }),
-            },
-          },
-          _sum: { quantity: true, total: true },
-          orderBy: { _sum: { total: 'desc' } },
+        topProducts(this.prisma, {
+          storeId,
+          startDate,
+          endDate,
+          channel: query.channel,
+          by: 'revenue',
           take: 5,
         }),
 
         this.prisma.sale.aggregate({
           where: {
             storeId,
-            status: 'COMPLETED',
+            status: { in: COUNTED_SALE_STATUSES },
             createdAt: { gte: startDate, lte: endDate },
             ...(query.channel && { channel: query.channel }),
           },
-          _sum: { total: true },
-          _avg: { total: true },
+          _sum: { total: true, refundedAmount: true },
           _count: true,
         }),
 
@@ -75,14 +83,15 @@ export class ReportsService {
           by: ['channel'],
           where: {
             storeId,
-            status: 'COMPLETED',
+            status: { in: COUNTED_SALE_STATUSES },
             createdAt: { gte: startDate, lte: endDate },
           },
-          _sum: { total: true },
+          _sum: { total: true, refundedAmount: true },
           _count: true,
         }),
       ]);
 
+    const totalRevenue = netRevenue(totals._sum);
     return {
       byDate: salesByDate.map((row) => ({
         date: row.date,
@@ -90,18 +99,13 @@ export class ReportsService {
         revenue: Number(row.revenue),
         avgCheck: Number(row.avg_check),
       })),
-      topProducts: topProducts.map((p) => ({
-        productId: p.productId,
-        productName: p.productName,
-        totalQty: p._sum.quantity ?? 0,
-        totalRevenue: Number(p._sum.total ?? 0),
-      })),
-      totalRevenue: Number(totals._sum.total ?? 0),
+      topProducts: bestSellers.map(toReportRow),
+      totalRevenue,
       totalCount: totals._count,
-      avgCheck: Number(totals._avg.total ?? 0),
+      avgCheck: averageCheck(totalRevenue, totals._count),
       channelBreakdown: channelBreakdownRaw.map((row) => ({
         channel: row.channel,
-        revenue: Number(row._sum.total ?? 0),
+        revenue: netRevenue(row._sum),
         count: row._count,
       })),
       from: startDate,
@@ -116,10 +120,10 @@ export class ReportsService {
       this.prisma.sale.aggregate({
         where: {
           storeId,
-          status: 'COMPLETED',
+          status: { in: COUNTED_SALE_STATUSES },
           createdAt: { gte: startDate, lte: endDate },
         },
-        _sum: { total: true },
+        _sum: { total: true, refundedAmount: true },
       }),
       this.prisma.expense.aggregate({
         where: {
@@ -134,7 +138,7 @@ export class ReportsService {
       computeCostOfGoods(this.prisma, storeId, startDate, endDate),
     ]);
 
-    const income = Number(salesAgg._sum.total ?? 0);
+    const income = netRevenue(salesAgg._sum);
     const expenses = Number(expensesAgg._sum.amount ?? 0);
     const cogs = cogsResult;
     // grossProfit: revenue minus cost of the goods actually sold.
@@ -167,32 +171,20 @@ export class ReportsService {
 
     const [topByQty, topByRevenue, stockValue] = await Promise.all([
       // Top sellers by quantity
-      this.prisma.saleItem.groupBy({
-        by: ['productId', 'productName'],
-        where: {
-          sale: {
-            storeId,
-            status: 'COMPLETED',
-            createdAt: { gte: startDate, lte: endDate },
-          },
-        },
-        _sum: { quantity: true, total: true },
-        orderBy: { _sum: { quantity: 'desc' } },
+      topProducts(this.prisma, {
+        storeId,
+        startDate,
+        endDate,
+        by: 'quantity',
         take: 10,
       }),
 
       // Top sellers by revenue
-      this.prisma.saleItem.groupBy({
-        by: ['productId', 'productName'],
-        where: {
-          sale: {
-            storeId,
-            status: 'COMPLETED',
-            createdAt: { gte: startDate, lte: endDate },
-          },
-        },
-        _sum: { quantity: true, total: true },
-        orderBy: { _sum: { total: 'desc' } },
+      topProducts(this.prisma, {
+        storeId,
+        startDate,
+        endDate,
+        by: 'revenue',
         take: 10,
       }),
 
@@ -211,7 +203,7 @@ export class ReportsService {
       where: {
         sale: {
           storeId,
-          status: 'COMPLETED',
+          status: { in: COUNTED_SALE_STATUSES },
           createdAt: { gte: thirtyDaysAgo },
         },
       },
@@ -239,18 +231,8 @@ export class ReportsService {
     });
 
     return {
-      topByQuantity: topByQty.map((p) => ({
-        productId: p.productId,
-        productName: p.productName,
-        totalQty: p._sum.quantity ?? 0,
-        totalRevenue: Number(p._sum.total ?? 0),
-      })),
-      topByRevenue: topByRevenue.map((p) => ({
-        productId: p.productId,
-        productName: p.productName,
-        totalQty: p._sum.quantity ?? 0,
-        totalRevenue: Number(p._sum.total ?? 0),
-      })),
+      topByQuantity: topByQty.map(toReportRow),
+      topByRevenue: topByRevenue.map(toReportRow),
       deadStock: deadStock.map((p) => ({
         ...p,
         sellPrice: Number(p.sellPrice),
@@ -269,12 +251,11 @@ export class ReportsService {
       by: ['staffId'],
       where: {
         storeId,
-        status: 'COMPLETED',
+        status: { in: COUNTED_SALE_STATUSES },
         staffId: { not: null },
         createdAt: { gte: startDate, lte: endDate },
       },
-      _sum: { total: true },
-      _avg: { total: true },
+      _sum: { total: true, refundedAmount: true },
       _count: true,
     });
 
@@ -296,13 +277,14 @@ export class ReportsService {
     return {
       byStaff: salesByStaff.map((s) => {
         const staff = staffMap.get(s.staffId!);
+        const totalRevenue = netRevenue(s._sum);
         return {
           staffId: s.staffId,
           staffName: staff?.user?.name ?? 'Unknown',
           role: staff?.role ?? null,
           salesCount: s._count,
-          totalRevenue: Number(s._sum.total ?? 0),
-          avgCheck: Number(s._avg.total ?? 0),
+          totalRevenue,
+          avgCheck: averageCheck(totalRevenue, s._count),
         };
       }),
       from: startDate,

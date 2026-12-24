@@ -64,7 +64,7 @@ function makePrismaFake() {
     const filtered = sales.filter(
       (s) =>
         s.storeId === where.storeId &&
-        s.status === where.status &&
+        where.status.in.includes(s.status) &&
         inRange(s.createdAt, where.createdAt?.gte, where.createdAt?.lte) &&
         (where.channel === undefined || s.channel === where.channel),
     );
@@ -81,7 +81,7 @@ function makePrismaFake() {
     const baseFiltered = sales.filter(
       (s) =>
         s.storeId === where.storeId &&
-        s.status === where.status &&
+        where.status.in.includes(s.status) &&
         inRange(s.createdAt, where.createdAt?.gte, where.createdAt?.lte) &&
         (where.channel === undefined || s.channel === where.channel),
     );
@@ -137,7 +137,7 @@ function makePrismaFake() {
         .filter(
           (s) =>
             s.storeId === where.sale.storeId &&
-            s.status === where.sale.status &&
+            where.sale.status.in.includes(s.status) &&
             inRange(
               s.createdAt,
               where.sale.createdAt?.gte,
@@ -180,7 +180,7 @@ function makePrismaFake() {
         .filter(
           (s) =>
             s.storeId === where.sale.storeId &&
-            s.status === where.sale.status &&
+            where.sale.status.in.includes(s.status) &&
             inRange(
               s.createdAt,
               where.sale.createdAt?.gte,
@@ -232,11 +232,11 @@ function makePrismaFake() {
       const storeId = values[0];
       const start = values[1] as Date;
       const end = values[2] as Date;
-      // The 4th interpolated value is the conditional channel fragment
+      // The 5th interpolated value is the conditional channel fragment
       // (Prisma.sql`AND channel = ...` or Prisma.empty). Both are `Sql`
       // instances with a `.values` array — non-empty only when a real
       // channel filter fragment was interpolated.
-      const channelFragment = values[3] as { values?: unknown[] } | undefined;
+      const channelFragment = values[4] as { values?: unknown[] } | undefined;
       const channel = channelFragment?.values?.length
         ? (channelFragment.values[0] as string)
         : undefined;
@@ -271,6 +271,28 @@ function makePrismaFake() {
         .reduce((acc, p) => acc + p.quantity * (p.costPrice ?? 0), 0);
       return [{ total_value: total }];
     }
+    if (sql.includes('"totalQuantity"')) {
+      // Best sellers. Netting and ordering are checked against Postgres in
+      // test/net-revenue.e2e-spec.ts.
+      const [storeId, gte, lte, , channel, , take] = values;
+      const rows = await itemGroupBy({
+        where: {
+          sale: {
+            storeId,
+            status: { in: ['COMPLETED', 'PARTIALLY_RETURNED'] },
+            createdAt: { gte, lte },
+            channel: channel?.values?.[0],
+          },
+        },
+        take,
+      });
+      return rows.map((r: any) => ({
+        productId: r.productId,
+        productName: r.productName,
+        totalQuantity: r._sum.quantity,
+        totalRevenue: r._sum.total,
+      }));
+    }
     if (sql.includes('FROM sale_items')) {
       const storeId = values[0];
       const start = values[1] as Date;
@@ -303,7 +325,7 @@ function makePrismaFake() {
 
   return {
     sale: { aggregate: saleAggregate, groupBy: saleGroupBy },
-    saleItem: { groupBy: itemGroupBy, findMany: itemFindMany },
+    saleItem: { findMany: itemFindMany },
     expense: { aggregate: expenseAggregate },
     product: { findMany: productFindMany },
     staff: { findMany: staffFindMany },
@@ -486,7 +508,7 @@ describe('ReportsService', () => {
       );
 
       // channel: 'ONLINE' narrows totals (sale.aggregate), topProducts
-      // (saleItem.groupBy), and byDate (the raw-SQL query) — not just the
+      // and byDate (both raw SQL) — not just the
       // unconditional channelBreakdown query.
       expect(onlineOnly.totalRevenue).toBe(50);
       expect(onlineOnly.totalCount).toBe(1);
