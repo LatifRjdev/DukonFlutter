@@ -61,6 +61,14 @@ class Sale extends Equatable {
     this.pointsBalance = 0,
   });
 
+  /// Nothing was sold in the end, so it does not count as a sale.
+  bool get isUndone => status == 'RETURNED' || status == 'CANCELLED';
+
+  bool get isPartlyReturned => status == 'PARTIALLY_RETURNED';
+
+  /// What the shop kept of it, which is what the server counts as revenue.
+  double get keptAmount => isUndone ? 0 : roundMoney(total - refundedAmount);
+
   /// What to hand back for [quantities] (sale item id → units).
   ///
   /// Mirrors `SalesService.refund`: the discount on the whole sale is spread

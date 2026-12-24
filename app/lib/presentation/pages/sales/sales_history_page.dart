@@ -188,8 +188,9 @@ class _SalesHistoryPageState extends State<SalesHistoryPage> {
                     }
 
                     // Calculate stats
-                    final totalSales = state.sales.length;
-                    final totalAmount = state.sales.fold<double>(0, (sum, s) => sum + s.total);
+                    // The same sums as the home page: what was handed back is not revenue.
+                    final totalSales = state.sales.where((s) => !s.isUndone).length;
+                    final totalAmount = state.sales.fold<double>(0, (sum, s) => sum + s.keptAmount);
 
                     return RefreshIndicator(
                       onRefresh: _onRefresh,
@@ -289,19 +290,21 @@ class _SaleCard extends StatelessWidget {
   });
 
   IconData _statusIcon() {
-    if (sale.status == 'REFUNDED') return Icons.undo;
+    if (sale.isUndone || sale.isPartlyReturned) return Icons.undo;
     if (sale.paymentType == 'DEBT') return Icons.access_time;
     return Icons.check_circle;
   }
 
   Color _statusColor() {
-    if (sale.status == 'REFUNDED') return AppColors.error;
+    if (sale.isUndone) return AppColors.error;
+    if (sale.isPartlyReturned) return AppColors.warning;
     if (sale.paymentType == 'DEBT') return AppColors.warning;
     return AppColors.success;
   }
 
   Color _statusBgColor(BuildContext context) {
-    if (sale.status == 'REFUNDED') return context.dangerBg;
+    if (sale.isUndone) return context.dangerBg;
+    if (sale.isPartlyReturned) return context.warningBg;
     if (sale.paymentType == 'DEBT') return context.warningBg;
     return context.successBg;
   }
@@ -330,7 +333,7 @@ class _SaleCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final dateFormat = DateFormat('dd.MM HH:mm');
-    final isRefund = sale.status == 'REFUNDED';
+    final isRefund = sale.isUndone;
 
     return GestureDetector(
       onTap: onTap,
@@ -384,7 +387,9 @@ class _SaleCard extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        isRefund ? '-${formatPrice(sale.total)}' : formatPrice(sale.total),
+                        isRefund
+                            ? '-${formatPrice(sale.total)}'
+                            : formatPrice(sale.keptAmount),
                         style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
@@ -395,7 +400,12 @@ class _SaleCard extends StatelessWidget {
                         children: [
                           Icon(_paymentIcon(), size: 14, color: context.textSecondary),
                           const SizedBox(width: 4),
-                          Text(isRefund ? l10n.refund : _paymentLabel(context),
+                          Text(
+                            isRefund
+                                ? l10n.refund
+                                : sale.isPartlyReturned
+                                    ? l10n.partiallyReturned
+                                    : _paymentLabel(context),
                             style: TextStyle(
                               fontSize: 12,
                               color: isRefund ? AppColors.error : context.textSecondary,
