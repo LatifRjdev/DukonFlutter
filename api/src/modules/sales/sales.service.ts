@@ -853,7 +853,12 @@ export class SalesService {
             debtAmount: { decrement: saleDebtDecrement },
           }),
         },
-        include: { items: true },
+        // With the names: the app swaps this in for the row it was showing.
+        include: {
+          items: true,
+          customer: { select: { id: true, name: true } },
+          staff: { select: { user: { select: { name: true } } } },
+        },
       });
 
       // D.3: emit audit log outside the inner write but still inside

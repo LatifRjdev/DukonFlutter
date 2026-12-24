@@ -86,14 +86,6 @@ Future<void> _runApp() async {
     DeviceOrientation.portraitDown,
   ]);
 
-  // Set status bar style
-  SystemChrome.setSystemUIOverlayStyle(
-    const SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.dark,
-    ),
-  );
-
   // Initialize dependency injection (registers all datasources, repos, blocs)
   await initDependencies();
 

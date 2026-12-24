@@ -47,8 +47,9 @@ void main() {
             'id': 'sale-1',
             'receiptNo': 'R-001',
             'total': 100.0,
+            'refundedAmount': 40.0,
             'paymentType': 'CASH',
-            'status': 'COMPLETED',
+            'status': 'PARTIALLY_RETURNED',
             'customerName': 'Ali',
             'createdAt': '2026-05-11T00:00:00.000Z',
           },
@@ -70,6 +71,7 @@ void main() {
       expect(stats.recentSales.first.receiptNo, 'R-001');
       expect(stats.recentSales.first.storeId, 'store-1');
       expect(stats.recentSales.first.customerName, 'Ali');
+      expect(stats.recentSales.first.keptAmount, 60.0);
     });
 
     test('falls back to alternate field names when primary keys are absent',
