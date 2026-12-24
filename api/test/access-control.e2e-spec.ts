@@ -92,6 +92,45 @@ describe('Access control (e2e)', () => {
       [method](`/stores/${storeId}/${path}`)
       .set('Authorization', `Bearer ${users[role].token}`);
 
+  describe('the store list', () => {
+    const list = async (role: string) => {
+      const res = await request(app.getHttpServer())
+        .get('/stores')
+        .set('Authorization', `Bearer ${users[role].token}`)
+        .expect(200);
+      return (res.body as { id: string }[]).map((s) => s.id);
+    };
+
+    // The app opens whatever store this returns; an empty list sends the
+    // person to "create a store".
+    it.each(['OWNER', 'ADMIN', 'CASHIER', 'WAREHOUSE'])(
+      'should include the store once when the %s works there',
+      async (role) => {
+        expect(await list(role)).toEqual([storeId]);
+      },
+    );
+
+    it('should drop the store when the person is no longer active staff', async () => {
+      const where = { id: staffIds.CASHIER };
+      await prisma.staff.update({ where, data: { isActive: false } });
+      try {
+        expect(await list('CASHIER')).toEqual([]);
+      } finally {
+        await prisma.staff.update({ where, data: { isActive: true } });
+      }
+    });
+
+    it('should not show a closed store to its staff', async () => {
+      const where = { id: storeId };
+      await prisma.store.update({ where, data: { isActive: false } });
+      try {
+        expect(await list('CASHIER')).toEqual([]);
+      } finally {
+        await prisma.store.update({ where, data: { isActive: true } });
+      }
+    });
+  });
+
   describe('who may do what', () => {
     // Bodies are empty on purpose: anything but 403 means the caller got past
     // the permission check, and nothing is written.

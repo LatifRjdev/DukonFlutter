@@ -56,9 +56,16 @@ export class StoresService {
     });
   }
 
-  async findAll(ownerId: string) {
+  /** Every store the user can open: the same rule as StoreAccessGuard. */
+  async findAll(userId: string) {
     return this.prisma.store.findMany({
-      where: { ownerId, isActive: true },
+      where: {
+        isActive: true,
+        OR: [
+          { ownerId: userId },
+          { staff: { some: { userId, isActive: true } } },
+        ],
+      },
       include: { subscription: true },
       orderBy: { createdAt: 'desc' },
     });
