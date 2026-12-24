@@ -1417,7 +1417,12 @@ class AppLocalizationsTg extends AppLocalizations {
   String get inventoryCountingTitle => 'Подсчёт';
 
   @override
-  String get inventoryCountEditHint => 'Нажмите на строку для редактирования';
+  String get inventoryCountEditHint =>
+      'Нажмите на число и введите, сколько на полке. Товары без отметки не изменятся.';
+
+  @override
+  String get inventoryCountNothingCounted =>
+      'Посчитайте хотя бы один товар: нажмите на число и введите, сколько на полке.';
 
   @override
   String inventoryExpectedLine(String expected) {

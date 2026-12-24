@@ -995,8 +995,10 @@
   "@inventoryCountStart": { "description": "Button to begin an inventory count" },
   "inventoryCountingTitle": "Подсчёт",
   "@inventoryCountingTitle": { "description": "AppBar title during the inventory count entry step" },
-  "inventoryCountEditHint": "Нажмите на строку для редактирования",
+  "inventoryCountEditHint": "Нажмите на число и введите, сколько на полке. Товары без отметки не изменятся.",
   "@inventoryCountEditHint": { "description": "Hint shown above the inventory count product list" },
+  "inventoryCountNothingCounted": "Посчитайте хотя бы один товар: нажмите на число и введите, сколько на полке.",
+  "@inventoryCountNothingCounted": { "description": "Inventory count screen — shown when Save is pressed before any product has been counted" },
   "inventoryExpectedLine": "Ожидается: {expected}",
   "@inventoryExpectedLine": {
     "description": "Expected quantity shown under a product row during inventory count",

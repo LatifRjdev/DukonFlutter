@@ -63,8 +63,8 @@ class _SuccessDioClient extends Fake implements DioClient {
       requestOptions: RequestOptions(path: path),
       data: {
         'items': [
-          {'id': 'p1', 'name': 'Молоко 1л', 'expectedQty': 10},
-          {'id': 'p2', 'name': 'Хлеб', 'expectedQty': 5},
+          {'id': 'l1', 'productId': 'p1', 'expectedQty': 10, 'product': {'name': 'Молоко 1л'}},
+          {'id': 'l2', 'productId': 'p2', 'expectedQty': 5, 'product': {'name': 'Хлеб'}},
         ],
       } as T,
       statusCode: 200,
@@ -79,6 +79,7 @@ class _SuccessDioClient extends Fake implements DioClient {
   }) async {
     return Response<T>(
       requestOptions: RequestOptions(path: path),
+      data: {'items': <Map<String, dynamic>>[]} as T,
       statusCode: 200,
     );
   }
@@ -153,12 +154,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Подсчёт'), findsOneWidget); // new inventoryCountingTitle
-    expect(find.text('Нажмите на строку для редактирования'),
+    expect(find.textContaining('Нажмите на число'),
         findsOneWidget); // new inventoryCountEditHint
     expect(find.text('Ожидается: 10'), findsOneWidget); // new inventoryExpectedLine
     expect(find.text('Сохранить'), findsOneWidget); // reused save
 
     // Step 2 -> Step 3: save the count.
+    await tester.enterText(find.byType(TextFormField).first, '9');
     await tester.tap(find.text('Сохранить'));
     await tester.pumpAndSettle();
 

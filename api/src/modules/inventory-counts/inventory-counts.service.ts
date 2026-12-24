@@ -105,18 +105,37 @@ export class InventoryCountsService {
       );
     }
 
-    // Upsert each item's actualQty
-    await this.prisma.$transaction(
-      dto.items.map((item) =>
-        this.prisma.inventoryCountItem.updateMany({
-          where: {
-            inventoryCountId: id,
-            productId: item.productId,
-          },
-          data: { actualQty: item.actualQty },
+    // The shop keeps selling during a count, so a counted number only means
+    // something next to the stock at that moment. Each line is therefore
+    // compared with the stock as it is when the line comes in, not when the
+    // session was opened: send lines as they are counted, not all at the end.
+    // The same number again is a retry and leaves the earlier comparison be.
+    await this.prisma.$transaction(async (tx) => {
+      const productIds = dto.items.map((i) => i.productId);
+      const [rows, products] = await Promise.all([
+        tx.inventoryCountItem.findMany({
+          where: { inventoryCountId: id, productId: { in: productIds } },
         }),
-      ),
-    );
+        tx.product.findMany({
+          where: { id: { in: productIds }, storeId },
+          select: { id: true, quantity: true },
+        }),
+      ]);
+      const stock = new Map(products.map((p) => [p.id, p.quantity]));
+      const counted = new Map(rows.map((r) => [r.productId, r.actualQty]));
+      for (const { productId, actualQty } of dto.items) {
+        if (!stock.has(productId) || !counted.has(productId)) {
+          throw new BadRequestException(
+            `Product ${productId} is not part of this count`,
+          );
+        }
+        if (counted.get(productId) === actualQty) continue;
+        await tx.inventoryCountItem.updateMany({
+          where: { inventoryCountId: id, productId },
+          data: { actualQty, expectedQty: stock.get(productId) },
+        });
+      }
+    });
 
     return this.findOne(storeId, id);
   }
@@ -148,23 +167,40 @@ export class InventoryCountsService {
       throw new BadRequestException('No items with actual quantities to apply');
     }
 
-    await this.prisma.$transaction([
-      // Update product quantities for all counted items
-      ...itemsWithActual.map((item) =>
-        this.prisma.product.update({
+    await this.prisma.$transaction(async (tx) => {
+      // First, and conditional: a difference applied twice is wrong twice, so
+      // of two people pressing the button only one may get through.
+      const claimed = await tx.inventoryCount.updateMany({
+        where: { id, status: 'IN_PROGRESS' },
+        data: { status: 'COMPLETED', completedAt: new Date() },
+      });
+      if (claimed.count === 0) {
+        throw new BadRequestException(
+          'This inventory count session is already finalized',
+        );
+      }
+
+      // Read again now that nobody else can finish the session.
+      const counted = await tx.inventoryCountItem.findMany({
+        where: { inventoryCountId: id, actualQty: { not: null } },
+        orderBy: { productId: 'asc' },
+      });
+      for (const item of counted) {
+        const difference = Math.round(item.actualQty!) - item.expectedQty;
+        if (difference === 0) continue;
+        const { quantity } = await tx.product.update({
           where: { id: item.productId },
-          data: { quantity: Math.round(item.actualQty!) },
-        }),
-      ),
-      // Mark the count session as COMPLETED
-      this.prisma.inventoryCount.update({
-        where: { id },
-        data: {
-          status: 'COMPLETED',
-          completedAt: new Date(),
-        },
-      }),
-    ]);
+          data: { quantity: { increment: difference } },
+        });
+        // More went missing than is left after the sales since.
+        if (quantity < 0) {
+          await tx.product.update({
+            where: { id: item.productId },
+            data: { quantity: 0 },
+          });
+        }
+      }
+    });
 
     // D.3: audit the apply step. The before/after deltas are already
     // captured per-item in the count rows themselves, so we record the

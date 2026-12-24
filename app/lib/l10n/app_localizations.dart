@@ -2653,8 +2653,14 @@ abstract class AppLocalizations {
   /// Hint shown above the inventory count product list
   ///
   /// In ru, this message translates to:
-  /// **'Нажмите на строку для редактирования'**
+  /// **'Нажмите на число и введите, сколько на полке. Товары без отметки не изменятся.'**
   String get inventoryCountEditHint;
+
+  /// Inventory count screen — shown when Save is pressed before any product has been counted
+  ///
+  /// In ru, this message translates to:
+  /// **'Посчитайте хотя бы один товар: нажмите на число и введите, сколько на полке.'**
+  String get inventoryCountNothingCounted;
 
   /// Expected quantity shown under a product row during inventory count
   ///
