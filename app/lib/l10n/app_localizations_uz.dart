@@ -202,10 +202,16 @@ class AppLocalizationsUz extends AppLocalizations {
   String get password => 'Parol';
 
   @override
+  String get wrongPassword => 'Parol noto\'g\'ri';
+
+  @override
   String get name => 'Ism';
 
   @override
   String get email => 'Elektron pochta';
+
+  @override
+  String get emailInvalid => 'Pochta manzilini tekshiring';
 
   @override
   String get forgotPassword => 'Parolni unutdingizmi?';
@@ -219,6 +225,10 @@ class AppLocalizationsUz extends AppLocalizations {
 
   @override
   String get forgotPasswordBackToLogin => 'Вернуться к входу';
+
+  @override
+  String get forgotPasswordNoEmail =>
+      'Akkauntga pochta ulanmagan, shuning uchun kodni yuborib bo\'lmaydi. Qo\'llab-quvvatlash xizmatiga murojaat qiling.';
 
   @override
   String get createPassword => 'Parol yarating';
@@ -237,11 +247,14 @@ class AppLocalizationsUz extends AppLocalizations {
   String get otpSent => 'Kod raqamingizga yuborildi';
 
   @override
+  String get wrongCode => 'Kod noto\'g\'ri yoki muddati tugagan';
+
+  @override
   String get otpPageTitle => 'Подтверждение';
 
   @override
-  String otpInstructions(String phone) {
-    return 'Введите 6-значный код, отправленный на\n$phone';
+  String otpInstructions(String destination) {
+    return 'Введите 6-значный код, отправленный на\n$destination';
   }
 
   @override
@@ -275,6 +288,12 @@ class AppLocalizationsUz extends AppLocalizations {
 
   @override
   String get registerSubtitle => 'Создайте аккаунт для управления магазином';
+
+  @override
+  String get registerEmailLabel => 'Elektron pochta (ixtiyoriy)';
+
+  @override
+  String get registerEmailHelper => 'Parolni tiklashga yordam beradi';
 
   @override
   String get onboardingTitle1 => 'Do\'koningizni boshqaring';
@@ -1817,9 +1836,6 @@ class AppLocalizationsUz extends AppLocalizations {
       'В магазине остались сотрудники. Удалите их или передайте магазин, затем повторите.';
 
   @override
-  String get deleteAccountWrongPassword => 'Неверный пароль';
-
-  @override
   String get subscriptionFeatureSalesReport => 'Отчёт продаж';
 
   @override
@@ -2650,6 +2666,27 @@ class AppLocalizationsUz extends AppLocalizations {
 
   @override
   String get editProfileSaveChangesButton => 'Сохранить изменения';
+
+  @override
+  String get recoveryEmailTitle => 'Tiklash uchun pochta';
+
+  @override
+  String get recoveryEmailSubtitle =>
+      'Parolni unutsangiz, kodni shu manzilga yuboramiz.';
+
+  @override
+  String get recoveryEmailChangeAddress => 'Boshqa manzil kiritish';
+
+  @override
+  String get recoveryEmailConfirmed => 'Pochta tasdiqlandi';
+
+  @override
+  String get recoveryEmailMissing => 'Ko\'rsatilmagan';
+
+  @override
+  String recoveryEmailUnconfirmed(String email) {
+    return '$email (tasdiqlanmagan)';
+  }
 
   @override
   String get changePassword => 'Parolni o\'zgartirish';

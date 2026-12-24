@@ -48,7 +48,6 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
         ApiEndpoints.userMe,
         data: {
           if (event.name != null) 'name': event.name,
-          if (event.email != null) 'email': event.email,
         },
       );
       final data = response.data as Map<String, dynamic>;
@@ -81,6 +80,7 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
       phone: json['phone'] as String,
       name: json['name'] as String,
       email: json['email'] as String?,
+      emailVerified: json['emailVerifiedAt'] != null,
       avatar: json['avatar'] as String?,
       isActive: json['isActive'] as bool? ?? true,
       createdAt: json['createdAt'] != null

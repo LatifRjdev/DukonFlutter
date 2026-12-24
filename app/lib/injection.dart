@@ -71,6 +71,7 @@ import 'presentation/blocs/expense/expense_bloc.dart';
 import 'presentation/blocs/investment/investment_bloc.dart';
 import 'presentation/blocs/debt/debt_bloc.dart';
 import 'presentation/blocs/zakat/zakat_bloc.dart';
+import 'presentation/blocs/recovery_email/recovery_email_bloc.dart';
 import 'presentation/blocs/settings/settings_bloc.dart';
 import 'presentation/blocs/customer_detail/customer_detail_bloc.dart';
 import 'presentation/blocs/supplier_detail/supplier_detail_bloc.dart';
@@ -442,6 +443,9 @@ Future<void> initDependencies() async {
     () => ZakatBloc(zakatRepository: sl<ZakatRepository>()),
   );
 
+  sl.registerFactory<RecoveryEmailBloc>(
+    () => RecoveryEmailBloc(authRepository: sl<AuthRepository>()),
+  );
   sl.registerFactory<SettingsBloc>(
     () => SettingsBloc(dioClient: sl<DioClient>()),
   );

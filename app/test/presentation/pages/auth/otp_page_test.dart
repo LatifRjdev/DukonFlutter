@@ -73,10 +73,7 @@ void main() {
   }
 
   Future<void> enterOtp(WidgetTester tester, String code) async {
-    final fields = find.byType(TextFormField);
-    for (var i = 0; i < code.length; i++) {
-      await tester.enterText(fields.at(i), code[i]);
-    }
+    await tester.enterText(find.byType(TextFormField), code);
     await tester.pumpAndSettle();
   }
 

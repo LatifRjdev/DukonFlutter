@@ -202,10 +202,16 @@ class AppLocalizationsRu extends AppLocalizations {
   String get password => 'Пароль';
 
   @override
+  String get wrongPassword => 'Неверный пароль';
+
+  @override
   String get name => 'Имя';
 
   @override
   String get email => 'Электронная почта';
+
+  @override
+  String get emailInvalid => 'Проверьте адрес почты';
 
   @override
   String get forgotPassword => 'Забыли пароль?';
@@ -219,6 +225,10 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get forgotPasswordBackToLogin => 'Вернуться к входу';
+
+  @override
+  String get forgotPasswordNoEmail =>
+      'К аккаунту не привязана почта, поэтому код отправить некуда. Обратитесь в поддержку.';
 
   @override
   String get createPassword => 'Создайте пароль';
@@ -237,11 +247,14 @@ class AppLocalizationsRu extends AppLocalizations {
   String get otpSent => 'Код отправлен на ваш номер';
 
   @override
+  String get wrongCode => 'Неверный код, или срок его действия истёк';
+
+  @override
   String get otpPageTitle => 'Подтверждение';
 
   @override
-  String otpInstructions(String phone) {
-    return 'Введите 6-значный код, отправленный на\n$phone';
+  String otpInstructions(String destination) {
+    return 'Введите 6-значный код, отправленный на\n$destination';
   }
 
   @override
@@ -275,6 +288,12 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get registerSubtitle => 'Создайте аккаунт для управления магазином';
+
+  @override
+  String get registerEmailLabel => 'Электронная почта (необязательно)';
+
+  @override
+  String get registerEmailHelper => 'Поможет восстановить пароль';
 
   @override
   String get onboardingTitle1 => 'Управляйте магазином';
@@ -1816,9 +1835,6 @@ class AppLocalizationsRu extends AppLocalizations {
       'В магазине остались сотрудники. Удалите их или передайте магазин, затем повторите.';
 
   @override
-  String get deleteAccountWrongPassword => 'Неверный пароль';
-
-  @override
   String get subscriptionFeatureSalesReport => 'Отчёт продаж';
 
   @override
@@ -2649,6 +2665,27 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get editProfileSaveChangesButton => 'Сохранить изменения';
+
+  @override
+  String get recoveryEmailTitle => 'Почта для восстановления';
+
+  @override
+  String get recoveryEmailSubtitle =>
+      'Если забудете пароль, мы отправим код на этот адрес.';
+
+  @override
+  String get recoveryEmailChangeAddress => 'Указать другой адрес';
+
+  @override
+  String get recoveryEmailConfirmed => 'Почта подтверждена';
+
+  @override
+  String get recoveryEmailMissing => 'Не указана';
+
+  @override
+  String recoveryEmailUnconfirmed(String email) {
+    return '$email (не подтверждена)';
+  }
 
   @override
   String get changePassword => 'Сменить пароль';

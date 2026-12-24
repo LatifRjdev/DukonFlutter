@@ -48,6 +48,8 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
         ),
       ),
       body: BlocListener<AuthBloc, AuthState>(
+        // The code screen sits on top and asks for new codes itself.
+        listenWhen: (_, _) => ModalRoute.of(context)?.isCurrent ?? true,
         listener: (context, state) {
           if (state is AuthOtpSent) {
             // purpose: passwordReset tells OtpPage to route to
@@ -56,6 +58,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
             context.push('/otp', extra: {
               'phone': state.phone,
               'purpose': OtpPage.purposePasswordReset,
+              'emailedTo': ?state.emailedTo,
             });
           } else if (state is AuthFailure) {
             AppSnackbar.error(context, state.message.resolve(l10n));

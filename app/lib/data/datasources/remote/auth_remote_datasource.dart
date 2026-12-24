@@ -47,9 +47,16 @@ abstract class AuthRemoteDatasource {
     String code,
   );
 
-  Future<void> forgotPassword(String phone);
+  Future<String?> forgotPassword(String phone);
 
   Future<void> resetPassword(String phone, String code, String newPassword);
+
+  /// Sends a code to [email]. [password] is the current one; the server answers
+  /// 403 when it is wrong.
+  Future<void> requestRecoveryEmail(String email, String password);
+
+  /// Attaches the address the last code went to; 400 when the code is wrong.
+  Future<void> confirmRecoveryEmail(String code);
 }
 
 class AuthRemoteDatasourceImpl implements AuthRemoteDatasource {
@@ -198,12 +205,16 @@ class AuthRemoteDatasourceImpl implements AuthRemoteDatasource {
   }
 
   @override
-  Future<void> forgotPassword(String phone) async {
+  Future<String?> forgotPassword(String phone) async {
     try {
-      await _dioClient.post(
+      final response = await _dioClient.post(
         ApiEndpoints.forgotPassword,
         data: {'phone': phone},
       );
+      final data = response.data;
+      return data is Map && data['channel'] == 'email'
+          ? data['sentTo'] as String?
+          : null;
     } on DioException catch (e) {
       throw _handleDioError(e);
     }
@@ -229,12 +240,37 @@ class AuthRemoteDatasourceImpl implements AuthRemoteDatasource {
     }
   }
 
+  @override
+  Future<void> requestRecoveryEmail(String email, String password) async {
+    try {
+      await _dioClient.post(
+        ApiEndpoints.recoveryEmail,
+        data: {'email': email, 'password': password},
+      );
+    } on DioException catch (e) {
+      throw _handleDioError(e);
+    }
+  }
+
+  @override
+  Future<void> confirmRecoveryEmail(String code) async {
+    try {
+      await _dioClient.post(
+        ApiEndpoints.confirmRecoveryEmail,
+        data: {'code': code},
+      );
+    } on DioException catch (e) {
+      throw _handleDioError(e);
+    }
+  }
+
   User _mapUser(Map<String, dynamic> json) {
     return User(
       id: json['id'] as String,
       phone: json['phone'] as String,
       name: json['name'] as String,
       email: json['email'] as String?,
+      emailVerified: json['emailVerifiedAt'] != null,
       avatar: json['avatar'] as String?,
       isActive: json['isActive'] as bool? ?? true,
       createdAt: json['createdAt'] != null

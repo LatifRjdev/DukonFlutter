@@ -42,7 +42,12 @@ void main() {
       AppMessage.serverError: 'Ошибка сервера — попробуйте позже',
       AppMessage.cacheError: 'Ошибка локального хранилища',
       AppMessage.unknownError: 'Не удалось выполнить операцию',
-      AppMessage.accountDeletionWrongPassword: 'Неверный пароль',
+      AppMessage.wrongPassword: 'Неверный пароль',
+      AppMessage.wrongCode: 'Неверный код, или срок его действия истёк',
+      AppMessage.noRecoveryEmail:
+          'К аккаунту не привязана почта, поэтому код отправить некуда. '
+              'Обратитесь в поддержку.',
+      AppMessage.recoveryEmailConfirmed: 'Почта подтверждена',
       AppMessage.accountDeletionStaffRemain:
           'В магазине остались сотрудники. Удалите их или передайте магазин, '
           'затем повторите.',
@@ -92,8 +97,10 @@ void main() {
       // generic badRequest/forbidden text does not tell the user which of the
       // two happened, so this test earning its keep means they stay distinct
       // from those two and from each other.
-      AppMessage.accountDeletionWrongPassword,
+      AppMessage.wrongPassword,
       AppMessage.accountDeletionStaffRemain,
+      AppMessage.wrongCode,
+      AppMessage.noRecoveryEmail,
     ];
 
     final strings = errors.map((m) => m.resolve(l10n)).toList();

@@ -51,7 +51,16 @@ abstract class AuthRepository {
     String code,
   );
 
-  Future<void> forgotPassword(String phone);
+  /// Returns the masked address when the code went by email, null when by SMS.
+  /// Throws a `ServerException` with 422 when there is nowhere to send it.
+  Future<String?> forgotPassword(String phone);
 
   Future<void> resetPassword(String phone, String code, String newPassword);
+
+  /// Sends a code to [email]. [password] is the current one; the server answers
+  /// 403 when it is wrong.
+  Future<void> requestRecoveryEmail(String email, String password);
+
+  /// Attaches the address the last code went to; 400 when the code is wrong.
+  Future<void> confirmRecoveryEmail(String code);
 }

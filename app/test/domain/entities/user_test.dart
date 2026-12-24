@@ -105,7 +105,7 @@ void main() {
       expect(a, isNot(equals(b)));
     });
 
-    test('props includes all seven fields in a stable order', () {
+    test('props includes every field in a stable order', () {
       final user = buildUser(email: 'e@x.com', avatar: 'a.png');
 
       expect(user.props, [
@@ -113,6 +113,7 @@ void main() {
         user.phone,
         user.name,
         user.email,
+        user.emailVerified,
         user.avatar,
         user.isActive,
         user.createdAt,

@@ -13,6 +13,9 @@ export class UserResponseDto {
   @ApiPropertyOptional()
   email?: string;
 
+  @ApiPropertyOptional({ description: 'Null until the address is confirmed' })
+  emailVerifiedAt?: Date;
+
   @ApiPropertyOptional()
   avatar?: string;
 

@@ -1,10 +1,8 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
-import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/theme_extensions.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../blocs/auth/auth_bloc.dart';
@@ -13,6 +11,7 @@ import '../../blocs/auth/auth_state.dart';
 import '../../l10n/app_message_l10n.dart';
 import '../../widgets/common/app_button.dart';
 import '../../widgets/common/app_snackbar.dart';
+import '../../widgets/common/code_field.dart';
 
 class OtpPage extends StatefulWidget {
   /// Default purpose — OTP confirmation logs the user in (existing
@@ -28,10 +27,14 @@ class OtpPage extends StatefulWidget {
   final String phone;
   final String purpose;
 
+  /// Masked address, when the code went by email rather than SMS.
+  final String? emailedTo;
+
   const OtpPage({
     super.key,
     required this.phone,
     this.purpose = purposeLogin,
+    this.emailedTo,
   });
 
   @override
@@ -39,9 +42,7 @@ class OtpPage extends StatefulWidget {
 }
 
 class _OtpPageState extends State<OtpPage> {
-  final List<TextEditingController> _controllers =
-      List.generate(6, (_) => TextEditingController());
-  final List<FocusNode> _focusNodes = List.generate(6, (_) => FocusNode());
+  final _codeController = TextEditingController();
 
   Timer? _timer;
   int _remainingSeconds = 60;
@@ -56,12 +57,7 @@ class _OtpPageState extends State<OtpPage> {
   @override
   void dispose() {
     _timer?.cancel();
-    for (final c in _controllers) {
-      c.dispose();
-    }
-    for (final f in _focusNodes) {
-      f.dispose();
-    }
+    _codeController.dispose();
     super.dispose();
   }
 
@@ -81,10 +77,10 @@ class _OtpPageState extends State<OtpPage> {
     });
   }
 
-  String get _otp => _controllers.map((c) => c.text).join();
+  String get _otp => _codeController.text;
 
   void _verify() {
-    if (_otp.length != 6) return;
+    if (_otp.length != CodeField.length) return;
 
     if (widget.purpose == OtpPage.purposePasswordReset) {
       // Don't dispatch AuthVerifyOtpRequested here — that event logs the
@@ -105,21 +101,19 @@ class _OtpPageState extends State<OtpPage> {
 
   void _resend() {
     if (_canResend) {
-      context.read<AuthBloc>().add(AuthSendOtpRequested(phone: widget.phone));
+      // A sign-in code would not be accepted for a password reset.
+      context.read<AuthBloc>().add(
+            widget.purpose == OtpPage.purposePasswordReset
+                ? AuthForgotPasswordRequested(phone: widget.phone)
+                : AuthSendOtpRequested(phone: widget.phone),
+          );
       _startTimer();
     }
   }
 
-  void _onDigitChanged(int index, String value) {
-    if (value.length == 1 && index < 5) {
-      _focusNodes[index + 1].requestFocus();
-    }
-    if (value.isEmpty && index > 0) {
-      _focusNodes[index - 1].requestFocus();
-    }
-    if (_otp.length == 6) {
-      _verify();
-    }
+  void _onCodeChanged(String _) {
+    setState(() {});
+    if (_otp.length == CodeField.length) _verify();
   }
 
   @override
@@ -133,6 +127,8 @@ class _OtpPageState extends State<OtpPage> {
         ),
       ),
       body: BlocListener<AuthBloc, AuthState>(
+        // The new-password screen on top shows its own errors.
+        listenWhen: (_, _) => ModalRoute.of(context)?.isCurrent ?? true,
         listener: (context, state) {
           if (state is AuthAuthenticated) {
             context.go('/home');
@@ -151,51 +147,20 @@ class _OtpPageState extends State<OtpPage> {
                     style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 8),
                 Text(
-                  l10n.otpInstructions(widget.phone),
+                  l10n.otpInstructions(widget.emailedTo ?? widget.phone),
                   style: TextStyle(color: context.textSecondary, fontSize: 16),
                 ),
                 const SizedBox(height: 40),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: List.generate(6, (index) {
-                    return SizedBox(
-                      width: 48,
-                      height: 56,
-                      child: TextFormField(
-                        controller: _controllers[index],
-                        focusNode: _focusNodes[index],
-                        keyboardType: TextInputType.number,
-                        textAlign: TextAlign.center,
-                        maxLength: 1,
-                        style: const TextStyle(
-                            fontSize: 24, fontWeight: FontWeight.w700),
-                        inputFormatters: [
-                          FilteringTextInputFormatter.digitsOnly,
-                        ],
-                        decoration: InputDecoration(
-                          counterText: '',
-                          border: OutlineInputBorder(
-                            borderRadius:
-                                BorderRadius.circular(AppConstants.radiusMd),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius:
-                                BorderRadius.circular(AppConstants.radiusMd),
-                            borderSide: const BorderSide(
-                                color: AppColors.primary, width: 2),
-                          ),
-                        ),
-                        onChanged: (value) => _onDigitChanged(index, value),
-                      ),
-                    );
-                  }),
+                CodeField(
+                  controller: _codeController,
+                  onChanged: _onCodeChanged,
                 ),
                 const SizedBox(height: 32),
                 BlocBuilder<AuthBloc, AuthState>(
                   builder: (context, state) {
                     return AppButton(
                       text: l10n.confirm,
-                      onPressed: _otp.length == 6 ? _verify : null,
+                      onPressed: _otp.length == CodeField.length ? _verify : null,
                       isLoading: state is AuthLoading,
                     );
                   },

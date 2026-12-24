@@ -4,7 +4,9 @@ import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/theme_extensions.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/router/route_names.dart';
 import '../../../domain/entities/staff_member.dart';
+import '../../../domain/entities/user.dart';
 import '../../../domain/repositories/staff_repository.dart';
 import '../../blocs/settings/settings_bloc.dart';
 import '../../blocs/settings/settings_event.dart';
@@ -26,9 +28,9 @@ class _EditProfilePageState extends State<EditProfilePage> {
   final _formKey = GlobalKey<FormState>();
   final _firstNameController = TextEditingController();
   final _lastNameController = TextEditingController();
-  final _emailController = TextEditingController();
   final _phoneController = TextEditingController();
   bool _initialized = false;
+  User? _user;
 
   // Role badge, resolved the same way as SettingsPage's (SPEC.md #13):
   // from already-loaded StoreBloc (store.ownerId) for owners, falling back
@@ -56,7 +58,6 @@ class _EditProfilePageState extends State<EditProfilePage> {
   void dispose() {
     _firstNameController.dispose();
     _lastNameController.dispose();
-    _emailController.dispose();
     _phoneController.dispose();
     super.dispose();
   }
@@ -106,12 +107,24 @@ class _EditProfilePageState extends State<EditProfilePage> {
     }
   }
 
+  String _recoveryEmailStatus(AppLocalizations l10n) {
+    final email = _user?.email ?? '';
+    if (email.isEmpty) return l10n.recoveryEmailMissing;
+    return _user!.emailVerified ? email : l10n.recoveryEmailUnconfirmed(email);
+  }
+
+  Future<void> _openRecoveryEmail() async {
+    final confirmed = await context.push<bool>(RouteNames.recoveryEmail);
+    if (confirmed == true && mounted) {
+      context.read<SettingsBloc>().add(SettingsProfileRequested());
+    }
+  }
+
   void _save() {
     if (!_formKey.currentState!.validate()) return;
     final fullName = '${_firstNameController.text.trim()} ${_lastNameController.text.trim()}'.trim();
     context.read<SettingsBloc>().add(SettingsProfileUpdated(
       name: fullName.isEmpty ? null : fullName,
-      email: _emailController.text.trim().isEmpty ? null : _emailController.text.trim(),
     ));
   }
 
@@ -125,12 +138,12 @@ class _EditProfilePageState extends State<EditProfilePage> {
           listener: (context, state) {
             if (state is SettingsLoaded) {
               _loadRole(state.user.id);
+              setState(() => _user = state.user);
               if (!_initialized) {
                 _initialized = true;
                 final parts = state.user.name.split(' ');
                 _firstNameController.text = parts.isNotEmpty ? parts.first : '';
                 _lastNameController.text = parts.length > 1 ? parts.sublist(1).join(' ') : '';
-                _emailController.text = state.user.email ?? '';
                 _phoneController.text = state.user.phone;
               }
             }
@@ -198,9 +211,6 @@ class _EditProfilePageState extends State<EditProfilePage> {
                           const SizedBox(height: 16),
                           _buildField(l10n.editProfileLastNameLabel, _lastNameController),
                           const SizedBox(height: 16),
-                          _buildField('Email', _emailController,
-                            keyboardType: TextInputType.emailAddress),
-                          const SizedBox(height: 16),
                           _buildField(l10n.phoneLabel, _phoneController,
                             keyboardType: TextInputType.phone, enabled: false),
                           const SizedBox(height: 16),
@@ -246,6 +256,14 @@ class _EditProfilePageState extends State<EditProfilePage> {
                                     style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
                                   trailing: Icon(Icons.chevron_right, color: context.textSecondary, size: 20),
                                   onTap: () => context.push('/settings/password'),
+                                ),
+                                ListTile(
+                                  title: Text(l10n.recoveryEmailTitle,
+                                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
+                                  subtitle: Text(_recoveryEmailStatus(l10n),
+                                    style: TextStyle(fontSize: 13, color: context.textSecondary)),
+                                  trailing: Icon(Icons.chevron_right, color: context.textSecondary, size: 20),
+                                  onTap: _openRecoveryEmail,
                                 ),
                               ],
                             ),

@@ -615,6 +615,33 @@ void main() {
     });
   });
 
+  test('forgotPassword returns the address only when the code went by email',
+      () async {
+    Future<String?> ask(Object? body) {
+      when(() => dio.post(any(), data: any(named: 'data')))
+          .thenAnswer((_) async => resp(body));
+      return ds.forgotPassword('+992900000000');
+    }
+
+    expect(await ask({'channel': 'email', 'sentTo': 'a***@b.tj'}), 'a***@b.tj');
+    expect(await ask({'channel': 'sms', 'sentTo': '+992900000000'}), isNull);
+    // A server that has not been updated yet.
+    expect(await ask({'message': 'ok'}), isNull);
+  });
+
+  test('recovery email calls post what the API expects', () async {
+    when(() => dio.post(any(), data: any(named: 'data')))
+        .thenAnswer((_) async => resp(null));
+
+    await ds.requestRecoveryEmail('ali@example.com', 'pw');
+    await ds.confirmRecoveryEmail('123456');
+
+    verify(() => dio.post('/users/me/email',
+        data: {'email': 'ali@example.com', 'password': 'pw'})).called(1);
+    verify(() => dio.post('/users/me/email/confirm', data: {'code': '123456'}))
+        .called(1);
+  });
+
   group('resetPassword', () {
     test('posts phone, code and newPassword to the reset-password endpoint',
         () async {

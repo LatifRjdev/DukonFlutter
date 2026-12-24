@@ -8,6 +8,8 @@ import { JwtRefreshStrategy } from './strategies/jwt-refresh.strategy';
 import { OtpService } from './otp.service';
 import { ConsoleSmsProvider } from './console-sms.provider';
 import { SMS_PROVIDER } from './sms-provider.interface';
+import { ConfigService } from '@nestjs/config';
+import { EMAIL_PROVIDER, createEmailProvider } from './email.provider';
 
 @Module({
   imports: [
@@ -21,7 +23,12 @@ import { SMS_PROVIDER } from './sms-provider.interface';
     JwtRefreshStrategy,
     OtpService,
     { provide: SMS_PROVIDER, useClass: ConsoleSmsProvider },
+    {
+      provide: EMAIL_PROVIDER,
+      useFactory: createEmailProvider,
+      inject: [ConfigService],
+    },
   ],
-  exports: [AuthService],
+  exports: [AuthService, OtpService],
 })
 export class AuthModule {}

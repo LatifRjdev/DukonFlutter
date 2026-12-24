@@ -5,6 +5,10 @@ class User extends Equatable {
   final String phone;
   final String name;
   final String? email;
+
+  /// Whether password codes can go to [email]. Known only from `GET /users/me`:
+  /// the sign-in answer and the cached user leave it false.
+  final bool emailVerified;
   final String? avatar;
   final bool isActive;
   final DateTime createdAt;
@@ -14,11 +18,12 @@ class User extends Equatable {
     required this.phone,
     required this.name,
     this.email,
+    this.emailVerified = false,
     this.avatar,
     this.isActive = true,
     required this.createdAt,
   });
 
   @override
-  List<Object?> get props => [id, phone, name, email, avatar, isActive, createdAt];
+  List<Object?> get props => [id, phone, name, email, emailVerified, avatar, isActive, createdAt];
 }

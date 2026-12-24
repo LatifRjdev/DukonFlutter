@@ -466,6 +466,12 @@ abstract class AppLocalizations {
   /// **'Пароль'**
   String get password;
 
+  /// Error when the current password typed to confirm an action does not match (server returns 403). Distinct from `errorForbidden` ("Недостаточно прав"), the generic 403 text, which would be misleading here
+  ///
+  /// In ru, this message translates to:
+  /// **'Неверный пароль'**
+  String get wrongPassword;
+
   /// Name field label
   ///
   /// In ru, this message translates to:
@@ -477,6 +483,12 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Электронная почта'**
   String get email;
+
+  /// Validation error under an email field when the address is malformed
+  ///
+  /// In ru, this message translates to:
+  /// **'Проверьте адрес почты'**
+  String get emailInvalid;
 
   /// Forgot password link
   ///
@@ -501,6 +513,12 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Вернуться к входу'**
   String get forgotPasswordBackToLogin;
+
+  /// Forgot password screen — error when the account has no confirmed email and SMS is not available, so no code was sent
+  ///
+  /// In ru, this message translates to:
+  /// **'К аккаунту не привязана почта, поэтому код отправить некуда. Обратитесь в поддержку.'**
+  String get forgotPasswordNoEmail;
 
   /// Create password screen title
   ///
@@ -532,17 +550,23 @@ abstract class AppLocalizations {
   /// **'Код отправлен на ваш номер'**
   String get otpSent;
 
+  /// Error when a confirmation code from an SMS or an email is wrong or expired
+  ///
+  /// In ru, this message translates to:
+  /// **'Неверный код, или срок его действия истёк'**
+  String get wrongCode;
+
   /// OTP verification screen heading — distinct from `enterOtp` ("Введите код подтверждения"), which is a different OTP-entry screen's title
   ///
   /// In ru, this message translates to:
   /// **'Подтверждение'**
   String get otpPageTitle;
 
-  /// OTP verification screen — instructs the user to enter the code sent to their phone number
+  /// OTP verification screen — instructs the user to enter the code; destination is a phone number or an email address, possibly masked
   ///
   /// In ru, this message translates to:
-  /// **'Введите 6-значный код, отправленный на\n{phone}'**
-  String otpInstructions(String phone);
+  /// **'Введите 6-значный код, отправленный на\n{destination}'**
+  String otpInstructions(String destination);
 
   /// OTP verification screen — button shown once the resend countdown has expired, lets the user request a new code
   ///
@@ -603,6 +627,18 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Создайте аккаунт для управления магазином'**
   String get registerSubtitle;
+
+  /// Registration — optional email field label; `email` is the plain label without the note
+  ///
+  /// In ru, this message translates to:
+  /// **'Электронная почта (необязательно)'**
+  String get registerEmailLabel;
+
+  /// Registration — short hint under the optional email field saying why to fill it in
+  ///
+  /// In ru, this message translates to:
+  /// **'Поможет восстановить пароль'**
+  String get registerEmailHelper;
 
   /// Onboarding slide 1 title
   ///
@@ -3364,12 +3400,6 @@ abstract class AppLocalizations {
   /// **'В магазине остались сотрудники. Удалите их или передайте магазин, затем повторите.'**
   String get deleteAccountStaffRemain;
 
-  /// Error when the confirmation password does not match (server returns 403). Distinct from `errorForbidden` ("Недостаточно прав"), the generic 403 text, which would be misleading here
-  ///
-  /// In ru, this message translates to:
-  /// **'Неверный пароль'**
-  String get deleteAccountWrongPassword;
-
   /// No description provided for @subscriptionFeatureSalesReport.
   ///
   /// In ru, this message translates to:
@@ -4893,6 +4923,42 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Сохранить изменения'**
   String get editProfileSaveChangesButton;
+
+  /// Title of the screen where the user attaches an email, and of the profile row that opens it
+  ///
+  /// In ru, this message translates to:
+  /// **'Почта для восстановления'**
+  String get recoveryEmailTitle;
+
+  /// Recovery email screen — explains what the address is for
+  ///
+  /// In ru, this message translates to:
+  /// **'Если забудете пароль, мы отправим код на этот адрес.'**
+  String get recoveryEmailSubtitle;
+
+  /// Recovery email screen, code step — goes back to the address step
+  ///
+  /// In ru, this message translates to:
+  /// **'Указать другой адрес'**
+  String get recoveryEmailChangeAddress;
+
+  /// Snackbar after the code was accepted and the address attached
+  ///
+  /// In ru, this message translates to:
+  /// **'Почта подтверждена'**
+  String get recoveryEmailConfirmed;
+
+  /// Profile row subtitle when no email is attached
+  ///
+  /// In ru, this message translates to:
+  /// **'Не указана'**
+  String get recoveryEmailMissing;
+
+  /// Profile row subtitle when the address was typed in but never confirmed, so no codes go to it
+  ///
+  /// In ru, this message translates to:
+  /// **'{email} (не подтверждена)'**
+  String recoveryEmailUnconfirmed(String email);
 
   /// No description provided for @changePassword.
   ///

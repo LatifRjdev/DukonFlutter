@@ -3,6 +3,7 @@ import { Test } from '@nestjs/testing';
 import { Logger, BadRequestException, NotFoundException } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
 import { UsersService } from './users.service';
+import { OtpService } from '../auth/otp.service';
 import { PrismaService } from '../../prisma/prisma.service';
 
 // Behavioral fake: Map-backed user storage. Asserts persisted state, not
@@ -60,6 +61,7 @@ describe('UsersService', () => {
       providers: [
         UsersService,
         { provide: PrismaService, useValue: prisma },
+        { provide: OtpService, useValue: {} },
       ],
     }).compile();
     service = moduleRef.get(UsersService);

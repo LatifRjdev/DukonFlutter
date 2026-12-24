@@ -61,6 +61,8 @@ import '../../presentation/pages/settings/settings_page.dart';
 import '../../presentation/pages/settings/delete_account_page.dart';
 import '../../presentation/pages/settings/edit_profile_page.dart';
 import '../../presentation/pages/settings/change_password_page.dart';
+import '../../presentation/pages/settings/recovery_email_page.dart';
+import '../../presentation/blocs/recovery_email/recovery_email_bloc.dart';
 import '../../presentation/pages/settings/my_stores_page.dart';
 import '../../presentation/pages/settings/discounts_page.dart';
 import '../../presentation/pages/settings/loyalty_analytics_page.dart';
@@ -173,6 +175,7 @@ class AppRouter {
           return OtpPage(
             phone: extra['phone'] ?? '',
             purpose: extra['purpose'] ?? OtpPage.purposeLogin,
+            emailedTo: extra['emailedTo'],
           );
         },
       ),
@@ -598,6 +601,20 @@ class AppRouter {
       GoRoute(
         path: RouteNames.changePassword,
         builder: (context, state) => const ChangePasswordPage(),
+      ),
+      GoRoute(
+        path: RouteNames.recoveryEmail,
+        builder: (context, state) {
+          // Filled in when it follows registration.
+          final extra = state.extra as Map<String, String>?;
+          return BlocProvider(
+            create: (_) => sl<RecoveryEmailBloc>(),
+            child: RecoveryEmailPage(
+              registeredEmail: extra?['email'],
+              registeredPassword: extra?['password'],
+            ),
+          );
+        },
       ),
       GoRoute(
         path: RouteNames.deleteAccount,

@@ -55,6 +55,7 @@ Every one of these is read by the code. The first four **must** be changed from 
 | `JWT_REFRESH_EXPIRATION` | as in development |
 | `THROTTLE_TTL` / `THROTTLE_LIMIT` | `60000` / `100`. **This counts logins** — a shared office IP can hit it |
 | `TELEGRAM_BOT_TOKEN` | only if the Telegram integration is in use |
+| `RESEND_API_KEY`, `EMAIL_FROM` | needed for password recovery by email; the sender's domain must be confirmed at resend.com |
 | `TELEGRAM_WEBHOOK_SECRET` | required if Telegram is reachable from outside |
 | `SENTRY_DSN` | optional, recommended |
 
