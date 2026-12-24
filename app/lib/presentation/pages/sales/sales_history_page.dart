@@ -31,8 +31,7 @@ class SalesHistoryPage extends StatefulWidget {
 }
 
 class _SalesHistoryPageState extends State<SalesHistoryPage> {
-  SalesFilterPeriod _selectedPeriod = SalesFilterPeriod.today;
-  SalesFilter _activeFilter = const SalesFilter();
+  SalesFilter _filter = const SalesFilter();
 
   String get _storeId {
     final storeState = context.read<StoreBloc>().state;
@@ -48,26 +47,44 @@ class _SalesHistoryPageState extends State<SalesHistoryPage> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<SalesHistoryBloc>().add(
-        SalesHistoryLoadRequested(storeId: _storeId),
-      );
-    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
   }
 
-  void _onPeriodSelected(SalesFilterPeriod period) {
-    setState(() => _selectedPeriod = period);
-    final (from, to) = SalesFilter.periodToDates(period);
+  /// Everything the page shows as selected goes into one request.
+  void _load() {
+    var from = _filter.from;
+    DateTime? to;
+    if (_filter.period == SalesFilterPeriod.custom) {
+      // The picker gives midnight, which would leave the last day out.
+      to = _filter.to == null
+          ? null
+          : DateTime(_filter.to!.year, _filter.to!.month, _filter.to!.day + 1)
+              .subtract(const Duration(milliseconds: 1));
+    } else {
+      // Counted anew each time, so a refresh after midnight moves on. No upper
+      // bound: a phone clock that runs behind would hide the newest sale.
+      from = SalesFilter.periodToDates(_filter.period).$1;
+    }
     context.read<SalesHistoryBloc>().add(
-      SalesHistoryFilterByDate(dateFrom: from, dateTo: to),
+      SalesHistoryLoadRequested(
+        storeId: _storeId,
+        dateFrom: from,
+        dateTo: to,
+        paymentType: _filter.paymentTypeValue,
+        status: _filter.statusValue,
+      ),
     );
   }
 
-  Future<void> _onRefresh() async {
-    context.read<SalesHistoryBloc>().add(
-      SalesHistoryLoadRequested(storeId: _storeId),
-    );
+  void _applyFilter(SalesFilter filter) {
+    setState(() => _filter = filter);
+    _load();
   }
+
+  void _onPeriodSelected(SalesFilterPeriod period) =>
+      _applyFilter(_filter.copyWith(period: period));
+
+  Future<void> _onRefresh() async => _load();
 
   @override
   Widget build(BuildContext context) {
@@ -90,27 +107,8 @@ class _SalesHistoryPageState extends State<SalesHistoryPage> {
                     tooltip: l10n.a11yFilter,
                     onPressed: () => SalesFilterSheet.show(
                       context,
-                      initial: _activeFilter,
-                      onApply: (filter) {
-                        setState(() {
-                          _activeFilter = filter;
-                          _selectedPeriod = filter.period;
-                        });
-                        context.read<SalesHistoryBloc>().add(
-                          SalesHistoryFilterByDate(
-                            dateFrom: filter.from,
-                            dateTo: filter.to,
-                          ),
-                        );
-                        context.read<SalesHistoryBloc>().add(
-                          SalesHistoryFilterByPaymentMethod(
-                            filter.paymentTypeValue,
-                          ),
-                        );
-                        context.read<SalesHistoryBloc>().add(
-                          SalesHistoryFilterByStatus(filter.statusValue),
-                        );
-                      },
+                      initial: _filter,
+                      onApply: _applyFilter,
                     ),
                   ),
                   IconButton(
@@ -139,25 +137,25 @@ class _SalesHistoryPageState extends State<SalesHistoryPage> {
                   children: [
                     AppChip(
                       label: l10n.today,
-                      isSelected: _selectedPeriod == SalesFilterPeriod.today,
+                      isSelected: _filter.period == SalesFilterPeriod.today,
                       onTap: () => _onPeriodSelected(SalesFilterPeriod.today),
                     ),
                     const SizedBox(width: 8),
                     AppChip(
                       label: l10n.week,
-                      isSelected: _selectedPeriod == SalesFilterPeriod.week,
+                      isSelected: _filter.period == SalesFilterPeriod.week,
                       onTap: () => _onPeriodSelected(SalesFilterPeriod.week),
                     ),
                     const SizedBox(width: 8),
                     AppChip(
                       label: l10n.month,
-                      isSelected: _selectedPeriod == SalesFilterPeriod.month,
+                      isSelected: _filter.period == SalesFilterPeriod.month,
                       onTap: () => _onPeriodSelected(SalesFilterPeriod.month),
                     ),
                     const SizedBox(width: 8),
                     AppChip(
                       label: l10n.salesHistoryCustomDateChip,
-                      isSelected: _selectedPeriod == SalesFilterPeriod.custom,
+                      isSelected: _filter.period == SalesFilterPeriod.custom,
                       onTap: _showDatePicker,
                     ),
                   ],
@@ -187,69 +185,33 @@ class _SalesHistoryPageState extends State<SalesHistoryPage> {
                       );
                     }
 
-                    // Calculate stats
                     // The same sums as the home page: what was handed back is not revenue.
-                    final totalSales = state.sales.where((s) => !s.isUndone).length;
-                    final totalAmount = state.sales.fold<double>(0, (sum, s) => sum + s.keptAmount);
+                    final summary = state.summary;
 
                     return RefreshIndicator(
                       onRefresh: _onRefresh,
-                      child: ListView(
+                      child: ListView.builder(
                         padding: const EdgeInsets.symmetric(horizontal: 16),
-                        children: [
-                          // Stats card
-                          Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
-                            decoration: BoxDecoration(
-                              color: AppColors.primary.withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(AppConstants.radiusMd),
-                            ),
-                            child: Text(
-                              l10n.salesHistoryStatsLine(totalSales.toString(), _formatPrice(totalAmount)),
-                              style: const TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.primary,
+                        itemCount: state.sales.length + 2,
+                        itemBuilder: (context, index) {
+                          if (index == 0) {
+                            return _StatsCard(
+                              text: l10n.salesHistoryStatsLine(
+                                summary.count.toString(),
+                                _formatPrice(summary.netRevenue),
                               ),
-                              textAlign: TextAlign.center,
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          // Sales list
-                          ...state.sales.map((sale) => _SaleCard(
+                            );
+                          }
+                          if (index > state.sales.length) {
+                            return _ListEnd(state: state);
+                          }
+                          final sale = state.sales[index - 1];
+                          return _SaleCard(
                             sale: sale,
                             formatPrice: _formatPrice,
                             onTap: () => context.push('/sales/${sale.id}', extra: sale),
-                          )),
-                          if (state.isLoadingMore)
-                            const Padding(
-                              padding: EdgeInsets.all(16),
-                              child: Center(child: CircularProgressIndicator()),
-                            ),
-                          // BUG #28: when the parser skipped any rows we tell the user
-                          // rather than silently swallowing them. The skip-and-warn
-                          // policy lives in sale_remote_datasource.dart.
-                          if (state.skippedRows > 0)
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                  vertical: 12, horizontal: 16),
-                              child: Text(
-                                l10n.salesHistorySkippedRowsLine(state.skippedRows.toString(), pluralFormRu(
-                                  state.skippedRows,
-                                  one: l10n.recordsCountOne,
-                                  few: l10n.recordsCountFew,
-                                  many: l10n.recordsCountMany,
-                                )),
-                                style: TextStyle(
-                                  color: context.textSecondary,
-                                  fontSize: 12,
-                                  fontStyle: FontStyle.italic,
-                                ),
-                                textAlign: TextAlign.center,
-                              ),
-                            ),
-                        ],
+                          );
+                        },
                       ),
                     );
                   }
@@ -270,12 +232,110 @@ class _SalesHistoryPageState extends State<SalesHistoryPage> {
       lastDate: DateTime.now(),
     );
     if (range != null && mounted) {
-      setState(() => _selectedPeriod = SalesFilterPeriod.custom);
-      context.read<SalesHistoryBloc>().add(
-        SalesHistoryFilterByDate(dateFrom: range.start, dateTo: range.end),
-      );
+      _applyFilter(_filter.copyWith(
+        period: SalesFilterPeriod.custom,
+        from: range.start,
+        to: range.end,
+      ));
     }
   }
+}
+
+class _StatsCard extends StatelessWidget {
+  final String text;
+
+  const _StatsCard({required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
+      decoration: BoxDecoration(
+        color: AppColors.primary.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(AppConstants.radiusMd),
+      ),
+      child: Text(
+        text,
+        style: const TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+          color: AppColors.primary,
+        ),
+        textAlign: TextAlign.center,
+      ),
+    );
+  }
+}
+
+/// What follows the last row: the next page on its way, or a note.
+class _ListEnd extends StatelessWidget {
+  final SalesHistoryLoaded state;
+
+  const _ListEnd({required this.state});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Column(
+      children: [
+        if (state.hasMore && state.loadMoreFailed)
+          TextButton(
+            onPressed: () =>
+                context.read<SalesHistoryBloc>().add(SalesHistoryLoadMore()),
+            child: Text(l10n.loadMore),
+          )
+        else if (state.hasMore)
+          _NextPageLoader(key: ValueKey(state.currentPage)),
+        // BUG #28: when the parser skipped any rows we tell the user
+        // rather than silently swallowing them. The skip-and-warn
+        // policy lives in sale_remote_datasource.dart.
+        if (state.skippedRows > 0)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+            child: Text(
+              l10n.salesHistorySkippedRowsLine(state.skippedRows.toString(), pluralFormRu(
+                state.skippedRows,
+                one: l10n.recordsCountOne,
+                few: l10n.recordsCountFew,
+                many: l10n.recordsCountMany,
+              )),
+              style: TextStyle(
+                color: context.textSecondary,
+                fontSize: 12,
+                fontStyle: FontStyle.italic,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Asks for the next page by coming into being. The list builds it only near
+/// the end, and also when the rows do not fill the screen and there is nothing
+/// to scroll. Keyed by page, so each page asks once.
+class _NextPageLoader extends StatefulWidget {
+  const _NextPageLoader({super.key});
+
+  @override
+  State<_NextPageLoader> createState() => _NextPageLoaderState();
+}
+
+class _NextPageLoaderState extends State<_NextPageLoader> {
+  @override
+  void initState() {
+    super.initState();
+    context.read<SalesHistoryBloc>().add(SalesHistoryLoadMore());
+  }
+
+  @override
+  Widget build(BuildContext context) => const Padding(
+        padding: EdgeInsets.all(16),
+        child: Center(child: CircularProgressIndicator()),
+      );
 }
 
 class _SaleCard extends StatelessWidget {

@@ -257,6 +257,7 @@ void main() {
             total: 1,
             totalPages: 1,
             skippedRows: 0,
+            summary: null,
           ));
 
       final result = await repo.getSales('store-1');
@@ -276,7 +277,7 @@ void main() {
             paymentType: any(named: 'paymentType'),
             dateFrom: any(named: 'dateFrom'),
             dateTo: any(named: 'dateTo'),
-          )).thenAnswer((_) async => (data: <Sale>[], total: 0, totalPages: 2, skippedRows: 0));
+          )).thenAnswer((_) async => (data: <Sale>[], total: 0, totalPages: 2, skippedRows: 0, summary: null));
 
       await repo.getSales('store-1', page: 2);
 
@@ -295,7 +296,7 @@ void main() {
             paymentType: any(named: 'paymentType'),
             dateFrom: any(named: 'dateFrom'),
             dateTo: any(named: 'dateTo'),
-          )).thenAnswer((_) async => (data: <Sale>[], total: 0, totalPages: 1, skippedRows: 0));
+          )).thenAnswer((_) async => (data: <Sale>[], total: 0, totalPages: 1, skippedRows: 0, summary: null));
 
       await repo.getSales('store-1', paymentType: 'CASH');
 
@@ -343,6 +344,29 @@ void main() {
       expect(result.data, hasLength(1));
     });
 
+    test('should fail rather than repeat the cache when page 2 is asked offline',
+        () async {
+      when(() => local.getSales(any())).thenAnswer((_) async => [_makeSale()]);
+
+      when(() => networkInfo.isConnected).thenAnswer((_) async => false);
+      await expectLater(
+          repo.getSales('store-1', page: 2), throwsA(isA<NetworkException>()));
+
+      when(() => networkInfo.isConnected).thenAnswer((_) async => true);
+      when(() => remote.getSales(
+            any(),
+            page: any(named: 'page'),
+            limit: any(named: 'limit'),
+            customerId: any(named: 'customerId'),
+            status: any(named: 'status'),
+            paymentType: any(named: 'paymentType'),
+            dateFrom: any(named: 'dateFrom'),
+            dateTo: any(named: 'dateTo'),
+          )).thenThrow(const NetworkException());
+      await expectLater(
+          repo.getSales('store-1', page: 2), throwsA(isA<NetworkException>()));
+    });
+
     test('propagates skippedRows from the remote result untouched', () async {
       when(() => networkInfo.isConnected).thenAnswer((_) async => true);
       when(() => remote.getSales(
@@ -354,7 +378,7 @@ void main() {
             paymentType: any(named: 'paymentType'),
             dateFrom: any(named: 'dateFrom'),
             dateTo: any(named: 'dateTo'),
-          )).thenAnswer((_) async => (data: <Sale>[], total: 5, totalPages: 1, skippedRows: 2));
+          )).thenAnswer((_) async => (data: <Sale>[], total: 5, totalPages: 1, skippedRows: 2, summary: null));
 
       final result = await repo.getSales('store-1');
 
