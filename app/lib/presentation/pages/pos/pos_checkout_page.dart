@@ -114,6 +114,7 @@ class _PosCheckoutPageState extends State<PosCheckoutPage> {
       customerId: cart.customerId,
       customerName: cart.customerName,
       redemptionPoints: cart.redemptionPoints,
+      birthdayDiscount: cart.birthdayDiscountAmount > 0,
     ));
     context.read<CheckoutBloc>().add(CheckoutPaymentMethodSelected(_selectedPaymentMethod));
 
@@ -663,6 +664,28 @@ class _PosCheckoutPageState extends State<PosCheckoutPage> {
                       )),
                   ],
                 ),
+                if (cartState.birthdayDiscountAmount > 0) ...[
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      const Icon(Icons.cake_outlined, size: 18, color: AppColors.primary),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          l10n.posCheckoutBirthdayDiscountLabel(
+                              moneyInputText(cartState.birthdayDiscountPercent)),
+                          style: TextStyle(fontSize: 14, color: context.textSecondary),
+                        ),
+                      ),
+                      Text('-${_formatPrice(cartState.birthdayDiscountAmount)}',
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                          color: AppColors.error,
+                        )),
+                    ],
+                  ),
+                ],
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 8),
                   child: Divider(),
@@ -876,7 +899,7 @@ class _PosCheckoutPageState extends State<PosCheckoutPage> {
     int selected = cart.redemptionPoints;
     final maxByBalance = cart.customerLoyaltyPoints;
     final maxByTotal = cart.loyaltyPointValue > 0
-        ? (cart.subtotal - cart.discountAmount) ~/ cart.loyaltyPointValue
+        ? cart.payableBeforePoints ~/ cart.loyaltyPointValue
         : 0;
     final maxRedeemable = maxByBalance < maxByTotal ? maxByBalance : maxByTotal;
 

@@ -150,6 +150,61 @@ void main() {
       });
     });
 
+    group('birthday discount and points', () {
+      const seeded = CheckoutState(
+        items: [cartItem],
+        subtotal: 20,
+        discount: 2,
+        total: 12,
+        paidAmount: 12,
+        customerId: 'c1',
+        redemptionPoints: 40,
+        birthdayDiscount: true,
+      );
+
+      blocTest<CheckoutBloc, CheckoutState>(
+        'should ask the server for the discount the total was shown with',
+        setUp: () => when(() => repository.createSale(any(), any()))
+            .thenAnswer((_) async => FakeSale('sale-1')),
+        build: () => CheckoutBloc(saleRepository: repository),
+        seed: () => seeded,
+        act: (bloc) => bloc.add(const CheckoutProcessPayment(storeId: 's1')),
+        verify: (_) {
+          final data = verify(() => repository.createSale(any(), captureAny()))
+              .captured
+              .single as Map<String, dynamic>;
+          expect(data['birthdayDiscount'], isTrue);
+          expect(data['redemptionPoints'], 40);
+        },
+      );
+
+      blocTest<CheckoutBloc, CheckoutState>(
+        'should drop both when the sale goes to someone else',
+        build: () => CheckoutBloc(saleRepository: repository),
+        seed: () => seeded,
+        act: (bloc) => bloc.add(const CheckoutCustomerSelected(
+            customerId: 'c2', customerName: 'Other')),
+        verify: (bloc) {
+          expect(bloc.state.total, 18);
+          expect(bloc.state.paidAmount, 18);
+          expect(bloc.state.redemptionPoints, 0);
+          expect(bloc.state.birthdayDiscount, isFalse);
+        },
+      );
+
+      blocTest<CheckoutBloc, CheckoutState>(
+        'should keep both when the same customer is picked again',
+        build: () => CheckoutBloc(saleRepository: repository),
+        seed: () => seeded,
+        act: (bloc) => bloc.add(const CheckoutCustomerSelected(
+            customerId: 'c1', customerName: 'Same')),
+        verify: (bloc) {
+          expect(bloc.state.total, 12);
+          expect(bloc.state.birthdayDiscount, isTrue);
+        },
+      );
+    });
+
     group('CheckoutProcessPayment', () {
       blocTest<CheckoutBloc, CheckoutState>(
         'on success emits isProcessing=true then saleResult',

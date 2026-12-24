@@ -15,7 +15,7 @@ void main() {
   setUp(() {
     loyaltyRepo = MockLoyaltyRepository();
     when(() => loyaltyRepo.getCustomerBalance(any(), any())).thenAnswer(
-      (_) async => (points: 200, transactions: <LoyaltyTransaction>[]),
+      (_) async => (points: 200, birthdayDiscount: 0.0, transactions: <LoyaltyTransaction>[]),
     );
     when(() => loyaltyRepo.getSettings(any())).thenAnswer(
       (_) async => <String, dynamic>{'pointValue': 0.01},
@@ -77,6 +77,84 @@ void main() {
             .having((s) => s.customerId, 'customerId', 'c1')
             .having((s) => s.customerLoyaltyPoints, 'points still 0', 0),
       ],
+    );
+  });
+
+  group('birthday discount', () {
+    const bread = CartItem(
+        productId: 'p1', productName: 'Bread', unitPrice: 100, quantity: 1);
+
+    test('should come after the cashier discount and before points', () {
+      const cart = CartState(
+        items: [bread],
+        discount: 20,
+        customerLoyaltyPoints: 100,
+        loyaltyPointValue: 0.05,
+        redemptionPoints: 100,
+        birthdayDiscountPercent: 10,
+      );
+      // The same figures as the server's own test.
+      expect(cart.birthdayDiscountAmount, 8);
+      expect(cart.total, 67);
+    });
+
+    test('should be nothing when the cashier already gave it all away', () {
+      const cart = CartState(
+          items: [bread], discount: 150, birthdayDiscountPercent: 10);
+      expect(cart.birthdayDiscountAmount, 0);
+      expect(cart.total, 0);
+    });
+
+    blocTest<CartBloc, CartState>(
+      'should follow the customer the server says has a birthday',
+      build: () {
+        when(() => loyaltyRepo.getCustomerBalance(any(), 'c1')).thenAnswer(
+          (_) async => (
+            points: 0,
+            birthdayDiscount: 10.0,
+            transactions: <LoyaltyTransaction>[],
+          ),
+        );
+        // Nothing arrives for the second one to overwrite the first with.
+        when(() => loyaltyRepo.getCustomerBalance(any(), 'c2'))
+            .thenAnswer((_) async => throw Exception('network'));
+        return CartBloc(loyaltyRepository: loyaltyRepo);
+      },
+      seed: () => const CartState(items: [bread]),
+      act: (bloc) async {
+        bloc.add(const CartCustomerSelected(customerId: 'c1', storeId: 's1'));
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        expect(bloc.state.total, 90);
+        bloc.add(const CartCustomerSelected(customerId: 'c2', storeId: 's1'));
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      },
+      verify: (bloc) => expect(bloc.state.total, 100),
+    );
+
+    blocTest<CartBloc, CartState>(
+      'should ignore a balance that arrives for the previous customer',
+      build: () => CartBloc(loyaltyRepository: loyaltyRepo),
+      seed: () => const CartState(items: [bread], customerId: 'c2'),
+      act: (bloc) => bloc.add(const LoyaltyBalanceLoaded(
+        customerId: 'c1',
+        points: 500,
+        pointValue: 1,
+        birthdayDiscountPercent: 10,
+      )),
+      expect: () => <CartState>[],
+    );
+
+    blocTest<CartBloc, CartState>(
+      'should not offer points while the programme is switched off',
+      build: () {
+        when(() => loyaltyRepo.getSettings(any())).thenAnswer((_) async =>
+            <String, dynamic>{'isEnabled': false, 'pointValue': 0.01});
+        return CartBloc(loyaltyRepository: loyaltyRepo);
+      },
+      act: (bloc) =>
+          bloc.add(const CartCustomerSelected(customerId: 'c1', storeId: 's1')),
+      wait: const Duration(milliseconds: 50),
+      verify: (bloc) => expect(bloc.state.loyaltyPointValue, 0),
     );
   });
 

@@ -159,15 +159,23 @@ function makePrismaFake() {
 // ---------------------------------------------------------------------------
 describe('isBirthday (pure helper)', () => {
   it('should return true when birthday day+month matches today UTC', () => {
-    const today = new Date();
+    const today = new Date(Date.now() + 5 * 3_600_000); // the shop's day
     const bday = new Date(
       Date.UTC(1990, today.getUTCMonth(), today.getUTCDate()),
     );
     expect(isBirthday(bday)).toBe(true);
   });
 
+  it('should turn the day at midnight in the shop, not at five', () => {
+    const bday = new Date(Date.UTC(1990, 2, 10));
+    expect(isBirthday(bday, new Date('2026-03-09T18:59:00Z'))).toBe(false);
+    expect(isBirthday(bday, new Date('2026-03-09T19:00:00Z'))).toBe(true);
+    expect(isBirthday(bday, new Date('2026-03-10T18:59:00Z'))).toBe(true);
+    expect(isBirthday(bday, new Date('2026-03-10T19:00:00Z'))).toBe(false);
+  });
+
   it('should return false for a date that is not today', () => {
-    const today = new Date();
+    const today = new Date(Date.now() + 5 * 3_600_000); // the shop's day
     // Use a month that is definitely not today
     const otherMonth = (today.getUTCMonth() + 6) % 12;
     const bday = new Date(Date.UTC(1990, otherMonth, today.getUTCDate()));
@@ -500,12 +508,12 @@ describe('LoyaltyService', () => {
   // -------------------------------------------------------------------------
   describe('sendBirthdayPushes', () => {
     function todayBirthday(): Date {
-      const today = new Date();
+      const today = new Date(Date.now() + 5 * 3_600_000); // the shop's day
       return new Date(Date.UTC(1990, today.getUTCMonth(), today.getUTCDate()));
     }
 
     function otherDayBirthday(): Date {
-      const today = new Date();
+      const today = new Date(Date.now() + 5 * 3_600_000); // the shop's day
       const otherMonth = (today.getUTCMonth() + 6) % 12;
       return new Date(Date.UTC(1990, otherMonth, today.getUTCDate()));
     }

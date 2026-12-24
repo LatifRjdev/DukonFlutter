@@ -14,6 +14,9 @@ class CheckoutState extends Equatable {
   final String? customerId;
   final String? customerName;
   final int redemptionPoints;
+
+  /// The total already has the customer's birthday discount taken off.
+  final bool birthdayDiscount;
   final DateTime? dueDate;
   final String? notes;
   final bool isProcessing;
@@ -31,6 +34,7 @@ class CheckoutState extends Equatable {
     this.customerId,
     this.customerName,
     this.redemptionPoints = 0,
+    this.birthdayDiscount = false,
     this.dueDate,
     this.notes,
     this.isProcessing = false,
@@ -52,6 +56,7 @@ class CheckoutState extends Equatable {
     String? customerId,
     String? customerName,
     int? redemptionPoints,
+    bool? birthdayDiscount,
     DateTime? dueDate,
     String? notes,
     bool? isProcessing,
@@ -69,6 +74,7 @@ class CheckoutState extends Equatable {
       customerId: customerId ?? this.customerId,
       customerName: customerName ?? this.customerName,
       redemptionPoints: redemptionPoints ?? this.redemptionPoints,
+      birthdayDiscount: birthdayDiscount ?? this.birthdayDiscount,
       dueDate: dueDate ?? this.dueDate,
       notes: notes ?? this.notes,
       isProcessing: isProcessing ?? this.isProcessing,
@@ -88,6 +94,7 @@ class CheckoutState extends Equatable {
         paidAmount,
         customerId,
         redemptionPoints,
+        birthdayDiscount,
         dueDate,
         notes,
         isProcessing,

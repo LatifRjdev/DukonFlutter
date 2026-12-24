@@ -53,6 +53,9 @@ class CartState extends Equatable {
   final double loyaltyPointValue;
   final int redemptionPoints;
 
+  /// Percent off because it is the customer's birthday, otherwise 0.
+  final double birthdayDiscountPercent;
+
   const CartState({
     this.items = const [],
     this.discount = 0,
@@ -62,6 +65,7 @@ class CartState extends Equatable {
     this.customerLoyaltyPoints = 0,
     this.loyaltyPointValue = 0,
     this.redemptionPoints = 0,
+    this.birthdayDiscountPercent = 0,
   });
 
   double get subtotal =>
@@ -72,6 +76,20 @@ class CartState extends Equatable {
       return roundMoney(subtotal * discount / 100);
     }
     return roundMoney(discount);
+  }
+
+  // The server works the price out in this order too: the cashier's discount,
+  // the birthday on what is left, then points. Any other order and the
+  // total shown here is not the one it accepts.
+  double get birthdayDiscountAmount {
+    final left = subtotal - discountAmount;
+    return left > 0 ? roundMoney(left * birthdayDiscountPercent / 100) : 0;
+  }
+
+  /// What is left to pay with points or money.
+  double get payableBeforePoints {
+    final left = subtotal - discountAmount - birthdayDiscountAmount;
+    return left > 0 ? roundMoney(left) : 0;
   }
 
   double get loyaltyRedemptionValue =>
@@ -85,7 +103,7 @@ class CartState extends Equatable {
   // surface that reads `cart.total` (POS cart screen, cash/credit payment
   // pages, PosCheckoutPage's CheckoutInitiated). SPEC.md #7.
   double get total {
-    final rawTotal = subtotal - discountAmount - loyaltyRedemptionValue;
+    final rawTotal = payableBeforePoints - loyaltyRedemptionValue;
     return rawTotal > 0 ? roundMoney(rawTotal) : 0;
   }
   int get itemCount => items.fold(0, (sum, item) => sum + item.quantity);
@@ -100,6 +118,7 @@ class CartState extends Equatable {
     int? customerLoyaltyPoints,
     double? loyaltyPointValue,
     int? redemptionPoints,
+    double? birthdayDiscountPercent,
   }) {
     return CartState(
       items: items ?? this.items,
@@ -110,6 +129,8 @@ class CartState extends Equatable {
       customerLoyaltyPoints: customerLoyaltyPoints ?? this.customerLoyaltyPoints,
       loyaltyPointValue: loyaltyPointValue ?? this.loyaltyPointValue,
       redemptionPoints: redemptionPoints ?? this.redemptionPoints,
+      birthdayDiscountPercent:
+          birthdayDiscountPercent ?? this.birthdayDiscountPercent,
     );
   }
 
@@ -122,5 +143,6 @@ class CartState extends Equatable {
         customerLoyaltyPoints,
         loyaltyPointValue,
         redemptionPoints,
+        birthdayDiscountPercent,
       ];
 }

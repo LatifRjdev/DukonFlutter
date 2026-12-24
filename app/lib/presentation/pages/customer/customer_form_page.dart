@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:dukonpro/l10n/app_localizations.dart';
 import '../../../core/constants/api_endpoints.dart';
 import '../../../core/constants/app_constants.dart';
@@ -39,6 +40,8 @@ class _CustomerFormPageState extends State<CustomerFormPage> {
   final _phoneController = TextEditingController();
   final _notesController = TextEditingController();
   final _telegramController = TextEditingController();
+  final _birthdayController = TextEditingController();
+  DateTime? _birthday;
 
   bool get _isEditing => widget.customerId != null;
 
@@ -50,7 +53,27 @@ class _CustomerFormPageState extends State<CustomerFormPage> {
       _nameController.text = c.name;
       _phoneController.text = c.phone ?? '';
       _notesController.text = c.notes ?? '';
+      _setBirthday(c.birthday);
     }
+  }
+
+  void _setBirthday(DateTime? date) {
+    _birthday = date;
+    _birthdayController.text =
+        date == null ? '' : DateFormat('dd.MM.yyyy').format(date);
+  }
+
+  Future<void> _pickBirthday() async {
+    final today = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _birthday ?? DateTime(today.year - 30, today.month, today.day),
+      firstDate: DateTime(1900),
+      lastDate: today,
+      // Nobody wants to page back thirty years month by month.
+      initialDatePickerMode: DatePickerMode.year,
+    );
+    if (picked != null) setState(() => _setBirthday(picked));
   }
 
   @override
@@ -59,6 +82,7 @@ class _CustomerFormPageState extends State<CustomerFormPage> {
     _phoneController.dispose();
     _notesController.dispose();
     _telegramController.dispose();
+    _birthdayController.dispose();
     super.dispose();
   }
 
@@ -69,6 +93,10 @@ class _CustomerFormPageState extends State<CustomerFormPage> {
       'name': _nameController.text.trim(),
       'phone': _phoneController.text.trim().isEmpty ? null : _phoneController.text.trim(),
       'notes': _notesController.text.trim().isEmpty ? null : _notesController.text.trim(),
+      // A calendar date, so no time and no zone that could move it a day.
+      'birthday': _birthday == null
+          ? null
+          : DateFormat('yyyy-MM-dd', 'en').format(_birthday!),
     };
 
     if (_isEditing) {
@@ -150,6 +178,21 @@ class _CustomerFormPageState extends State<CustomerFormPage> {
                     }
                     return null;
                   },
+                ),
+                const SizedBox(height: AppConstants.spacingMd),
+                AppTextField(
+                  controller: _birthdayController,
+                  label: l10n.customerFormBirthdayLabel,
+                  prefixIcon: Icons.cake_outlined,
+                  readOnly: true,
+                  onTap: _pickBirthday,
+                  suffix: _birthday == null
+                      ? null
+                      : IconButton(
+                          tooltip: l10n.clear,
+                          icon: const Icon(Icons.close),
+                          onPressed: () => setState(() => _setBirthday(null)),
+                        ),
                 ),
                 const SizedBox(height: AppConstants.spacingMd),
                 AppTextField(

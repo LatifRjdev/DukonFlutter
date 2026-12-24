@@ -92,7 +92,8 @@ export class CustomersService {
       where: { id },
       data: {
         ...dto,
-        birthday: dto.birthday ? new Date(dto.birthday) : undefined,
+        // null clears a date entered by mistake; undefined leaves it be.
+        birthday: dto.birthday ? new Date(dto.birthday) : dto.birthday,
       },
     });
   }

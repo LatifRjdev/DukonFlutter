@@ -184,6 +184,7 @@ void main() {
       when(() => dio.get<dynamic>(any())).thenAnswer(
         (_) async => resp({
           'points': 120,
+          'birthdayDiscount': 10,
           'transactions': [
             txJson(id: 'tx-1', type: 'EARN', points: 100),
             txJson(id: 'tx-2', type: 'REDEEM', points: -20),
@@ -194,6 +195,7 @@ void main() {
       final result = await ds.getCustomerBalance('store-1', 'cust-1');
 
       expect(result.points, 120);
+      expect(result.birthdayDiscount, 10);
       expect(result.transactions.length, 2);
       expect(result.transactions[0].id, 'tx-1');
       expect(result.transactions[1].type, 'REDEEM');
