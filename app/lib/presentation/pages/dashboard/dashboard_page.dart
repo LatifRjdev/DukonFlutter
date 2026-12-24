@@ -3,6 +3,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
+import '../../../core/errors/error_messages.dart';
+import '../../../domain/repositories/sale_repository.dart';
+import '../../../injection.dart';
+import '../../../core/utils/money.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/theme_extensions.dart';
 import '../../../core/constants/app_constants.dart';
@@ -84,8 +88,7 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   String _formatPrice(double value) {
-    final formatter = NumberFormat('#,##0', 'ru');
-    return '${formatter.format(value)} TJS';
+    return '${formatMoney(value)} TJS';
   }
 
   @override
@@ -897,11 +900,27 @@ class _SaleCard extends StatelessWidget {
 
   const _SaleCard({required this.sale});
 
+  /// The dashboard knows only the headline of a sale. The receipt page needs
+  /// the lines, and a refund made from it needs them too.
+  Future<void> _open(BuildContext context) async {
+    final l10n = AppLocalizations.of(context)!;
+    final storeState = context.read<StoreBloc>().state;
+    final storeId =
+        storeState is StoreLoaded ? storeState.selectedStore?.id ?? '' : '';
+    try {
+      final full = await sl<SaleRepository>().getSale(storeId, sale.id);
+      if (context.mounted) context.push('/sales/${full.id}', extra: full);
+    } catch (e) {
+      if (context.mounted) {
+        AppSnackbar.error(context, mapErrorToAppMessage(e).resolve(l10n));
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final timeFormat = DateFormat('HH:mm');
-    final formatter = NumberFormat('#,##0', 'ru');
 
     final paymentLabel = switch (sale.paymentType) {
       'CASH' => l10n.cash,
@@ -912,7 +931,7 @@ class _SaleCard extends StatelessWidget {
 
     return GlassCard(
       elevated: true,
-      onTap: () => context.push('/sales/${sale.id}', extra: sale),
+      onTap: () => _open(context),
       padding: const EdgeInsets.all(10),
       child: Row(
         children: [
@@ -943,7 +962,7 @@ class _SaleCard extends StatelessWidget {
               ],
             ),
           ),
-          Text('${formatter.format(sale.total)} TJS',
+          Text('${formatMoney(sale.total)} TJS',
             style: const TextStyle(
               fontWeight: FontWeight.w700,
               fontSize: 14,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../core/utils/money.dart';
 import '../../widgets/common/barcode_scanner_sheet.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_colors.dart';
@@ -411,7 +412,7 @@ class _StockIntakePageState extends State<StockIntakePage> {
             controller: _unitCostController,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             inputFormatters: [
-              FilteringTextInputFormatter.allow(RegExp(r'^\d+\.?\d{0,2}')),
+              FilteringTextInputFormatter.allow(RegExp(r'^\d+[.,]?\d{0,2}')),
             ],
             decoration: InputDecoration(
               hintText: AppLocalizations.of(context)!.enterCostPriceHint,
@@ -426,7 +427,7 @@ class _StockIntakePageState extends State<StockIntakePage> {
               ),
             ),
             onChanged: (value) {
-              final unitCost = double.tryParse(value) ?? 0.0;
+              final unitCost = tryParseAmount(value) ?? 0.0;
               context.read<StockIntakeBloc>().add(StockIntakeSetUnitCost(unitCost));
             },
           ),

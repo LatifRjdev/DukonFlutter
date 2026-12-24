@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
+import '../../../core/utils/money.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/theme_extensions.dart';
 import '../../../core/constants/app_constants.dart';
@@ -24,8 +24,7 @@ class ZakatCalculatorPage extends StatefulWidget {
 
 class _ZakatCalculatorPageState extends State<ZakatCalculatorPage> {
   String _formatPrice(double value, String currency) {
-    final formatter = NumberFormat('#,##0', 'ru');
-    return '${formatter.format(value)} $currency';
+    return '${formatMoney(value)} $currency';
   }
 
   @override

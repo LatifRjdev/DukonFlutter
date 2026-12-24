@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/utils/money.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/theme_extensions.dart';
@@ -191,8 +192,8 @@ class _DiscountsPageState extends State<DiscountsPage> {
                       id: existing?['id'] as String?,
                       name: nameCtrl.text.trim(),
                       type: type,
-                      value: double.tryParse(valueCtrl.text) ?? 0,
-                      minTotal: double.tryParse(conditionCtrl.text),
+                      value: tryParseAmount(valueCtrl.text) ?? 0,
+                      minTotal: tryParseAmount(conditionCtrl.text),
                     );
                   },
                   child: Text(isEdit ? AppLocalizations.of(context)!.save : AppLocalizations.of(context)!.create,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import '../../../core/utils/money.dart';
 import '../../../domain/entities/shift.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/theme_extensions.dart';
@@ -25,8 +26,7 @@ class ShiftsPage extends StatefulWidget {
 
 class _ShiftsPageState extends State<ShiftsPage> {
   String _formatPrice(double value) {
-    final formatter = NumberFormat('#,##0', 'ru');
-    return '${formatter.format(value)} TJS';
+    return '${formatMoney(value)} TJS';
   }
 
   @override
@@ -62,8 +62,8 @@ class _ShiftsPageState extends State<ShiftsPage> {
                 keyboardType: TextInputType.number,
                 validator: (v) {
                   if (v == null || v.isEmpty) return AppLocalizations.of(ctx)!.amountRequired;
-                  if (double.tryParse(v) == null) return AppLocalizations.of(ctx)!.invalidAmount;
-                  if (double.parse(v) < 0) return AppLocalizations.of(ctx)!.shiftsCashAmountNegative;
+                  if (tryParseAmount(v) == null) return AppLocalizations.of(ctx)!.invalidAmount;
+                  if (tryParseAmount(v)! < 0) return AppLocalizations.of(ctx)!.shiftsCashAmountNegative;
                   return null;
                 },
               ),
@@ -78,7 +78,7 @@ class _ShiftsPageState extends State<ShiftsPage> {
           ElevatedButton(
             onPressed: () {
               if (!formKey.currentState!.validate()) return;
-              final cash = double.parse(cashController.text);
+              final cash = tryParseAmount(cashController.text)!;
               context.read<ShiftBloc>().add(CloseShift(
                 storeId: widget.storeId,
                 shiftId: currentShift.id,

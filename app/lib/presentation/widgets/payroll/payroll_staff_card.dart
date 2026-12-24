@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
+import '../../../core/utils/money.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/theme_extensions.dart';
 import '../../../core/constants/app_constants.dart';
@@ -97,15 +98,15 @@ class PayrollStaffCard extends StatelessWidget {
             children: [
               _PayrollItem(
                 label: AppLocalizations.of(context)!.baseSalary,
-                value: '${entry.baseSalary.toStringAsFixed(0)} TJS',
+                value: '${formatMoney(entry.baseSalary)} TJS',
               ),
               _PayrollItem(
                 label: AppLocalizations.of(context)!.commission,
-                value: '${entry.commission.toStringAsFixed(0)} TJS',
+                value: '${formatMoney(entry.commission)} TJS',
               ),
               _PayrollItem(
                 label: AppLocalizations.of(context)!.total,
-                value: '${entry.totalAmount.toStringAsFixed(0)} TJS',
+                value: '${formatMoney(entry.totalAmount)} TJS',
                 isBold: true,
               ),
             ],
@@ -129,7 +130,7 @@ class PayrollStaffCard extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    '${adj.type == 'BONUS' ? '+' : '-'}${adj.amount.toStringAsFixed(0)} TJS',
+                    '${adj.type == 'BONUS' ? '+' : '-'}${formatMoney(adj.amount)} TJS',
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,

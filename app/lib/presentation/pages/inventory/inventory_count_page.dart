@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
+import '../../../core/utils/money.dart';
 import '../../../core/errors/app_message.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/theme_extensions.dart';
@@ -372,7 +373,7 @@ class _CountScreenState extends State<_CountScreen> {
   void _save() {
     for (int i = 0; i < widget.products.length; i++) {
       widget.products[i].actual =
-          double.tryParse(_controllers[i].text) ?? widget.products[i].expected;
+          tryParseAmount(_controllers[i].text) ?? widget.products[i].expected;
     }
     context.read<_InvCubit>().save(widget.countId, widget.products);
   }
@@ -453,7 +454,7 @@ class _CountScreenState extends State<_CountScreen> {
                         keyboardType:
                             const TextInputType.numberWithOptions(decimal: true),
                         inputFormatters: [
-                          FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*')),
+                          FilteringTextInputFormatter.allow(RegExp(r'^\d*[.,]?\d*')),
                         ],
                         textAlign: TextAlign.center,
                         style: const TextStyle(

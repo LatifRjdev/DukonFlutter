@@ -6,6 +6,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
+import '../../../core/utils/money.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/theme_extensions.dart';
 import '../../../core/constants/app_constants.dart';
@@ -193,7 +194,7 @@ class _ZReportPageState extends State<ZReportPage> {
                           ),
                           const SizedBox(width: AppConstants.spacingMd),
                           Text(
-                            '${(total as num).toStringAsFixed(0)} TJS',
+                            '${formatMoney((total as num).toDouble())} TJS',
                             style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
                           ),
                         ],

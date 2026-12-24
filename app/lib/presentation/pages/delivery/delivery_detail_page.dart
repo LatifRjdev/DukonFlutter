@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
+import '../../../core/utils/money.dart';
 import '../../../core/errors/app_message.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/theme_extensions.dart';
@@ -149,7 +150,7 @@ class DeliveryDetailPage extends StatelessWidget {
 class _DetailView extends StatelessWidget {
   const _DetailView();
 
-  String _formatPrice(double v) => '${NumberFormat('#,##0', 'ru').format(v)} TJS';
+  String _formatPrice(double v) => '${formatMoney(v)} TJS';
 
   @override
   Widget build(BuildContext context) {

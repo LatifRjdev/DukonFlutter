@@ -477,6 +477,8 @@ function makeFigurePrisma(opts: {
       groupBy: jest.fn(async () => []),
     },
     product: { count: jest.fn(async () => 10) },
+    customer: { aggregate: jest.fn(async () => ({ _sum: { debt: 18 } })) },
+    supplier: { aggregate: jest.fn(async () => ({ _sum: { debt: null } })) },
     saleItem: {
       groupBy: jest.fn(async () => []),
     },
@@ -507,6 +509,19 @@ describe('FinancesService.getOverview', () => {
     expect(r.todayRevenue).toBe(575);
     expect(r.todayCost).toBe(230);
     expect(r.todayExpenses).toBe(420);
+  });
+
+  it('should send the debt totals the dashboard tiles read', async () => {
+    const prisma = makeFigurePrisma({ revenue: 0, expenses: 0, cogs: 0 });
+    const service = await buildWithFigures(prisma);
+
+    const r: any = await service.getOverview('store-1', {
+      period: 'today',
+    } as any);
+
+    // Field names are the app's: DashboardRemoteDatasource.
+    expect(r.customerDebtsTotal).toBe(18);
+    expect(r.supplierDebtsTotal).toBe(0);
   });
 
   it('reports profit net of BOTH cost of goods and expenses', async () => {

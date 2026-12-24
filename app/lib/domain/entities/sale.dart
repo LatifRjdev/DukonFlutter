@@ -10,6 +10,9 @@ class Sale extends Equatable {
   final String? customerId;
   final String? customerName;
   final String? staffId;
+
+  /// Who made the sale. Server-only, like [refundedAmount].
+  final String? staffName;
   final String? shiftId;
   final String receiptNo;
   final double subtotal;
@@ -37,6 +40,7 @@ class Sale extends Equatable {
     this.customerId,
     this.customerName,
     this.staffId,
+    this.staffName,
     this.shiftId,
     required this.receiptNo,
     required this.subtotal,
