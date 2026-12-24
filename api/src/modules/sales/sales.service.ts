@@ -620,6 +620,7 @@ export class SalesService {
           },
         },
         customer: true,
+        staff: { select: { user: { select: { name: true } } } },
         debtPayments: true,
       },
     });

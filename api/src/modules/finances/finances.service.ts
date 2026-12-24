@@ -23,6 +23,8 @@ export class FinancesService {
       lowStockProducts,
       recentSales,
       todayCost,
+      customerDebts,
+      supplierDebts,
     ] = await Promise.all([
       this.prisma.sale.aggregate({
         where: {
@@ -66,6 +68,14 @@ export class FinancesService {
         },
       }),
       computeCostOfGoods(this.prisma, storeId, startDate, endDate),
+      this.prisma.customer.aggregate({
+        where: { storeId, debt: { gt: 0 } },
+        _sum: { debt: true },
+      }),
+      this.prisma.supplier.aggregate({
+        where: { storeId, debt: { gt: 0 } },
+        _sum: { debt: true },
+      }),
     ]);
 
     const todayRevenue = Number(salesAggregate._sum.total || 0);
@@ -81,6 +91,8 @@ export class FinancesService {
       // expenses already deducted next to an expenses card reading 0.
       todayProfit: todayRevenue - todayCost - todayExpenses,
       totalProducts,
+      customerDebtsTotal: Number(customerDebts._sum.debt ?? 0),
+      supplierDebtsTotal: Number(supplierDebts._sum.debt ?? 0),
       lowStockProducts: Number(lowStockProducts[0]?.count ?? 0),
       recentSales: recentSales.map((s: any) => ({
         id: s.id,
