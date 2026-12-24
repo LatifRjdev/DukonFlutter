@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../../core/utils/money.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/theme_extensions.dart';
 import '../../../core/constants/app_constants.dart';
@@ -107,10 +108,10 @@ class _CurrentShiftCardState extends State<CurrentShiftCard> {
           const SizedBox(height: AppConstants.spacingMd),
           Row(
             children: [
-              _StatItem(label: l10n.sales, value: '${widget.shift.salesTotal.toStringAsFixed(0)} TJS'),
+              _StatItem(label: l10n.sales, value: '${formatMoney(widget.shift.salesTotal)} TJS'),
               _StatItem(label: l10n.quantityShort, value: '${widget.shift.salesCount}'),
-              _StatItem(label: l10n.cash, value: '${widget.shift.cashSales.toStringAsFixed(0)} TJS'),
-              _StatItem(label: l10n.card, value: '${widget.shift.cardSales.toStringAsFixed(0)} TJS'),
+              _StatItem(label: l10n.cash, value: '${formatMoney(widget.shift.cashSales)} TJS'),
+              _StatItem(label: l10n.card, value: '${formatMoney(widget.shift.cardSales)} TJS'),
             ],
           ),
           const SizedBox(height: AppConstants.spacingMd),

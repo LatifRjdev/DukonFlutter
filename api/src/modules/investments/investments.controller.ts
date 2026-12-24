@@ -26,6 +26,8 @@ import { InvestmentQueryDto } from './dto/investment-query.dto';
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, StoreAccessGuard, SubscriptionGuard, PermissionsGuard)
 @RequiresFeature('hasInvestments')
+// Reading is gated too: these are the owner's finances.
+@Permissions('investments.write')
 @Controller('stores/:storeId/investments')
 export class InvestmentsController {
   constructor(private investmentsService: InvestmentsService) {}

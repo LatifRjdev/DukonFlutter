@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/utils/money.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/theme_extensions.dart';
 import '../../../core/constants/app_constants.dart';
@@ -122,7 +123,7 @@ class StaffCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Text(
-                  '${staff.todaySales!.toStringAsFixed(0)} TJS',
+                  '${formatMoney(staff.todaySales!)} TJS',
                   style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: AppColors.success),
                 ),
                 Text(

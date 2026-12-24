@@ -27,4 +27,10 @@ export class StoreResponseDto {
 
   @ApiProperty()
   createdAt: Date;
+
+  @ApiPropertyOptional({
+    type: [String],
+    description: 'What the caller may do here. Only on GET /stores.',
+  })
+  permissions?: string[];
 }

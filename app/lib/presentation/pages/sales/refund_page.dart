@@ -7,6 +7,7 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_shadows.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../domain/entities/sale.dart';
+import '../../../domain/entities/sale_item.dart';
 import '../../blocs/sales/sales_history_bloc.dart';
 import '../../blocs/sales/sales_history_event.dart';
 import '../../blocs/sales/sales_history_state.dart';
@@ -30,7 +31,17 @@ class RefundPage extends StatefulWidget {
 
 class _RefundPageState extends State<RefundPage> {
   final _reasonController = TextEditingController();
-  final Set<int> _selectedItems = {};
+
+  /// Units to return, by sale item id. Absent means not selected.
+  final Map<String, int> _quantities = {};
+
+  List<SaleItem> get _refundable => widget.sale.items
+      .where((item) => item.refundableQuantity > 0)
+      .toList();
+
+  bool get _allSelected => _quantities.length == _refundable.length;
+
+  double get _refundTotal => widget.sale.refundAmountFor(_quantities);
 
   @override
   void dispose() {
@@ -38,37 +49,28 @@ class _RefundPageState extends State<RefundPage> {
     super.dispose();
   }
 
-  double get _refundTotal {
-    double total = 0;
-    for (final index in _selectedItems) {
-      total += widget.sale.items[index].total;
-    }
-    return total;
-  }
-
-  void _toggleItem(int index) {
+  void _toggleItem(SaleItem item) {
     setState(() {
-      if (_selectedItems.contains(index)) {
-        _selectedItems.remove(index);
-      } else {
-        _selectedItems.add(index);
+      if (_quantities.remove(item.id) == null) {
+        _quantities[item.id] = item.refundableQuantity;
       }
     });
   }
 
   void _selectAll() {
     setState(() {
-      if (_selectedItems.length == widget.sale.items.length) {
-        _selectedItems.clear();
+      if (_allSelected) {
+        _quantities.clear();
       } else {
-        _selectedItems
-            .addAll(List.generate(widget.sale.items.length, (i) => i));
+        for (final item in _refundable) {
+          _quantities[item.id] = item.refundableQuantity;
+        }
       }
     });
   }
 
   void _confirmRefund() {
-    if (_selectedItems.isEmpty) return;
+    if (_quantities.isEmpty) return;
 
     showDialog(
       context: context,
@@ -77,7 +79,7 @@ class _RefundPageState extends State<RefundPage> {
         content: Text(
           AppLocalizations.of(ctx)!.refundConfirmBody(
             Formatters.price(_refundTotal),
-            _selectedItems.length.toString(),
+            _quantities.length.toString(),
           ),
         ),
         actions: [
@@ -104,12 +106,11 @@ class _RefundPageState extends State<RefundPage> {
         ? storeState.selectedStore?.id ?? ''
         : '';
 
-    final selectedItemIds = _selectedItems
-        .map((index) => widget.sale.items[index].id)
-        .toList();
-
     final refundData = <String, dynamic>{
-      'itemIds': selectedItemIds,
+      'items': [
+        for (final MapEntry(:key, :value) in _quantities.entries)
+          {'saleItemId': key, 'quantity': value},
+      ],
       'reason': _reasonController.text.trim(),
     };
 
@@ -126,20 +127,18 @@ class _RefundPageState extends State<RefundPage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return BlocListener<SalesHistoryBloc, SalesHistoryState>(
+      // Not a status comparison: a second partial return leaves the status at
+      // PARTIALLY_RETURNED, and the page would sit there as if nothing happened.
+      listenWhen: (previous, current) =>
+          previous is SalesHistoryLoaded && previous.isRefunding,
       listener: (context, state) {
         if (state is SalesHistoryLoaded && !state.isRefunding) {
           if (state.refundError != null) {
             AppSnackbar.error(context, state.refundError!.resolve(l10n));
             return;
           }
-          final updatedSale = state.sales
-              .where((s) => s.id == widget.sale.id)
-              .toList();
-          if (updatedSale.isNotEmpty &&
-              updatedSale.first.status != widget.sale.status) {
-            AppSnackbar.success(context, AppLocalizations.of(context)!.snackRefundSuccess);
-            context.pop();
-          }
+          AppSnackbar.success(context, l10n.snackRefundSuccess);
+          context.pop(true);
         }
       },
       child: Scaffold(
@@ -210,8 +209,7 @@ class _RefundPageState extends State<RefundPage> {
                           TextButton(
                             onPressed: _selectAll,
                             child: Text(
-                              _selectedItems.length ==
-                                      widget.sale.items.length
+                              _allSelected
                                   ? l10n.refundDeselectAll
                                   : l10n.refundSelectAll,
                             ),
@@ -221,15 +219,13 @@ class _RefundPageState extends State<RefundPage> {
                       const SizedBox(height: 8),
 
                       // Items list
-                      ...List.generate(widget.sale.items.length,
-                          (index) {
-                        final item = widget.sale.items[index];
-                        final isSelected =
-                            _selectedItems.contains(index);
+                      ..._refundable.map((item) {
+                        final selected = _quantities[item.id];
+                        final isSelected = selected != null;
                         return Padding(
                           padding: const EdgeInsets.only(bottom: 8),
                           child: AppCard(
-                            onTap: () => _toggleItem(index),
+                            onTap: () => _toggleItem(item),
                             color: isSelected
                                 ? AppColors.error
                                     .withValues(alpha: 0.04)
@@ -239,7 +235,7 @@ class _RefundPageState extends State<RefundPage> {
                                 Checkbox(
                                   value: isSelected,
                                   onChanged: (_) =>
-                                      _toggleItem(index),
+                                      _toggleItem(item),
                                   activeColor: AppColors.error,
                                 ),
                                 Expanded(
@@ -253,7 +249,7 @@ class _RefundPageState extends State<RefundPage> {
                                                   FontWeight.w600)),
                                       const SizedBox(height: 2),
                                       Text(
-                                        '${item.quantity} x ${Formatters.price(item.unitPrice)}',
+                                        '${item.refundableQuantity} x ${Formatters.price(item.unitPrice)}',
                                         style: TextStyle(
                                             fontSize: 13,
                                             color: context.textSecondary),
@@ -261,11 +257,30 @@ class _RefundPageState extends State<RefundPage> {
                                     ],
                                   ),
                                 ),
-                                Text(
-                                  Formatters.price(item.total),
-                                  style: const TextStyle(
-                                      fontWeight: FontWeight.w600),
-                                ),
+                                if (isSelected &&
+                                    item.refundableQuantity > 1) ...[
+                                  IconButton(
+                                    icon: const Icon(Icons.remove),
+                                    tooltip: l10n.a11yDecreaseQuantity,
+                                    onPressed: selected > 1
+                                        ? () => setState(() =>
+                                            _quantities[item.id] = selected - 1)
+                                        : null,
+                                  ),
+                                  Text('$selected',
+                                      style: const TextStyle(
+                                          fontWeight: FontWeight.w600)),
+                                  IconButton(
+                                    icon: const Icon(Icons.add),
+                                    tooltip: l10n.a11yIncreaseQuantity,
+                                    onPressed:
+                                        selected < item.refundableQuantity
+                                            ? () => setState(() =>
+                                                _quantities[item.id] =
+                                                    selected + 1)
+                                            : null,
+                                  ),
+                                ],
                               ],
                             ),
                           ),
@@ -327,7 +342,7 @@ class _RefundPageState extends State<RefundPage> {
                           text: l10n.refundSubmitButton,
                           type: AppButtonType.danger,
                           icon: Icons.undo,
-                          onPressed: _selectedItems.isNotEmpty
+                          onPressed: _quantities.isNotEmpty
                               ? _confirmRefund
                               : null,
                           isLoading: isRefunding,

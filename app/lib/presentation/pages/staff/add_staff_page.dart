@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
+import '../../../core/utils/money.dart';
 import '../../../core/theme/theme_extensions.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../domain/entities/staff_member.dart';
@@ -49,7 +50,7 @@ class _AddStaffPageState extends State<AddStaffPage> {
       final s = widget.staffMember!;
       _nameController.text = s.name;
       _phoneController.text = s.phone ?? '';
-      _salaryController.text = s.salary?.toStringAsFixed(0) ?? '';
+      _salaryController.text = s.salary == null ? '' : moneyInputText(s.salary!);
       _commissionController.text = s.commission?.toStringAsFixed(1) ?? '';
       _role = s.role;
     } else {
@@ -73,8 +74,8 @@ class _AddStaffPageState extends State<AddStaffPage> {
       'name': _nameController.text.trim(),
       'phone': _phoneController.text.trim().isEmpty ? null : _phoneController.text.trim(),
       'role': _role,
-      'salary': double.tryParse(_salaryController.text),
-      'commission': double.tryParse(_commissionController.text),
+      'salary': tryParseAmount(_salaryController.text),
+      'commission': tryParseAmount(_commissionController.text),
     };
 
     context.read<StaffFormBloc>().add(SubmitStaffForm(
@@ -183,7 +184,7 @@ class _AddStaffPageState extends State<AddStaffPage> {
                   prefixIcon: Icons.attach_money,
                   keyboardType: TextInputType.number,
                   validator: (v) {
-                    if (v != null && v.isNotEmpty && double.tryParse(v) == null) {
+                    if (v != null && v.isNotEmpty && tryParseAmount(v) == null) {
                       return l10n.invalidAmount;
                     }
                     return null;
@@ -197,7 +198,7 @@ class _AddStaffPageState extends State<AddStaffPage> {
                   keyboardType: TextInputType.number,
                   validator: (v) {
                     if (v != null && v.isNotEmpty) {
-                      final val = double.tryParse(v);
+                      final val = tryParseAmount(v);
                       if (val == null) return l10n.invalidValue;
                       if (val < 0 || val > 100) return l10n.percentRangeError;
                     }

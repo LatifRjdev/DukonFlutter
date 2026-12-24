@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
+import '../../../core/utils/money.dart';
 import '../../widgets/common/app_snackbar.dart';
 import 'package:intl/intl.dart';
 import '../../../core/constants/api_endpoints.dart';
@@ -20,6 +21,7 @@ import '../../blocs/product/product_list_event.dart';
 import '../../blocs/pos/cart_bloc.dart';
 import '../../blocs/pos/cart_event.dart';
 import '../../blocs/store/store_bloc.dart';
+import '../../blocs/store/store_permissions.dart';
 import '../../blocs/store/store_state.dart';
 import '../settings/plan_gate.dart';
 
@@ -29,8 +31,7 @@ class ProductDetailPage extends StatelessWidget {
   const ProductDetailPage({super.key, required this.productId});
 
   String _formatPrice(double value) {
-    final formatter = NumberFormat('#,##0', 'ru');
-    return '${formatter.format(value)} TJS';
+    return '${formatMoney(value)} TJS';
   }
 
   @override
@@ -174,6 +175,7 @@ class ProductDetailPage extends StatelessWidget {
                             textColor: AppColors.success,
                           ),
                         ),
+                        if (context.canSeeCost) ...[
                         const SizedBox(width: 12),
                         Expanded(
                           child: _MiniMetricCard(
@@ -185,8 +187,10 @@ class ProductDetailPage extends StatelessWidget {
                             textColor: AppColors.gradientMid,
                           ),
                         ),
+                        ],
                       ],
                     ),
+                    if (context.canSeeCost) ...[
                     const SizedBox(height: 12),
                     Row(
                       children: [
@@ -209,6 +213,7 @@ class ProductDetailPage extends StatelessWidget {
                         ),
                       ],
                     ),
+                    ],
                     const SizedBox(height: 20),
 
                     // Batch profitability — gated on hasBatchProfitability.

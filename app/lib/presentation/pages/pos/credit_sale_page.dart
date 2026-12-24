@@ -43,6 +43,10 @@ class _CreditSalePageState extends State<CreditSalePage> {
   void initState() {
     super.initState();
     _dueDate = _now().add(const Duration(days: 30));
+    // Already chosen at the till; asking again invites picking someone else.
+    final checkout = context.read<CheckoutBloc>().state;
+    _selectedCustomerId = checkout.customerId;
+    _selectedCustomerName = checkout.customerName;
   }
 
   @override

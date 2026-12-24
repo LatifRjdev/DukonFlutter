@@ -9,6 +9,7 @@ import 'dart:async';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:dukonpro/core/errors/app_message.dart';
 import 'package:dukonpro/domain/entities/sale.dart';
+import 'package:dukonpro/domain/entities/sale_item.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
 import 'package:dukonpro/presentation/blocs/sales/sales_history_bloc.dart';
 import 'package:dukonpro/presentation/blocs/sales/sales_history_event.dart';
@@ -167,5 +168,87 @@ void main() {
     // The success path pops back to the previous screen.
     expect(find.byType(RefundPage), findsNothing);
     expect(find.text('Open refund'), findsOneWidget);
+  });
+
+  Sale breadAndMilk({int breadReturned = 0, double refunded = 0}) => Sale(
+        id: 'sale-1',
+        storeId: 'test-store-id',
+        receiptNo: 'R-000001',
+        subtotal: 20,
+        discount: 5,
+        total: 15,
+        refundedAmount: refunded,
+        paymentType: 'CASH',
+        paidAmount: 15,
+        status: breadReturned > 0 ? 'PARTIALLY_RETURNED' : 'COMPLETED',
+        createdAt: DateTime(2026, 1, 15, 10, 30),
+        items: [
+          SaleItem(
+              id: 'bread', saleId: 'sale-1', productId: 'p1',
+              productName: 'Bread', quantity: 3, unitPrice: 4, total: 12,
+              refundedQuantity: breadReturned),
+          const SaleItem(
+              id: 'milk', saleId: 'sale-1', productId: 'p2',
+              productName: 'Milk', quantity: 1, unitPrice: 8, total: 8),
+        ],
+      );
+
+  Future<void> open(WidgetTester tester, Sale sale) async {
+    whenListen<SalesHistoryState>(salesHistoryBloc, stateController.stream,
+        initialState: SalesHistoryLoaded(sales: [sale], total: 1, totalPages: 1));
+    await pumpApp(tester, sale);
+  }
+
+  testWidgets('should send the units chosen when part of a line is returned',
+      (tester) async {
+    registerFallbackValue(const SalesHistoryRefundSale(
+        storeId: '', saleId: '', refundData: {}));
+    await open(tester, breadAndMilk());
+    await tester.tap(find.text('Bread'));
+    await tester.pump();
+    await tester.tap(find.byTooltip('Уменьшить количество'));
+    await tester.pump();
+    await tester.tap(find.byTooltip('Уменьшить количество'));
+    await tester.pump();
+    // One loaf of 4, less its share of the 5-off-20 discount.
+    expect(find.textContaining('3,00'), findsOneWidget);
+
+    await tester.tap(find.text('Оформить возврат'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Подтвердить'));
+    await tester.pumpAndSettle();
+
+    final event = verify(() => salesHistoryBloc.add(captureAny()))
+        .captured
+        .whereType<SalesHistoryRefundSale>()
+        .single;
+    // Exactly the keys RefundSaleDto accepts: the API refuses any other.
+    expect(event.refundData, {
+      'items': [
+        {'saleItemId': 'bread', 'quantity': 1},
+      ],
+      'reason': '',
+    });
+  });
+
+  testWidgets('should offer only what is left when some was already returned',
+      (tester) async {
+    await open(tester, breadAndMilk(breadReturned: 3, refunded: 9));
+    expect(find.text('Bread'), findsNothing);
+    await tester.tap(find.text('Milk'));
+    await tester.pump();
+    expect(find.text('6,00 сом.'), findsOneWidget);
+  });
+
+  testWidgets('should close when a second partial return leaves the status as is',
+      (tester) async {
+    final sale = breadAndMilk(breadReturned: 1, refunded: 3);
+    final loaded = SalesHistoryLoaded(sales: [sale], total: 1, totalPages: 1);
+    await open(tester, sale);
+    stateController.add(loaded.copyWith(isRefunding: true));
+    await tester.pump();
+    stateController.add(loaded.copyWith(isRefunding: false));
+    await tester.pumpAndSettle();
+    expect(find.byType(RefundPage), findsNothing);
   });
 }

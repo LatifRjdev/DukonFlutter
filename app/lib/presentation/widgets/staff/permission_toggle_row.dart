@@ -33,6 +33,8 @@ class PermissionToggleRow extends StatelessWidget {
         return l10n.returns;
       case 'view_reports':
         return l10n.viewReports;
+      case 'view_profit':
+        return l10n.viewProfit;
       case 'manage_staff':
         return l10n.permissionManageStaffLabel;
       case 'manage_expenses':

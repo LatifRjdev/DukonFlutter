@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../blocs/store/store_bloc.dart';
 import '../../blocs/store/store_event.dart';
+import '../../blocs/store/store_permissions.dart';
 import '../../blocs/store/store_state.dart';
 import '../../widgets/common/app_bottom_nav_bar.dart';
 import '../dashboard/dashboard_page.dart';
@@ -20,6 +21,8 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
+  static const _financeTab = 3;
+
   int _currentIndex = 0;
 
   // BUG #26: when the dashboard "Остатки на складе" tile is tapped we
@@ -66,6 +69,11 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
+    final showFinance = context.can('finances.view');
+    // The tab can go away under someone standing on it: a store switch, or the
+    // owner taking the permission back.
+    final index = !showFinance && _currentIndex == _financeTab ? 0 : _currentIndex;
+
     final pages = [
       DashboardPage(
         onTabChange: _onTabChange,
@@ -73,7 +81,8 @@ class _HomePageState extends State<HomePage> {
       ),
       ProductListPage(initialFilter: _productsInitialFilter),
       const PosCheckoutPage(),
-      const FinanceDashboardPage(),
+      // Every tab is built at once, so a hidden one would still load its data.
+      showFinance ? const FinanceDashboardPage() : const SizedBox.shrink(),
       const MorePage(),
     ];
 
@@ -97,11 +106,12 @@ class _HomePageState extends State<HomePage> {
         // also shows on push'd routes (Оплата, success, settings…). Don't
         // re-add it here.
         body: IndexedStack(
-          index: _currentIndex,
+          index: index,
           children: pages,
         ),
         bottomNavigationBar: AppBottomNavBar(
-          currentIndex: _currentIndex,
+          currentIndex: index,
+          showFinance: showFinance,
           onTap: _onTabChange,
         ),
       ),
