@@ -16,6 +16,11 @@ import { OtpService } from './otp.service';
 import { OtpType } from '@prisma/client';
 import * as Sentry from '@sentry/nestjs';
 
+/** a***@mail.ru: enough to know which mailbox to open, not to learn it. */
+export function maskEmail(email: string): string {
+  return `${email[0]}***${email.slice(email.lastIndexOf('@'))}`;
+}
+
 @Injectable()
 export class AuthService {
   private readonly logger = new Logger(AuthService.name);
@@ -173,8 +178,14 @@ export class AuthService {
     if (!user) {
       throw new BadRequestException('Пользователь с таким номером не найден');
     }
+    const message = 'Код для сброса пароля отправлен';
+    // Only a confirmed address: anyone can type in someone else's.
+    if (user.email && user.emailVerifiedAt) {
+      await this.otpService.sendEmailCode(phone, user.email, OtpType.RESET);
+      return { message, channel: 'email', sentTo: maskEmail(user.email) };
+    }
     await this.otpService.sendOtp(phone, OtpType.RESET);
-    return { message: 'Код для сброса пароля отправлен' };
+    return { message, channel: 'sms', sentTo: phone };
   }
 
   async resetPassword(phone: string, code: string, newPassword: string) {

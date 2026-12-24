@@ -34,9 +34,12 @@ class AuthFailure extends AuthState {
 
 class AuthOtpSent extends AuthState {
   final String phone;
-  const AuthOtpSent({required this.phone});
+
+  /// Masked address when the code went by email, null when by SMS.
+  final String? emailedTo;
+  const AuthOtpSent({required this.phone, this.emailedTo});
   @override
-  List<Object?> get props => [phone];
+  List<Object?> get props => [phone, emailedTo];
 }
 
 class AuthPasswordResetSuccess extends AuthState {}

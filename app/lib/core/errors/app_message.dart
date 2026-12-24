@@ -32,11 +32,18 @@ enum AppMessage {
   /// ServerException whose status code has no specific mapping.
   unknownError,
 
-  /// Account deletion refused because the confirmation password did not match
+  /// Refused because the current password typed to confirm did not match
   /// (server returns 403). Its own member rather than reusing [forbidden]:
   /// "Недостаточно прав" would be actively misleading — the user has every
-  /// right to delete their account, they just mistyped.
-  accountDeletionWrongPassword,
+  /// right to do it, they just mistyped.
+  wrongPassword,
+
+  /// The code from the SMS or the email is wrong or has expired (400).
+  wrongCode,
+
+  /// Password recovery refused: no confirmed address, and no SMS service to
+  /// fall back on (422).
+  noRecoveryEmail,
 
   /// Account deletion refused because a store this user owns still has other
   /// active staff (server returns 400). Its own member rather than reusing
@@ -48,6 +55,7 @@ enum AppMessage {
   // One member per distinct string, not per state class: ExpenseActionSuccess
   // alone carries three.
   profileUpdated,
+  recoveryEmailConfirmed,
   passwordChanged,
   expenseAdded,
   expenseUpdated,

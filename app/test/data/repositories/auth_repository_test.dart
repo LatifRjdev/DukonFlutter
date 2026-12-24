@@ -456,9 +456,10 @@ void main() {
 
   group('forgotPassword', () {
     test('delegates to remote.forgotPassword with the given phone', () async {
-      when(() => remote.forgotPassword(any())).thenAnswer((_) async {});
+      when(() => remote.forgotPassword(any()))
+          .thenAnswer((_) async => 'a***@example.com');
 
-      await repo.forgotPassword('+992900000000');
+      expect(await repo.forgotPassword('+992900000000'), 'a***@example.com');
 
       verify(() => remote.forgotPassword('+992900000000')).called(1);
     });

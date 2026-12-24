@@ -181,9 +181,8 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
-  Future<void> forgotPassword(String phone) async {
-    await _remoteDatasource.forgotPassword(phone);
-  }
+  Future<String?> forgotPassword(String phone) =>
+      _remoteDatasource.forgotPassword(phone);
 
   @override
   Future<void> resetPassword(
@@ -193,4 +192,12 @@ class AuthRepositoryImpl implements AuthRepository {
   ) async {
     await _remoteDatasource.resetPassword(phone, code, newPassword);
   }
+
+  @override
+  Future<void> requestRecoveryEmail(String email, String password) =>
+      _remoteDatasource.requestRecoveryEmail(email, password);
+
+  @override
+  Future<void> confirmRecoveryEmail(String code) =>
+      _remoteDatasource.confirmRecoveryEmail(code);
 }

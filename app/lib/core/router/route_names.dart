@@ -112,5 +112,6 @@ class RouteNames {
   static const String subscription = '/settings/subscription';
   static const String loyaltySettings = '/settings/loyalty';
   static const String loyaltyAnalytics = '/settings/loyalty/analytics';
+  static const String recoveryEmail = '/settings/recovery-email';
   static const String deleteAccount = '/settings/delete-account';
 }

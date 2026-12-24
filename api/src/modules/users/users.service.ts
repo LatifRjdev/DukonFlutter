@@ -8,11 +8,16 @@ import * as bcrypt from 'bcrypt';
 import { unlink } from 'fs/promises';
 import { resolve, sep } from 'path';
 import { PrismaService } from '../../prisma/prisma.service';
+import { OtpType, Prisma } from '@prisma/client';
+import { OtpService } from '../auth/otp.service';
 import { UpdateUserDto } from './dto/update-user.dto';
 
 @Injectable()
 export class UsersService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private otpService: OtpService,
+  ) {}
 
   async getProfile(userId: string) {
     const user = await this.prisma.user.findUnique({
@@ -22,6 +27,7 @@ export class UsersService {
         phone: true,
         name: true,
         email: true,
+        emailVerifiedAt: true,
         avatar: true,
         isAdmin: true,
         createdAt: true,
@@ -33,19 +39,65 @@ export class UsersService {
   }
 
   async updateProfile(userId: string, dto: UpdateUserDto) {
+    const data: Prisma.UserUpdateInput = { ...dto };
+    if (dto.email !== undefined) {
+      // A new address has not been confirmed. Otherwise an unlocked phone
+      // would be enough to point password codes at someone else's mailbox.
+      const { email } = await this.getProfile(userId);
+      if (dto.email !== email) data.emailVerifiedAt = null;
+    }
     return this.prisma.user.update({
       where: { id: userId },
-      data: dto,
+      data,
       select: {
         id: true,
         phone: true,
         name: true,
         email: true,
+        emailVerifiedAt: true,
         avatar: true,
         isAdmin: true,
         createdAt: true,
       },
     });
+  }
+
+  /**
+   * Sends a code to the address the user wants to recover the password with.
+   * The password is asked because whoever controls that mailbox controls the
+   * account. 403, not 401, for the same reason as in `deleteAccount`.
+   */
+  async requestEmail(userId: string, email: string, password: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { phone: true, password: true },
+    });
+    if (!user) throw new NotFoundException('User not found');
+    if (!(await bcrypt.compare(password, user.password))) {
+      throw new ForbiddenException('Password is incorrect');
+    }
+    await this.otpService.sendEmailCode(user.phone, email, OtpType.EMAIL);
+    return { message: 'Код отправлен' };
+  }
+
+  /** The address is saved here and not before, so a typo changes nothing. */
+  async confirmEmail(userId: string, code: string) {
+    const { phone } = await this.getProfile(userId);
+    const email = await this.otpService.consumeEmailCode(
+      phone,
+      code,
+      OtpType.EMAIL,
+    );
+    // A password code may still be on its way to the previous address.
+    await this.prisma.otpCode.updateMany({
+      where: { phone, type: OtpType.RESET, used: false },
+      data: { used: true },
+    });
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { email, emailVerifiedAt: new Date() },
+    });
+    return this.getProfile(userId);
   }
 
   async changePassword(
@@ -102,7 +154,7 @@ export class UsersService {
   async deleteAccount(userId: string, password: string): Promise<void> {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
-      select: { id: true, password: true },
+      select: { id: true, phone: true, password: true },
     });
 
     if (!user) throw new NotFoundException('User not found');
@@ -138,6 +190,8 @@ export class UsersService {
       select: { receiptImage: true },
     });
 
+    // Not linked to the user row, and they hold the phone and the address.
+    await this.prisma.otpCode.deleteMany({ where: { phone: user.phone } });
     await this.prisma.user.delete({ where: { id: userId } });
 
     await this.removeReceiptFiles(

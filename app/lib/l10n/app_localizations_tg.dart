@@ -202,10 +202,16 @@ class AppLocalizationsTg extends AppLocalizations {
   String get password => 'Парол';
 
   @override
+  String get wrongPassword => 'Парол нодуруст аст';
+
+  @override
   String get name => 'Ном';
 
   @override
   String get email => 'Почтаи электронӣ';
+
+  @override
+  String get emailInvalid => 'Суроғаи почтаро санҷед';
 
   @override
   String get forgotPassword => 'Паролро фаромӯш кардед?';
@@ -219,6 +225,10 @@ class AppLocalizationsTg extends AppLocalizations {
 
   @override
   String get forgotPasswordBackToLogin => 'Вернуться к входу';
+
+  @override
+  String get forgotPasswordNoEmail =>
+      'Ба аккаунт почта пайваст нест, бинобар ин рамзро фиристодан имкон надорад. Ба дастгирӣ муроҷиат кунед.';
 
   @override
   String get createPassword => 'Парол созед';
@@ -237,11 +247,14 @@ class AppLocalizationsTg extends AppLocalizations {
   String get otpSent => 'Рамз ба рақами шумо фиристода шуд';
 
   @override
+  String get wrongCode => 'Рамз нодуруст аст ё мӯҳлаташ гузаштааст';
+
+  @override
   String get otpPageTitle => 'Подтверждение';
 
   @override
-  String otpInstructions(String phone) {
-    return 'Введите 6-значный код, отправленный на\n$phone';
+  String otpInstructions(String destination) {
+    return 'Введите 6-значный код, отправленный на\n$destination';
   }
 
   @override
@@ -275,6 +288,13 @@ class AppLocalizationsTg extends AppLocalizations {
 
   @override
   String get registerSubtitle => 'Создайте аккаунт для управления магазином';
+
+  @override
+  String get registerEmailLabel => 'Почтаи электронӣ (ихтиёрӣ)';
+
+  @override
+  String get registerEmailHelper =>
+      'Барои барқарор кардани парол кӯмак мекунад';
 
   @override
   String get onboardingTitle1 => 'Магазинро идора кунед';
@@ -1817,9 +1837,6 @@ class AppLocalizationsTg extends AppLocalizations {
       'В магазине остались сотрудники. Удалите их или передайте магазин, затем повторите.';
 
   @override
-  String get deleteAccountWrongPassword => 'Неверный пароль';
-
-  @override
   String get subscriptionFeatureSalesReport => 'Отчёт продаж';
 
   @override
@@ -2650,6 +2667,27 @@ class AppLocalizationsTg extends AppLocalizations {
 
   @override
   String get editProfileSaveChangesButton => 'Сохранить изменения';
+
+  @override
+  String get recoveryEmailTitle => 'Почта барои барқарорсозӣ';
+
+  @override
+  String get recoveryEmailSubtitle =>
+      'Агар паролро фаромӯш кунед, рамзро ба ҳамин суроға мефиристем.';
+
+  @override
+  String get recoveryEmailChangeAddress => 'Суроғаи дигарро нависед';
+
+  @override
+  String get recoveryEmailConfirmed => 'Почта тасдиқ шуд';
+
+  @override
+  String get recoveryEmailMissing => 'Нишон дода нашудааст';
+
+  @override
+  String recoveryEmailUnconfirmed(String email) {
+    return '$email (тасдиқ нашудааст)';
+  }
 
   @override
   String get changePassword => 'Иваз кардани парол';

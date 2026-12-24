@@ -1,6 +1,7 @@
 import {
   Controller,
   Get,
+  Post,
   Put,
   Delete,
   Body,
@@ -9,10 +10,12 @@ import {
   HttpStatus,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiResponse } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { UsersService } from './users.service';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { UserResponseDto } from './dto/user-response.dto';
+import { ConfirmEmailDto, RequestEmailDto } from './dto/email.dto';
 import { DeleteAccountDto } from './dto/delete-account.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
@@ -39,6 +42,31 @@ export class UsersController {
     @Body() dto: UpdateUserDto,
   ) {
     return this.usersService.updateProfile(userId, dto);
+  }
+
+  @Post('me/email')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { ttl: 60000, limit: 5 } })
+  @ApiOperation({ summary: 'Send a code to the address for recovery' })
+  @ApiResponse({ status: 403, description: 'Password is incorrect' })
+  async requestEmail(
+    @CurrentUser('id') userId: string,
+    @Body() dto: RequestEmailDto,
+  ) {
+    return this.usersService.requestEmail(userId, dto.email, dto.password);
+  }
+
+  @Post('me/email/confirm')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { ttl: 60000, limit: 5 } })
+  @ApiOperation({ summary: 'Confirm the address with the code' })
+  @ApiResponse({ status: 200, type: UserResponseDto })
+  @ApiResponse({ status: 400, description: 'Wrong or expired code' })
+  async confirmEmail(
+    @CurrentUser('id') userId: string,
+    @Body() dto: ConfirmEmailDto,
+  ) {
+    return this.usersService.confirmEmail(userId, dto.code);
   }
 
   @Put('me/password')

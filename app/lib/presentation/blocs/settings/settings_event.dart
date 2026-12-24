@@ -11,10 +11,9 @@ class SettingsProfileRequested extends SettingsEvent {}
 
 class SettingsProfileUpdated extends SettingsEvent {
   final String? name;
-  final String? email;
-  const SettingsProfileUpdated({this.name, this.email});
+  const SettingsProfileUpdated({this.name});
   @override
-  List<Object?> get props => [name, email];
+  List<Object?> get props => [name];
 }
 
 class SettingsPasswordChanged extends SettingsEvent {

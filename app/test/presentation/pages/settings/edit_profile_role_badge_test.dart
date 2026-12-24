@@ -164,4 +164,37 @@ void main() {
       expect(find.text('Владелец'), findsNothing);
     });
   });
+
+  group('EditProfilePage — recovery email row', () {
+    setUp(() => when(() => storeBloc.state).thenReturn(StoreInitial()));
+
+    Future<void> pumpWith(WidgetTester tester, String? email, bool verified) {
+      final loaded = SettingsLoaded(User(
+        id: 'u',
+        phone: '+992900000000',
+        name: 'Test',
+        email: email,
+        emailVerified: verified,
+        createdAt: DateTime(2024, 1, 1),
+      ));
+      whenListen<SettingsState>(settingsBloc, Stream.value(loaded),
+          initialState: loaded);
+      return pump(tester);
+    }
+
+    testWidgets('should say whether the address is confirmed', (tester) async {
+      await pumpWith(tester, 'a@b.tj', true);
+      expect(find.text('a@b.tj'), findsOneWidget);
+    });
+
+    testWidgets('should mark an unconfirmed address', (tester) async {
+      await pumpWith(tester, 'a@b.tj', false);
+      expect(find.text('a@b.tj (не подтверждена)'), findsOneWidget);
+    });
+
+    testWidgets('should say when there is no address', (tester) async {
+      await pumpWith(tester, null, false);
+      expect(find.text('Не указана'), findsOneWidget);
+    });
+  });
 }

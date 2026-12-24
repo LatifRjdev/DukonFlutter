@@ -133,7 +133,7 @@ void main() {
         authBloc,
         Stream.fromIterable([
           AuthLoading(),
-          const AuthFailure(AppMessage.accountDeletionWrongPassword),
+          const AuthFailure(AppMessage.wrongPassword),
         ]),
         initialState: AuthInitial(),
       );

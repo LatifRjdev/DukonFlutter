@@ -24,6 +24,8 @@ class ApiEndpoints {
 
   // Users
   static const String userMe = '/users/me';
+  static const String recoveryEmail = '/users/me/email';
+  static const String confirmRecoveryEmail = '/users/me/email/confirm';
 
   // Stores
   static const String stores = '/stores';

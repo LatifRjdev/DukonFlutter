@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
 import '../../../core/theme/theme_extensions.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/router/route_names.dart';
+import '../../../core/utils/email.dart';
 import '../../blocs/auth/auth_bloc.dart';
 import '../../blocs/auth/auth_event.dart';
 import '../../blocs/auth/auth_state.dart';
@@ -24,6 +26,7 @@ class _RegisterPageState extends State<RegisterPage> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _phoneController = TextEditingController();
+  final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmController = TextEditingController();
 
@@ -31,10 +34,13 @@ class _RegisterPageState extends State<RegisterPage> {
   void dispose() {
     _nameController.dispose();
     _phoneController.dispose();
+    _emailController.dispose();
     _passwordController.dispose();
     _confirmController.dispose();
     super.dispose();
   }
+
+  String get _email => _emailController.text.trim();
 
   void _submit() {
     if (_formKey.currentState?.validate() ?? false) {
@@ -42,6 +48,7 @@ class _RegisterPageState extends State<RegisterPage> {
         phone: '+992${_phoneController.text}',
         password: _passwordController.text,
         name: _nameController.text,
+        email: _email.isEmpty ? null : _email,
       ));
     }
   }
@@ -54,7 +61,14 @@ class _RegisterPageState extends State<RegisterPage> {
       body: BlocListener<AuthBloc, AuthState>(
         listener: (context, state) {
           if (state is AuthAuthenticated) {
-            context.go('/create-store');
+            if (_email.isEmpty) {
+              context.go(RouteNames.createStore);
+            } else {
+              context.go(RouteNames.recoveryEmail, extra: {
+                'email': _email,
+                'password': _passwordController.text,
+              });
+            }
           } else if (state is AuthFailure) {
             AppSnackbar.error(context, state.message.resolve(l10n));
           }
@@ -84,6 +98,20 @@ class _RegisterPageState extends State<RegisterPage> {
                   validator: (v) {
                     if (v == null || v.length < 9) return l10n.phoneRequired;
                     return null;
+                  },
+                ),
+                const SizedBox(height: 16),
+                AppTextField(
+                  controller: _emailController,
+                  label: l10n.registerEmailLabel,
+                  helper: l10n.registerEmailHelper,
+                  keyboardType: TextInputType.emailAddress,
+                  prefixIcon: Icons.mail_outline,
+                  validator: (v) {
+                    final email = v?.trim() ?? '';
+                    return email.isEmpty || looksLikeEmail(email)
+                        ? null
+                        : l10n.emailInvalid;
                   },
                 ),
                 const SizedBox(height: 16),

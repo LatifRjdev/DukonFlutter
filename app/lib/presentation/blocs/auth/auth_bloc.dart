@@ -143,7 +143,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   AppMessage _mapDeletionError(Object error) {
     if (error is ServerException) {
       if (error.statusCode == 403) {
-        return AppMessage.accountDeletionWrongPassword;
+        return AppMessage.wrongPassword;
       }
       if (error.statusCode == 400) {
         return AppMessage.accountDeletionStaffRemain;
@@ -176,8 +176,12 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   Future<void> _onForgotPasswordRequested(AuthForgotPasswordRequested event, Emitter<AuthState> emit) async {
     emit(AuthLoading());
     try {
-      await _authRepository.forgotPassword(event.phone);
-      emit(AuthOtpSent(phone: event.phone));
+      final emailedTo = await _authRepository.forgotPassword(event.phone);
+      emit(AuthOtpSent(phone: event.phone, emailedTo: emailedTo));
+    } on ServerException catch (e) {
+      emit(AuthFailure(e.statusCode == 422
+          ? AppMessage.noRecoveryEmail
+          : mapErrorToAppMessage(e)));
     } catch (e) {
       emit(AuthFailure(mapErrorToAppMessage(e)));
     }
@@ -188,6 +192,10 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     try {
       await _authRepository.resetPassword(event.phone, event.code, event.newPassword);
       emit(AuthPasswordResetSuccess());
+    } on ServerException catch (e) {
+      emit(AuthFailure(e.statusCode == 400
+          ? AppMessage.wrongCode
+          : mapErrorToAppMessage(e)));
     } catch (e) {
       emit(AuthFailure(mapErrorToAppMessage(e)));
     }
