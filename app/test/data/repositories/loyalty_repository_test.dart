@@ -74,7 +74,7 @@ void main() {
         createdAt: DateTime(2026, 7, 1),
       );
       when(() => remote.getCustomerBalance('store-1', 'cust-1'))
-          .thenAnswer((_) async => (points: 10, transactions: [tx]));
+          .thenAnswer((_) async => (points: 10, birthdayDiscount: 0.0, transactions: [tx]));
 
       final result = await repo.getCustomerBalance('store-1', 'cust-1');
 

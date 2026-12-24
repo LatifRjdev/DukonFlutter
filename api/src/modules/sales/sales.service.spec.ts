@@ -254,6 +254,7 @@ describe('SalesService', () => {
   let loyaltyService: {
     earnPoints: jest.Mock;
     redeemPoints: jest.Mock;
+    reverseSalePoints: jest.Mock;
     notifyLowBalanceIfNeeded: jest.Mock;
   };
 
@@ -262,6 +263,7 @@ describe('SalesService', () => {
     loyaltyService = {
       earnPoints: jest.fn(async () => undefined),
       redeemPoints: jest.fn(async () => undefined),
+      reverseSalePoints: jest.fn(async () => undefined),
       notifyLowBalanceIfNeeded: jest.fn(async () => undefined),
     };
     moduleRef = await Test.createTestingModule({
@@ -857,6 +859,7 @@ describe('SalesService — big-sale notification (USD store)', () => {
           useValue: {
             earnPoints: jest.fn(async () => undefined),
             redeemPoints: jest.fn(async () => undefined),
+            reverseSalePoints: jest.fn(async () => undefined),
             notifyLowBalanceIfNeeded: jest.fn(async () => undefined),
           },
         },

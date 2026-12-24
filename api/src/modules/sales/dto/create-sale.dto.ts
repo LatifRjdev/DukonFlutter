@@ -9,6 +9,7 @@ import {
   ValidateNested,
   Min,
   IsDateString,
+  IsBoolean,
   IsInt,
 } from 'class-validator';
 
@@ -116,4 +117,14 @@ export class CreateSaleDto {
   @IsInt()
   @Min(0)
   redemptionPoints?: number;
+
+  // Asked for rather than applied unprompted: a till that does not know about
+  // the discount has shown the customer, and taken, the full price.
+  @ApiPropertyOptional({
+    description:
+      "Apply the store's birthday discount. Refused when the sale is not on the customer's birthday",
+  })
+  @IsOptional()
+  @IsBoolean()
+  birthdayDiscount?: boolean;
 }

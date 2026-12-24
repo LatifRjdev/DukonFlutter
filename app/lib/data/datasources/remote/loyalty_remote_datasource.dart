@@ -11,7 +11,12 @@ abstract class LoyaltyRemoteDatasource {
   Future<Map<String, dynamic>> getSettings(String storeId);
   Future<Map<String, dynamic>> updateSettings(
       String storeId, Map<String, dynamic> data);
-  Future<({int points, List<LoyaltyTransaction> transactions})>
+  Future<
+          ({
+            int points,
+            double birthdayDiscount,
+            List<LoyaltyTransaction> transactions
+          })>
       getCustomerBalance(String storeId, String customerId);
   Future<LoyaltyAnalytics> getAnalytics(
       String storeId, DateTime from, DateTime to);
@@ -52,7 +57,12 @@ class LoyaltyRemoteDatasourceImpl implements LoyaltyRemoteDatasource {
   }
 
   @override
-  Future<({int points, List<LoyaltyTransaction> transactions})>
+  Future<
+          ({
+            int points,
+            double birthdayDiscount,
+            List<LoyaltyTransaction> transactions
+          })>
       getCustomerBalance(String storeId, String customerId) async {
     try {
       final response = await _dioClient.get(
@@ -67,12 +77,20 @@ class LoyaltyRemoteDatasourceImpl implements LoyaltyRemoteDatasource {
               .map(LoyaltyTransaction.fromJson)
               .toList()
           : <LoyaltyTransaction>[];
-      return (points: points, transactions: transactions);
+      return (
+        points: points,
+        birthdayDiscount: (json['birthdayDiscount'] as num?)?.toDouble() ?? 0,
+        transactions: transactions,
+      );
     } on DioException {
       // Intentional fallback: any HTTP error (e.g. 403 = plan not eligible,
       // 404 = customer has no loyalty record) silently returns zero balance
       // rather than surfacing an error in the POS UI.
-      return (points: 0, transactions: <LoyaltyTransaction>[]);
+      return (
+        points: 0,
+        birthdayDiscount: 0.0,
+        transactions: <LoyaltyTransaction>[],
+      );
     }
   }
 

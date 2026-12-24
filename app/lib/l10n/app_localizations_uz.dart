@@ -877,6 +877,11 @@ class AppLocalizationsUz extends AppLocalizations {
   }
 
   @override
+  String posCheckoutBirthdayDiscountLabel(String percent) {
+    return 'День рождения (-$percent%)';
+  }
+
+  @override
   String posCheckoutPointsRedeemPreview(String points, String value) {
     return '$points баллов = -$value сом';
   }
@@ -1479,6 +1484,9 @@ class AppLocalizationsUz extends AppLocalizations {
 
   @override
   String get customerUpdated => 'Клиент обновлён';
+
+  @override
+  String get customerFormBirthdayLabel => 'День рождения';
 
   @override
   String get customerFormPhoneLabel => 'Телефон (+992)';

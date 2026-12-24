@@ -1,6 +1,9 @@
+import 'dart:math' as math;
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:uuid/uuid.dart';
 import '../../../core/errors/error_messages.dart';
+import '../../../core/utils/money.dart';
 import '../../../domain/repositories/sale_repository.dart';
 import 'checkout_event.dart';
 import 'checkout_state.dart';
@@ -30,6 +33,7 @@ class CheckoutBloc extends Bloc<CheckoutEvent, CheckoutState> {
       customerId: event.customerId,
       customerName: event.customerName,
       redemptionPoints: event.redemptionPoints,
+      birthdayDiscount: event.birthdayDiscount,
     ));
   }
 
@@ -40,7 +44,16 @@ class CheckoutBloc extends Bloc<CheckoutEvent, CheckoutState> {
 
   void _onCustomerSelected(
       CheckoutCustomerSelected event, Emitter<CheckoutState> emit) {
+    // Points and a birthday belong to the customer chosen at the till. Kept
+    // for someone else, they would spend that person's points.
+    final wasOthers = event.customerId != state.customerId &&
+        (state.redemptionPoints > 0 || state.birthdayDiscount);
+    final fullPrice = roundMoney(math.max(0, state.subtotal - state.discount));
     emit(state.copyWith(
+      total: wasOthers ? fullPrice : null,
+      paidAmount: wasOthers ? fullPrice : null,
+      redemptionPoints: wasOthers ? 0 : null,
+      birthdayDiscount: wasOthers ? false : null,
       customerId: event.customerId,
       customerName: event.customerName,
       error: null,
@@ -101,6 +114,7 @@ class CheckoutBloc extends Bloc<CheckoutEvent, CheckoutState> {
         'paymentType': state.paymentMethod,
         'paidAmount': state.paidAmount,
         if (state.customerId != null) 'customerId': state.customerId,
+        if (state.birthdayDiscount) 'birthdayDiscount': true,
         if (state.redemptionPoints > 0) 'redemptionPoints': state.redemptionPoints,
         if (state.dueDate != null) 'dueDate': state.dueDate!.toUtc().toIso8601String(),
         if (state.notes != null && state.notes!.isNotEmpty) 'notes': state.notes,

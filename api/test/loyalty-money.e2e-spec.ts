@@ -3,6 +3,7 @@ import { INestApplication } from '@nestjs/common';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { SalesService } from '../src/modules/sales/sales.service';
 import { LoyaltyService } from '../src/modules/loyalty/loyalty.service';
+import { CustomersService } from '../src/modules/customers/customers.service';
 import { NotificationsService } from '../src/modules/notifications/notifications.service';
 import { AppModule } from '../src/app.module';
 
@@ -205,6 +206,266 @@ describe('Loyalty points as money (e2e)', () => {
     });
 
     expect(Number(sale.total)).toBe(96.57);
+  });
+
+  describe('refund', () => {
+    const refund = (sale: { id: string; items: { id: string }[] }, n: number) =>
+      sales.refund(
+        storeId,
+        sale.id,
+        { items: [{ saleItemId: sale.items[0].id, quantity: n }] } as any,
+        userId,
+      );
+    const points = async () => (await customer()).loyaltyPoints;
+
+    it('should return the balance to where it was before the sale', async () => {
+      const sale = await sell({
+        paymentType: 'CASH',
+        paidAmount: 95,
+        redemptionPoints: 100,
+      });
+      expect(await points()).toBe(909);
+
+      await refund(sale, 10);
+
+      expect(await points()).toBe(1000);
+    });
+
+    it('should move points in proportion and end exact', async () => {
+      const sale = await sell({
+        paymentType: 'CASH',
+        paidAmount: 95,
+        redemptionPoints: 100,
+      });
+
+      await refund(sale, 3);
+      // 30 of the 100 spent come back, 3 of the 9 earned go (2.7).
+      expect(await points()).toBe(909 + 30 - 3);
+      await refund(sale, 3);
+      expect(await points()).toBe(909 + 60 - 5);
+      await refund(sale, 4);
+      expect(await points()).toBe(1000);
+    });
+
+    it('should give back points that paid for the whole sale', async () => {
+      await prisma.customer.update({
+        where: { id: customerId },
+        data: { loyaltyPoints: 2000 },
+      });
+      const sale = await sell({
+        paymentType: 'CASH',
+        paidAmount: 0,
+        redemptionPoints: 2000,
+      });
+      expect(await points()).toBe(0);
+
+      await refund(sale, 5);
+      expect(await points()).toBe(1000);
+      await refund(sale, 5);
+      expect(await points()).toBe(2000);
+    });
+
+    it('should not take the balance below zero', async () => {
+      const sale = await sell({ paymentType: 'CASH', paidAmount: 100 });
+      await prisma.customer.update({
+        where: { id: customerId },
+        data: { loyaltyPoints: 4 }, // the 10 earned are mostly spent
+      });
+
+      await refund(sale, 10);
+
+      expect(await points()).toBe(0);
+    });
+
+    it('should not take points that already expired a second time', async () => {
+      await prisma.customer.update({
+        where: { id: customerId },
+        data: { loyaltyPoints: 0 },
+      });
+      await prisma.loyaltySettings.update({
+        where: { storeId },
+        data: { pointsExpireDays: 1 },
+      });
+      const sale = await sell({ paymentType: 'CASH', paidAmount: 100 });
+      await prisma.loyaltyTransaction.updateMany({
+        where: { saleId: sale.id },
+        data: { expiresAt: new Date(Date.now() - DAY) },
+      });
+      await loyalty.expireOverduePoints();
+      await prisma.customer.update({
+        where: { id: customerId },
+        data: { loyaltyPoints: 50 }, // earned elsewhere since
+      });
+
+      await refund(sale, 10);
+
+      expect(await points()).toBe(50);
+    });
+
+    it('should not shield older points from expiry', async () => {
+      await prisma.customer.update({
+        where: { id: customerId },
+        data: { loyaltyPoints: 100 },
+      });
+      await prisma.loyaltyTransaction.create({
+        data: {
+          customerId,
+          storeId,
+          type: 'EARN',
+          points: 100,
+          expiresAt: new Date(Date.now() - DAY),
+        },
+      });
+      const sale = await sell({ paymentType: 'CASH', paidAmount: 100 });
+      await refund(sale, 10);
+      expect(await points()).toBe(100);
+
+      await loyalty.expireOverduePoints();
+
+      // The 10 taken back must not count as still valid.
+      expect(await points()).toBe(0);
+    });
+
+    it('should still expire what is left of a partly refunded sale', async () => {
+      await prisma.customer.update({
+        where: { id: customerId },
+        data: { loyaltyPoints: 0 },
+      });
+      const sale = await sell({ paymentType: 'CASH', paidAmount: 100 });
+      await refund(sale, 4);
+      expect(await points()).toBe(6);
+      await prisma.loyaltyTransaction.updateMany({
+        where: { saleId: sale.id, type: 'EARN' },
+        data: { expiresAt: new Date(Date.now() - DAY) },
+      });
+
+      await loyalty.expireOverduePoints();
+
+      expect(await points()).toBe(0);
+    });
+
+    it('should leave refunded points out of the analytics', async () => {
+      const sale = await sell({
+        paymentType: 'CASH',
+        paidAmount: 95,
+        redemptionPoints: 100,
+      });
+      await refund(sale, 10);
+
+      const stats = await loyalty.getAnalytics(
+        storeId,
+        new Date(Date.now() - DAY),
+        new Date(Date.now() + DAY),
+      );
+
+      expect(stats).toMatchObject({ totalEarned: 0, totalRedeemed: 0 });
+      expect(stats.topCustomers[0].totalEarned).toBe(0);
+    });
+  });
+
+  describe('birthday discount', () => {
+    // The shop's own calendar day, not the server's.
+    const bornOn = (daysFromToday: number) => {
+      const d = new Date(Date.now() + 5 * 3_600_000 + daysFromToday * DAY);
+      return prisma.customer.update({
+        where: { id: customerId },
+        data: {
+          birthday: new Date(Date.UTC(1988, d.getUTCMonth(), d.getUTCDate())),
+        },
+      });
+    };
+    beforeEach(() =>
+      prisma.loyaltySettings.update({
+        where: { storeId },
+        data: { birthdayDiscount: 10 },
+      }),
+    );
+    const offered = async () =>
+      (await loyalty.getCustomerBalance(storeId, customerId)).birthdayDiscount;
+
+    it('should take the discount off the price', async () => {
+      await bornOn(0);
+      expect(await offered()).toBe(10);
+
+      const sale = await sell({
+        paymentType: 'CASH',
+        paidAmount: 90,
+        birthdayDiscount: true,
+      });
+
+      expect(Number(sale.total)).toBe(90);
+      expect(Number(sale.discount)).toBe(10);
+      expect(Number(sale.change)).toBe(0);
+      expect((await customer()).loyaltyPoints).toBe(1009);
+    });
+
+    it('should come after the cashier discount and before points', async () => {
+      await bornOn(0);
+
+      // 100 - 20 = 80, less 10% = 72, less 100 points at 0.05 = 67
+      const sale = await sell({
+        paymentType: 'CASH',
+        paidAmount: 67,
+        discount: 20,
+        discountType: 'FIXED',
+        birthdayDiscount: true,
+        redemptionPoints: 100,
+      });
+
+      expect(Number(sale.total)).toBe(67);
+    });
+
+    it('should charge what an older till showed when it does not ask', async () => {
+      await bornOn(0);
+
+      const sale = await sell({ paymentType: 'CASH', paidAmount: 100 });
+
+      expect(Number(sale.total)).toBe(100);
+      expect(Number(sale.change)).toBe(0);
+      expect((await customer()).loyaltyPoints).toBe(1010);
+    });
+
+    it('should refuse it on any other day', async () => {
+      await bornOn(3);
+      expect(await offered()).toBe(0);
+
+      await expect(
+        sell({ paymentType: 'CASH', paidAmount: 90, birthdayDiscount: true }),
+      ).rejects.toThrow(/birthday/i);
+    });
+
+    it('should go by the day an offline sale was made', async () => {
+      await bornOn(-3);
+
+      const sale = await sell({
+        paymentType: 'CASH',
+        paidAmount: 90,
+        birthdayDiscount: true,
+        occurredAt: new Date(Date.now() - 3 * DAY).toISOString(),
+      });
+
+      expect(Number(sale.total)).toBe(90);
+    });
+
+    it('should be gone once the date is cleared', async () => {
+      await bornOn(0);
+      const customers = app.get(CustomersService);
+
+      await customers.update(storeId, customerId, { name: 'renamed' });
+      expect(await offered()).toBe(10);
+      await customers.update(storeId, customerId, { birthday: null } as any);
+      expect(await offered()).toBe(0);
+    });
+
+    it('should not be offered while the programme is off', async () => {
+      await bornOn(0);
+      await prisma.loyaltySettings.update({
+        where: { storeId },
+        data: { isEnabled: false },
+      });
+
+      expect(await offered()).toBe(0);
+    });
   });
 
   describe('expiry', () => {

@@ -19,7 +19,12 @@ class LoyaltyRepositoryImpl implements LoyaltyRepository {
       _remote.updateSettings(storeId, data);
 
   @override
-  Future<({int points, List<LoyaltyTransaction> transactions})>
+  Future<
+          ({
+            int points,
+            double birthdayDiscount,
+            List<LoyaltyTransaction> transactions
+          })>
       getCustomerBalance(String storeId, String customerId) =>
           _remote.getCustomerBalance(storeId, customerId);
 

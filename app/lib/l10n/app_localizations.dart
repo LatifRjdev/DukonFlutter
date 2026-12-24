@@ -1696,6 +1696,12 @@ abstract class AppLocalizations {
   /// **'Оформить продажу — {total}'**
   String posCheckoutCta(String total);
 
+  /// Till totals block — label of the automatic birthday discount row, the amount is shown at the other end of the row
+  ///
+  /// In ru, this message translates to:
+  /// **'День рождения (-{percent}%)'**
+  String posCheckoutBirthdayDiscountLabel(String percent);
+
   /// No description provided for @posCheckoutPointsRedeemPreview.
   ///
   /// In ru, this message translates to:
@@ -2769,6 +2775,12 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Клиент обновлён'**
   String get customerUpdated;
+
+  /// Customer form — optional date of birth field, used for the birthday discount
+  ///
+  /// In ru, this message translates to:
+  /// **'День рождения'**
+  String get customerFormBirthdayLabel;
 
   /// Phone field label with inline country-code hint, specific to the customer create/edit form — distinct from the bare `phoneLabel` ("Телефон") used elsewhere
   ///

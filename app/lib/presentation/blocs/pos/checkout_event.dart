@@ -15,6 +15,7 @@ class CheckoutInitiated extends CheckoutEvent {
   final String? customerId;
   final String? customerName;
   final int redemptionPoints;
+  final bool birthdayDiscount;
   const CheckoutInitiated({
     required this.items,
     required this.subtotal,
@@ -23,9 +24,10 @@ class CheckoutInitiated extends CheckoutEvent {
     this.customerId,
     this.customerName,
     this.redemptionPoints = 0,
+    this.birthdayDiscount = false,
   });
   @override
-  List<Object?> get props => [items, subtotal, discount, total, customerId, redemptionPoints];
+  List<Object?> get props => [items, subtotal, discount, total, customerId, redemptionPoints, birthdayDiscount];
 }
 
 class CheckoutPaymentMethodSelected extends CheckoutEvent {

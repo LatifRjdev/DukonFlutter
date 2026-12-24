@@ -150,7 +150,11 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     emit(state.copyWith(
       customerId: event.customerId,
       customerName: event.customerName,
+      // None of this may carry over from the previous customer.
+      customerLoyaltyPoints: 0,
+      loyaltyPointValue: 0,
       redemptionPoints: 0,
+      birthdayDiscountPercent: 0,
     ));
     _schedulePersist();
 
@@ -163,11 +167,24 @@ class CartBloc extends Bloc<CartEvent, CartState> {
           repo.getCustomerBalance(storeId, customerId),
           repo.getSettings(storeId),
         ]);
-        final balance = results[0] as ({int points, List transactions});
+        final balance = results[0] as ({
+          int points,
+          double birthdayDiscount,
+          List transactions
+        });
         final settings = results[1] as Map<String, dynamic>;
-        final pointValue = (settings['pointValue'] as num?)?.toDouble() ?? 0.01;
+        // Switched off, the server takes nothing off for points; offering them
+        // here only gets the sale refused.
+        final pointValue = settings['isEnabled'] == false
+            ? 0.0
+            : (settings['pointValue'] as num?)?.toDouble() ?? 0.01;
         if (!isClosed) {
-          add(LoyaltyBalanceLoaded(points: balance.points, pointValue: pointValue));
+          add(LoyaltyBalanceLoaded(
+            customerId: customerId,
+            points: balance.points,
+            pointValue: pointValue,
+            birthdayDiscountPercent: balance.birthdayDiscount,
+          ));
         }
       } catch (_) {
         // loyalty unavailable — POS continues normally
@@ -176,7 +193,9 @@ class CartBloc extends Bloc<CartEvent, CartState> {
   }
 
   void _onLoyaltyBalanceLoaded(LoyaltyBalanceLoaded event, Emitter<CartState> emit) {
+    if (event.customerId != state.customerId) return;
     emit(state.copyWith(
+      birthdayDiscountPercent: event.birthdayDiscountPercent,
       customerLoyaltyPoints: event.points,
       loyaltyPointValue: event.pointValue,
     ));
@@ -185,7 +204,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
   void _onRedemptionPointsChanged(RedemptionPointsChanged event, Emitter<CartState> emit) {
     final maxByBalance = state.customerLoyaltyPoints;
     final maxByTotal = state.loyaltyPointValue > 0
-        ? (state.subtotal - state.discountAmount) ~/ state.loyaltyPointValue
+        ? state.payableBeforePoints ~/ state.loyaltyPointValue
         : 0;
     final cap = maxByBalance < maxByTotal ? maxByBalance : maxByTotal;
     emit(state.copyWith(redemptionPoints: event.points.clamp(0, cap)));
