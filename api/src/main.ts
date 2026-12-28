@@ -8,6 +8,7 @@ import { NestFactory } from '@nestjs/core';
 import { Logger } from '@nestjs/common';
 import { RuValidationPipe } from './common/pipes/ru-validation-pipe';
 import { ConfigService } from '@nestjs/config';
+import { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import helmet from 'helmet';
 import compression from 'compression';
@@ -16,6 +17,7 @@ import { AppModule } from './app.module';
 import { AllExceptionsFilter } from './common/filters/http-exception.filter';
 import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
 import { TransformInterceptor } from './common/interceptors/transform.interceptor';
+import { trustReverseProxy } from './common/bootstrap/trust-proxy';
 import {
   validateBootConfig,
   validateEnvBeforeBoot,
@@ -29,7 +31,8 @@ async function bootstrap() {
   // the secret is missing (BE-P1-007).
   validateEnvBeforeBoot();
 
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  trustReverseProxy(app);
 
   const configService = app.get(ConfigService);
 
