@@ -93,18 +93,9 @@ function buildFakePrisma() {
     }),
   };
 
-  // Prisma transaction client matches the same shape used in service.
-  const txClient = {
-    user: userApi,
-    refreshToken: refreshTokenApi,
-  };
-
   const prisma: any = {
     user: userApi,
     refreshToken: refreshTokenApi,
-    $transaction: jest.fn(async (cb: (tx: any) => Promise<any>) =>
-      cb(txClient),
-    ),
   };
 
   // Test-only handles for assertions:
@@ -286,61 +277,6 @@ describe('AuthService', () => {
       const calls = (jwt.signAsync as jest.Mock).mock.calls;
       const secrets = calls.map((c) => c[1].secret).sort();
       expect(secrets).toEqual(['access-secret', 'refresh-secret']);
-    });
-  });
-
-  describe('refresh', () => {
-    let userId: string;
-    let phone: string;
-    let originalJti: string;
-
-    beforeEach(async () => {
-      const reg = await service.register(validRegisterDto);
-      userId = (prisma as any).__users[0].id;
-      phone = validRegisterDto.phone;
-      // The persisted jti is the token row inserted at register time.
-      originalJti = (prisma as any).__refreshTokens[0].token;
-      // Sanity: register only used the `signAsync` calls, clear for isolation.
-      (jwt.signAsync as jest.Mock).mockClear();
-      void reg;
-    });
-
-    it('should rotate refresh token (old row deleted, new row inserted) when valid', async () => {
-      const before = (prisma as any).__refreshTokens.map(
-        (r: FakeRefreshToken) => r.token,
-      );
-      expect(before).toContain(originalJti);
-
-      const result = await service.refresh(userId, phone, originalJti);
-
-      const after = (prisma as any).__refreshTokens.map(
-        (r: FakeRefreshToken) => r.token,
-      );
-      expect(after).not.toContain(originalJti); // old revoked
-      expect(after.length).toBe(1); // exactly one active row
-      expect(typeof result.accessToken).toBe('string');
-      expect(typeof result.refreshToken).toBe('string');
-    });
-
-    it('should throw UnauthorizedException when refresh token is unknown', async () => {
-      await expect(
-        service.refresh(userId, phone, 'never-issued-jti'),
-      ).rejects.toBeInstanceOf(UnauthorizedException);
-    });
-
-    it('should detect replay (same token used twice) and revoke all user tokens', async () => {
-      // First use rotates successfully and persists a brand-new row.
-      await service.refresh(userId, phone, originalJti);
-      expect((prisma as any).__refreshTokens.length).toBe(1);
-
-      // Second use of the SAME old jti must:
-      //  (a) throw UnauthorizedException, and
-      //  (b) wipe every refresh token for the user.
-      await expect(
-        service.refresh(userId, phone, originalJti),
-      ).rejects.toBeInstanceOf(UnauthorizedException);
-
-      expect((prisma as any).__refreshTokens.length).toBe(0);
     });
   });
 

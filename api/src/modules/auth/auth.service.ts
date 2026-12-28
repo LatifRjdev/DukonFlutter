@@ -102,35 +102,58 @@ export class AuthService {
     };
   }
 
-  async refresh(userId: string, phone: string, oldTokenId: string) {
-    // Rotate in a single transaction so a partial failure can never leave
-    // the user with zero valid refresh tokens OR leave the old row alive
-    // after a new one was issued (BE-P1-001).
-    //
-    // Replay detection: if the deleted row count is zero the presented jti
-    // did not exist — either already used or revoked via logout. Either
-    // way we refuse the refresh AND burn every remaining token for this
-    // user as a safety net so an attacker cannot keep rotating in parallel
-    // with the real user.
-    return this.prisma.$transaction(async (tx) => {
-      const deleted = await tx.refreshToken.deleteMany({
-        where: { token: oldTokenId, userId },
-      });
-      if (deleted.count === 0) {
-        await tx.refreshToken.deleteMany({ where: { userId } });
-        throw new UnauthorizedException(
-          'Refresh token replay detected — all sessions revoked',
-        );
-      }
-      // Re-read isAdmin on every refresh so admin status revocations
-      // propagate into the next access token (BE-P1-004 / Admin #3).
-      const user = await tx.user.findUnique({
-        where: { id: userId },
-        select: { isAdmin: true },
-      });
-
-      return this.issueTokens(tx, userId, phone, user?.isAdmin ?? false);
+  /**
+   * Swaps the session's refresh token for a new one.
+   *
+   * The previous token is accepted too. A phone that never got our reply still
+   * holds it, and refusing it would sign the cashier out for a bad connection.
+   * There is no time limit, since the connection can be gone for hours.
+   *
+   * Any other token of a live session is a copy: an older one, or one that was
+   * replaced when the previous token came back. So a thief and the owner cannot
+   * both go on. Whoever comes second ends every session of the user.
+   */
+  async refresh(user: {
+    id: string;
+    phone: string;
+    sessionId: string;
+    tokenId: string;
+  }) {
+    const jti = uuidv4();
+    // One statement, so of two requests at once the second sees the first.
+    const { count } = await this.prisma.refreshToken.updateMany({
+      where: {
+        id: user.sessionId,
+        userId: user.id,
+        OR: [{ token: user.tokenId }, { previousToken: user.tokenId }],
+      },
+      data: {
+        token: jti,
+        previousToken: user.tokenId,
+        expiresAt: this.refreshExpiry(),
+      },
     });
+    if (count === 0) {
+      await this.logoutAll(user.id);
+      this.logger.warn(`Refresh token reused, sessions ended: user ${user.id}`);
+      throw new UnauthorizedException(
+        'Refresh token replay detected — all sessions revoked',
+      );
+    }
+
+    // Re-read isAdmin on every refresh so admin status revocations
+    // propagate into the next access token (BE-P1-004 / Admin #3).
+    const current = await this.prisma.user.findUnique({
+      where: { id: user.id },
+      select: { isAdmin: true },
+    });
+    return this.signTokens(
+      user.id,
+      user.phone,
+      current?.isAdmin ?? false,
+      user.sessionId,
+      jti,
+    );
   }
 
   async logout(userId: string, refreshTokenJti?: string) {
@@ -200,34 +223,38 @@ export class AuthService {
     return { message: 'Пароль успешно изменён' };
   }
 
+  /** Starts a session: one row, and the first access+refresh pair for it. */
   private async generateTokens(
     userId: string,
     phone: string,
     isAdmin: boolean = false,
   ) {
-    return this.issueTokens(this.prisma, userId, phone, isAdmin);
+    const { id, token } = await this.prisma.refreshToken.create({
+      data: { token: uuidv4(), userId, expiresAt: this.refreshExpiry() },
+    });
+    return this.signTokens(userId, phone, isAdmin, id, token);
+  }
+
+  private refreshExpiry() {
+    const expiresAt = new Date();
+    expiresAt.setDate(expiresAt.getDate() + 7);
+    return expiresAt;
   }
 
   /**
-   * Issue a new access+refresh pair and persist the refresh jti.
-   *
-   * Accepts any Prisma transaction client so the refresh rotation path can
-   * delete the old row + insert the new row atomically — see refresh().
-   *
    * Refresh expiry shrunk from 30d to 7d (BE-P1-002). Access is 15m.
    *
    * Access token payload includes `isAdmin` so stateless consumers
    * (e.g. the admin panel Next.js middleware) can gate routes without
    * hitting the API (Admin #3).
    */
-  private async issueTokens(
-    tx: Pick<PrismaService, 'refreshToken'>,
+  private async signTokens(
     userId: string,
     phone: string,
-    isAdmin: boolean = false,
+    isAdmin: boolean,
+    sid: string,
+    jti: string,
   ) {
-    const jti = uuidv4();
-
     const [accessToken, refreshToken] = await Promise.all([
       this.jwtService.signAsync(
         { sub: userId, phone, isAdmin },
@@ -237,25 +264,13 @@ export class AuthService {
         },
       ),
       this.jwtService.signAsync(
-        { sub: userId, phone, jti },
+        { sub: userId, phone, sid, jti },
         {
           secret: this.configService.getOrThrow<string>('JWT_REFRESH_SECRET'),
           expiresIn: '7d',
         },
       ),
     ]);
-
-    const expiresAt = new Date();
-    expiresAt.setDate(expiresAt.getDate() + 7);
-
-    await tx.refreshToken.create({
-      data: {
-        token: jti,
-        userId,
-        expiresAt,
-      },
-    });
-
     return { accessToken, refreshToken };
   }
 }

@@ -14,8 +14,9 @@
  *   2. POST /api/auth/register  -> 409 on duplicate phone
  *   3. POST /api/auth/login     -> 200 + tokens (happy path)
  *   4. POST /api/auth/login     -> 401 on wrong password
- *   5. POST /api/auth/refresh   -> 200 + new tokens; old refresh stops working
- *   6. GET  /api/health         -> 200 with status:ok
+ *   5. GET  /api/health         -> 200 with status:ok
+ *
+ * Refresh is in session-refresh.e2e-spec.ts, on a real database.
  */
 import 'reflect-metadata';
 
@@ -122,14 +123,6 @@ function makePrismaFake() {
       refreshTokens.set(row.id, row);
       return { ...row };
     }),
-    findFirst: jest.fn(async ({ where }: any) => {
-      for (const row of refreshTokens.values()) {
-        if (where?.userId && row.userId !== where.userId) continue;
-        if (where?.token && row.token !== where.token) continue;
-        return { ...row };
-      }
-      return null;
-    }),
     deleteMany: jest.fn(async ({ where }: any) => {
       let count = 0;
       for (const [id, row] of refreshTokens) {
@@ -153,13 +146,6 @@ function makePrismaFake() {
     user: userDelegate,
     refreshToken: refreshTokenDelegate,
     otpCode: otpCodeDelegate,
-    // The refresh path does prisma.$transaction(async (tx) => ...). The
-    // service only calls tx.refreshToken.* and tx.user.findUnique, so
-    // re-using `fake` itself as the tx client is sufficient.
-    $transaction: jest.fn(async (arg: any) => {
-      if (typeof arg === 'function') return arg(fake);
-      return Promise.all(arg);
-    }),
     // Hooks Nest expects on PrismaService — make them no-ops.
     onModuleInit: jest.fn(async () => undefined),
     onModuleDestroy: jest.fn(async () => undefined),
@@ -273,33 +259,6 @@ describe('Auth + Health (e2e)', () => {
     await request(app.getHttpServer())
       .post('/api/auth/login')
       .send({ phone: REGISTER_PAYLOAD.phone, password: 'WrongPassword9' })
-      .expect(401);
-  });
-
-  it('POST /api/auth/refresh rotates tokens and the old refresh token stops working', async () => {
-    // Grab a fresh refresh token via login so the rotation test is independent.
-    const login = await request(app.getHttpServer())
-      .post('/api/auth/login')
-      .send({
-        phone: REGISTER_PAYLOAD.phone,
-        password: REGISTER_PAYLOAD.password,
-      })
-      .expect(200);
-    const oldRefresh: string = login.body.refreshToken;
-
-    const rotated = await request(app.getHttpServer())
-      .post('/api/auth/refresh')
-      .send({ refreshToken: oldRefresh })
-      .expect(200);
-
-    expect(rotated.body.accessToken).toEqual(expect.any(String));
-    expect(rotated.body.refreshToken).toEqual(expect.any(String));
-    expect(rotated.body.refreshToken).not.toBe(oldRefresh);
-
-    // Reusing the old refresh token must now fail (replay detection).
-    await request(app.getHttpServer())
-      .post('/api/auth/refresh')
-      .send({ refreshToken: oldRefresh })
       .expect(401);
   });
 

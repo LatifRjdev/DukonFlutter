@@ -20,14 +20,20 @@ export class JwtRefreshStrategy extends PassportStrategy(Strategy, 'jwt-refresh'
   async validate(payload: {
     sub: string;
     phone: string;
+    sid?: string;
     jti: string;
     iat?: number;
   }) {
-    const token = await this.prisma.refreshToken.findFirst({
-      where: { userId: payload.sub, token: payload.jti },
-    });
+    // Whether this is the session's current token is for AuthService.refresh to
+    // decide. A session that is gone was signed out, which is no theft.
+    // Prisma reads `id: undefined` as "any row", hence the check for sid.
+    const session = payload.sid
+      ? await this.prisma.refreshToken.findFirst({
+          where: { id: payload.sid, userId: payload.sub },
+        })
+      : null;
 
-    if (!token || token.expiresAt < new Date()) {
+    if (!session || session.expiresAt < new Date()) {
       throw new UnauthorizedException('Refresh token expired or invalid');
     }
 
@@ -47,6 +53,11 @@ export class JwtRefreshStrategy extends PassportStrategy(Strategy, 'jwt-refresh'
       }
     }
 
-    return { id: payload.sub, phone: payload.phone, tokenId: payload.jti };
+    return {
+      id: payload.sub,
+      phone: payload.phone,
+      sessionId: session.id,
+      tokenId: payload.jti,
+    };
   }
 }
