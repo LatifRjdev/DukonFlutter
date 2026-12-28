@@ -411,6 +411,7 @@ model Sale {
   @@unique([storeId, externalOrderId])
   @@index([storeId, createdAt])
   @@index([customerId])
+  @@index([shiftId])
   @@map("sales")
 }
 
@@ -453,6 +454,8 @@ model SaleItem {
   // re-incrementing stock and re-crediting customer debt/totalSpent.
   refundedQuantity Int      @default(0)
 
+  @@index([saleId])
+  @@index([productId])
   @@map("sale_items")
 }
 
@@ -761,6 +764,7 @@ model LoyaltyTransaction {
 
   @@index([customerId, createdAt(sort: Desc)])
   @@index([expiresAt])
+  @@index([saleId])
   @@map("loyalty_transactions")
 }
 
