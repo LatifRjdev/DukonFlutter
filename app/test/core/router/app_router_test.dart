@@ -2,8 +2,7 @@
 //
 // Strategy: AppRouter.router is a process-wide singleton (`static final`)
 // built once via `_buildRouter()`, and its `redirect` callback reads
-// `sl<AuthLocalDatasource>()` / `sl<AuthRepository>()` (GetIt) fresh on every
-// call rather than at construction time. That lets us register mocktail
+// `sl<AuthLocalDatasource>()` (GetIt) fresh on every call rather than at construction time. That lets us register mocktail
 // mocks into the real `sl` GetIt instance per-test and exercise the *actual*
 // production redirect closure — no fork/reimplementation of the guard logic.
 //
@@ -12,8 +11,8 @@
 // drive routing through `AppRouter.router.configuration`: `findMatch()` to
 // resolve a path against registered routes, and `redirect()` to run the
 // same redirect pipeline GoRouter itself runs before building any page.
-// This never builds LoginPage/HomePage/etc., so it works with only the two
-// auth dependencies mocked.
+// This never builds LoginPage/HomePage/etc., so it works with only the auth
+// datasource mocked.
 //
 // A BuildContext is required by GoRouter's redirect API (unused by this
 // app's redirect logic itself, which only reads `state.uri.path`), so each
@@ -26,29 +25,20 @@ import 'package:mocktail/mocktail.dart';
 import 'package:dukonpro/core/router/app_router.dart';
 import 'package:dukonpro/core/router/route_names.dart';
 import 'package:dukonpro/data/datasources/local/auth_local_datasource.dart';
-import 'package:dukonpro/domain/repositories/auth_repository.dart';
 import 'package:dukonpro/injection.dart' show sl;
 
 class MockAuthLocalDatasource extends Mock implements AuthLocalDatasource {}
 
-class MockAuthRepository extends Mock implements AuthRepository {}
-
 void main() {
   late MockAuthLocalDatasource authLocal;
-  late MockAuthRepository authRepo;
 
   setUp(() {
     authLocal = MockAuthLocalDatasource();
-    authRepo = MockAuthRepository();
 
     if (sl.isRegistered<AuthLocalDatasource>()) {
       sl.unregister<AuthLocalDatasource>();
     }
-    if (sl.isRegistered<AuthRepository>()) {
-      sl.unregister<AuthRepository>();
-    }
     sl.registerLazySingleton<AuthLocalDatasource>(() => authLocal);
-    sl.registerLazySingleton<AuthRepository>(() => authRepo);
 
     // Default: a token exists and is not expired. Individual tests override.
     when(() => authLocal.hasTokens()).thenAnswer((_) async => true);
@@ -414,35 +404,23 @@ void main() {
       final result = await resolve(ctx, RouteNames.splash);
       expect(result.uri.path, RouteNames.splash);
     });
-
-    testWidgets('does not attempt a silent refresh when token is not expired',
-        (tester) async {
-      final ctx = await pumpContext(tester);
-      await resolve(ctx, RouteNames.notifications);
-      verifyNever(() => authLocal.getRefreshToken());
-      verifyNever(() => authRepo.refreshToken(any()));
-    });
   });
 
-  group('auth guard — silent token refresh on expiry', () {
-    testWidgets(
-        'expired access token with a valid refresh token triggers a silent '
-        'refresh and does NOT redirect to /login',
+  group('auth guard — expired access token', () {
+    // ApiInterceptor renews it on the next request. The router must not touch
+    // the network: a cashier without a connection has to keep selling.
+    testWidgets('should keep the user in when a refresh token is stored',
         (tester) async {
-      when(() => authLocal.hasTokens()).thenAnswer((_) async => true);
       when(() => authLocal.isAccessTokenExpired())
           .thenAnswer((_) async => true);
       when(() => authLocal.getRefreshToken())
           .thenAnswer((_) async => 'valid-refresh-token');
-      when(() => authRepo.refreshToken(any())).thenAnswer(
-        (_) async => (accessToken: 'new-access', refreshToken: 'new-refresh'),
-      );
 
       final ctx = await pumpContext(tester);
-      final result = await resolve(ctx, RouteNames.notifications);
 
-      expect(result.uri.path, RouteNames.notifications);
-      verify(() => authRepo.refreshToken('valid-refresh-token')).called(1);
+      expect((await resolve(ctx, RouteNames.notifications)).uri.path,
+          RouteNames.notifications);
+      expect((await resolve(ctx, RouteNames.login)).uri.path, RouteNames.home);
       verifyNever(() => authLocal.deleteTokens());
     });
 
@@ -453,10 +431,9 @@ void main() {
     // the same value regardless of prior calls therefore makes the
     // redirect-to-login branch run twice (once for the original path, once
     // more for /login), double-counting calls to getRefreshToken/
-    // deleteTokens/refreshToken. These tests make hasTokens/isExpired
-    // reflect the side effects deleteTokens()/refreshToken() would have on
-    // the real datasource, so call counts match single-pass production
-    // behavior.
+    // deleteTokens. These tests make hasTokens/isExpired reflect the side
+    // effect deleteTokens() would have on the real datasource, so call counts
+    // match single-pass production behavior.
     testWidgets(
         'expired access token with no refresh token deletes tokens and '
         'redirects to /login',
@@ -476,7 +453,6 @@ void main() {
 
       expect(result.uri.path, RouteNames.login);
       verify(() => authLocal.deleteTokens()).called(1);
-      verifyNever(() => authRepo.refreshToken(any()));
     });
 
     testWidgets(
@@ -498,53 +474,6 @@ void main() {
 
       expect(result.uri.path, RouteNames.login);
       verify(() => authLocal.deleteTokens()).called(1);
-    });
-
-    testWidgets(
-        'expired access token where the refresh call throws deletes tokens '
-        'and redirects to /login',
-        (tester) async {
-      var tokensPresent = true;
-      when(() => authLocal.hasTokens())
-          .thenAnswer((_) async => tokensPresent);
-      when(() => authLocal.isAccessTokenExpired())
-          .thenAnswer((_) async => tokensPresent);
-      when(() => authLocal.getRefreshToken())
-          .thenAnswer((_) async => 'stale-refresh-token');
-      when(() => authRepo.refreshToken(any()))
-          .thenThrow(Exception('refresh rejected by server'));
-      when(() => authLocal.deleteTokens()).thenAnswer((_) async {
-        tokensPresent = false;
-      });
-
-      final ctx = await pumpContext(tester);
-      final result = await resolve(ctx, RouteNames.notifications);
-
-      expect(result.uri.path, RouteNames.login);
-      verify(() => authLocal.deleteTokens()).called(1);
-    });
-
-    testWidgets(
-        'expired access token while sitting on /login still triggers a '
-        'silent refresh, and on success redirects to /home since hasTokens '
-        'is now true — refresh is only skipped for the splash path',
-        (tester) async {
-      var isExpired = true;
-      when(() => authLocal.hasTokens()).thenAnswer((_) async => true);
-      when(() => authLocal.isAccessTokenExpired())
-          .thenAnswer((_) async => isExpired);
-      when(() => authLocal.getRefreshToken())
-          .thenAnswer((_) async => 'valid-refresh-token');
-      when(() => authRepo.refreshToken(any())).thenAnswer((_) async {
-        isExpired = false;
-        return (accessToken: 'new-access', refreshToken: 'new-refresh');
-      });
-
-      final ctx = await pumpContext(tester);
-      final result = await resolve(ctx, RouteNames.login);
-
-      expect(result.uri.path, RouteNames.home);
-      verify(() => authRepo.refreshToken('valid-refresh-token')).called(1);
     });
   });
 }

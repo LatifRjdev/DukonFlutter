@@ -13,8 +13,6 @@ abstract class AuthRepository {
     required String password,
   });
 
-  Future<({String accessToken, String refreshToken})> refreshToken(String refreshToken);
-
   Future<void> logout();
 
   /// Destroys the account on the server and wipes what this device cached for

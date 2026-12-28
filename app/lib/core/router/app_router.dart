@@ -5,7 +5,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../injection.dart';
 import '../../presentation/blocs/loyalty/loyalty_analytics_bloc.dart';
 import '../../data/datasources/local/auth_local_datasource.dart';
-import '../../domain/repositories/auth_repository.dart';
 
 import '../../presentation/pages/onboarding/splash_page.dart';
 import '../../presentation/pages/onboarding/onboarding_page.dart';
@@ -118,23 +117,14 @@ class AppRouter {
       // Splash handles its own navigation — don't fight it.
       if (path == RouteNames.splash) return null;
 
-      // Tokens present but access JWT exp is in the past — try a silent
-      // refresh BEFORE deciding the user is logged out. Without this,
-      // an idle user gets ejected to /login on the next navigation even
-      // though the refresh token is still valid (P1 from QA 2026-05-06).
+      // An expired access token is not a sign-out: ApiInterceptor renews it on
+      // the next request. Renewing it here made every tap wait for the
+      // network, and signed the cashier out when there was none.
       if (hasTokens && await auth.isAccessTokenExpired()) {
         final refresh = await auth.getRefreshToken();
         if (refresh == null || refresh.isEmpty) {
           await auth.deleteTokens();
           hasTokens = false;
-        } else {
-          try {
-            await sl<AuthRepository>().refreshToken(refresh);
-            // Repository persists the new token pair via local datasource.
-          } catch (_) {
-            await auth.deleteTokens();
-            hasTokens = false;
-          }
         }
       }
 

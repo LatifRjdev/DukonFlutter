@@ -69,20 +69,6 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
-  Future<({String accessToken, String refreshToken})> refreshToken(
-    String token,
-  ) async {
-    final result = await _remoteDatasource.refreshToken(token);
-
-    await _localDatasource.saveTokens(
-      accessToken: result.accessToken,
-      refreshToken: result.refreshToken,
-    );
-
-    return result;
-  }
-
-  @override
   Future<void> logout() async {
     try {
       await _remoteDatasource.logout();
