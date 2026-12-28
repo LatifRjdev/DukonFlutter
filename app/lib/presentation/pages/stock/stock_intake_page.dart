@@ -120,7 +120,7 @@ class _StockIntakePageState extends State<StockIntakePage> {
                   BarcodeScannerSheet.show(
                     context,
                     onScanned: (barcode) {
-                      context.read<ProductListBloc>().add(ProductListSearchChanged(barcode));
+                      context.read<ProductListBloc>().add(ProductListSearchChanged(barcode, immediate: true));
                     },
                   );
                 },

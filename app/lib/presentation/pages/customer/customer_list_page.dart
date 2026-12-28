@@ -217,7 +217,9 @@ class _CustomerListPageState extends State<CustomerListPage> {
                 ),
                 child: TextField(
                   controller: _searchController,
-                  onChanged: (_) => _loadCustomers(),
+                  onChanged: (query) => context
+                      .read<CustomerListBloc>()
+                      .add(CustomerListSearchChanged(query)),
                   decoration: InputDecoration(
                     hintText: l10n.customerListSearchHint,
                     hintStyle: TextStyle(color: context.textSecondary, fontSize: 14),

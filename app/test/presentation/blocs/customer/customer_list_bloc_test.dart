@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -116,6 +118,7 @@ void main() {
           await Future<void>.delayed(Duration.zero);
           bloc.add(const CustomerListSearchChanged(''));
         },
+        wait: CustomerListBloc.searchDelay * 2,
         verify: (_) {
           verify(() => repository.getCustomers(
                 'store-1',
@@ -153,6 +156,7 @@ void main() {
           await Future<void>.delayed(Duration.zero);
           bloc.add(const CustomerListSearchChanged('ali'));
         },
+        wait: CustomerListBloc.searchDelay * 2,
         verify: (_) {
           verify(() => repository.getCustomers(
                 'store-1',
@@ -161,6 +165,51 @@ void main() {
               )).called(1);
         },
       );
+    });
+
+    test('should ask the server once when letters follow each other quickly',
+        () async {
+      final asked = <String?>[];
+      when(() => repository.getCustomers(
+            any(),
+            page: any(named: 'page'),
+            search: any(named: 'search'),
+          )).thenAnswer((call) async {
+        asked.add(call.namedArguments[#search] as String?);
+        return (data: [customer], total: 1, totalPages: 1);
+      });
+      final bloc = CustomerListBloc(customerRepository: repository);
+      addTearDown(bloc.close);
+
+      for (final text in ['а', 'ал', 'али ']) {
+        bloc.add(CustomerListSearchChanged(text));
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      await Future<void>.delayed(CustomerListBloc.searchDelay * 2);
+
+      expect(asked, ['али']);
+    });
+
+    test('should keep the newest result when an older answer comes later',
+        () async {
+      final slow =
+          Completer<({List<Customer> data, int total, int totalPages})>();
+      when(() => repository.getCustomers('store-1', page: 1, search: 'а'))
+          .thenAnswer((_) => slow.future);
+      when(() => repository.getCustomers('store-1', page: 1, search: 'али'))
+          .thenAnswer((_) async => (data: [customer], total: 1, totalPages: 1));
+      final bloc = CustomerListBloc(customerRepository: repository);
+      addTearDown(bloc.close);
+
+      bloc.add(const CustomerListLoadRequested(storeId: 'store-1', search: 'а'));
+      await Future<void>.delayed(Duration.zero);
+      bloc.add(
+          const CustomerListLoadRequested(storeId: 'store-1', search: 'али'));
+      await Future<void>.delayed(Duration.zero);
+      slow.complete((data: <Customer>[], total: 0, totalPages: 0));
+      await Future<void>.delayed(Duration.zero);
+
+      expect((bloc.state as CustomerListLoaded).search, 'али');
     });
 
     group('CustomerCreateRequested', () {
