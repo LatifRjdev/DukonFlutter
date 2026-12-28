@@ -18,9 +18,13 @@ class ProductListLoadRequested extends ProductListEvent {
 
 class ProductListSearchChanged extends ProductListEvent {
   final String query;
-  const ProductListSearchChanged(this.query);
+
+  /// Skips the pause that waits for typing to end. For a scanned barcode,
+  /// which arrives whole.
+  final bool immediate;
+  const ProductListSearchChanged(this.query, {this.immediate = false});
   @override
-  List<Object?> get props => [query];
+  List<Object?> get props => [query, immediate];
 }
 
 class ProductListCategoryFilterChanged extends ProductListEvent {

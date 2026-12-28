@@ -1,9 +1,10 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { SentryModule } from '@sentry/nestjs/setup';
-import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { ScheduleModule } from '@nestjs/schedule';
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
+import { ClientThrottlerGuard } from './common/guards/client-throttler.guard';
 import { QueryCounterInterceptor } from './common/interceptors/query-counter.interceptor';
 import { HideCostInterceptor } from './common/interceptors/hide-cost.interceptor';
 import { SentryUserContextInterceptor } from './common/interceptors/sentry-user-context.interceptor';
@@ -50,7 +51,8 @@ import { EcommerceModule } from './modules/ecommerce/ecommerce.module';
     // fires ~3-5 calls). 300 req/min ≈ 5 req/sec sustained is enough
     // headroom for a single-cashier shift without weakening abuse
     // protection (auth endpoints have their own per-route stricter
-    // throttles set via @Throttle).
+    // throttles set via @Throttle). Counted per person or address, see
+    // ClientThrottlerGuard.
     ThrottlerModule.forRoot([{ ttl: 60000, limit: 300 }]),
     ScheduleModule.forRoot(),
     PrismaModule,
@@ -93,7 +95,7 @@ import { EcommerceModule } from './modules/ecommerce/ecommerce.module';
     { provide: APP_INTERCEPTOR, useClass: HideCostInterceptor },
     {
       provide: APP_GUARD,
-      useClass: ThrottlerGuard,
+      useClass: ClientThrottlerGuard,
     },
   ],
 })

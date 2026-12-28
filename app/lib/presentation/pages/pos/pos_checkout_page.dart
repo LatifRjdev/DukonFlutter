@@ -395,7 +395,9 @@ class _PosCheckoutPageState extends State<PosCheckoutPage> {
                             context,
                             onScanned: (barcode) {
                               _searchController.text = barcode;
-                              _onSearchChanged();
+                              if (_storeId == null) return;
+                              context.read<ProductListBloc>().add(
+                                  ProductListSearchChanged(barcode, immediate: true));
                             },
                           );
                         },

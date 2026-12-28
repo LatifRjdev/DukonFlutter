@@ -8,6 +8,12 @@ class ProductListBloc extends Bloc<ProductListEvent, ProductListState> {
   final ProductRepository _productRepository;
   String _storeId = '';
 
+  /// How long typing has to pause before the search is sent.
+  static const searchDelay = Duration(milliseconds: 300);
+
+  /// Tells a waiting search that something newer has replaced it.
+  int _searchNo = 0;
+
   /// The request currently being served, if any.
   ///
   /// Two screens share this bloc and both load it: the Товары tab and the POS
@@ -21,6 +27,9 @@ class ProductListBloc extends Bloc<ProductListEvent, ProductListState> {
   /// filter or another page differs by [ProductListLoadRequested]'s props and
   /// still goes through, as does any repeat once the first has finished — so
   /// pull to refresh keeps working.
+  ///
+  /// Also decides whose answer is shown: a slow answer to an older request must
+  /// not replace the list that was asked for last.
   ProductListLoadRequested? _inFlight;
 
   ProductListBloc({required ProductRepository productRepository})
@@ -32,7 +41,12 @@ class ProductListBloc extends Bloc<ProductListEvent, ProductListState> {
     on<ProductDeleteRequested>(_onDeleteRequested);
   }
 
-  Future<void> _onLoadRequested(ProductListLoadRequested event, Emitter<ProductListState> emit) async {
+  Future<void> _onLoadRequested(ProductListLoadRequested event, Emitter<ProductListState> emit) {
+    _searchNo++;
+    return _load(event, emit);
+  }
+
+  Future<void> _load(ProductListLoadRequested event, Emitter<ProductListState> emit) async {
     if (_inFlight == event) return;
     _inFlight = event;
     _storeId = event.storeId;
@@ -44,6 +58,7 @@ class ProductListBloc extends Bloc<ProductListEvent, ProductListState> {
         search: event.search,
         categoryId: event.categoryId,
       );
+      if (_inFlight != event) return;
       emit(ProductListLoaded(
         products: result.data,
         total: result.total,
@@ -53,6 +68,7 @@ class ProductListBloc extends Bloc<ProductListEvent, ProductListState> {
         categoryId: event.categoryId,
       ));
     } catch (e) {
+      if (_inFlight != event) return;
       emit(ProductListError(mapErrorToAppMessage(e)));
     } finally {
       // Cleared even on failure, so a retry of the same request is allowed.
@@ -61,7 +77,10 @@ class ProductListBloc extends Bloc<ProductListEvent, ProductListState> {
   }
 
   Future<void> _onSearchChanged(ProductListSearchChanged event, Emitter<ProductListState> emit) async {
-    add(ProductListLoadRequested(storeId: _storeId, search: event.query));
+    final searchNo = ++_searchNo;
+    if (!event.immediate) await Future<void>.delayed(searchDelay);
+    if (searchNo != _searchNo || emit.isDone) return;
+    await _load(ProductListLoadRequested(storeId: _storeId, search: event.query), emit);
   }
 
   Future<void> _onCategoryFilterChanged(ProductListCategoryFilterChanged event, Emitter<ProductListState> emit) async {

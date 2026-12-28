@@ -216,7 +216,7 @@ class _ProductListPageState extends State<ProductListPage> {
                               context,
                               onScanned: (barcode) {
                                 _searchController.text = barcode;
-                                context.read<ProductListBloc>().add(ProductListSearchChanged(barcode));
+                                context.read<ProductListBloc>().add(ProductListSearchChanged(barcode, immediate: true));
                               },
                             );
                           },

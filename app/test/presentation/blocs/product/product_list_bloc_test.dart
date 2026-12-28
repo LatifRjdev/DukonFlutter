@@ -198,6 +198,7 @@ void main() {
           await Future<void>.delayed(Duration.zero);
           bloc.add(const ProductListSearchChanged('bread'));
         },
+        wait: ProductListBloc.searchDelay * 2,
         expect: () => [
           isA<ProductListLoading>(),
           isA<ProductListLoaded>(),
@@ -241,11 +242,99 @@ void main() {
         },
         build: () => ProductListBloc(productRepository: repository),
         act: (bloc) => bloc.add(const ProductListSearchChanged('x')),
+        wait: ProductListBloc.searchDelay * 2,
         expect: () => [
           isA<ProductListLoading>(),
           isA<ProductListLoaded>(),
         ],
       );
+    });
+
+    group('typing a search', () {
+      late List<String?> asked;
+      late Map<String, Completer<({List<Product> data, int total, int totalPages})>>
+          answers;
+
+      ({List<Product> data, int total, int totalPages}) found(String id) =>
+          (data: [mkProduct(id: id)], total: 1, totalPages: 1);
+
+      setUp(() {
+        asked = [];
+        answers = {};
+        when(() => repository.getProducts(
+              any(),
+              page: any(named: 'page'),
+              limit: any(named: 'limit'),
+              search: any(named: 'search'),
+              categoryId: any(named: 'categoryId'),
+              inStock: any(named: 'inStock'),
+              lowStock: any(named: 'lowStock'),
+              sortBy: any(named: 'sortBy'),
+              sortOrder: any(named: 'sortOrder'),
+            )).thenAnswer((call) {
+          final search = call.namedArguments[#search] as String?;
+          asked.add(search);
+          return (answers[search ?? ''] = Completer()).future;
+        });
+      });
+
+      ProductListBloc open() {
+        final bloc = ProductListBloc(productRepository: repository);
+        addTearDown(bloc.close);
+        return bloc;
+      }
+
+      test('should ask the server once when letters follow each other quickly',
+          () async {
+        final bloc = open();
+        for (final text in ['м', 'мо', 'мол']) {
+          bloc.add(ProductListSearchChanged(text));
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+        }
+        await Future<void>.delayed(ProductListBloc.searchDelay * 2);
+
+        expect(asked, ['мол']);
+      });
+
+      test('should not wait when the search is a scanned barcode', () async {
+        final bloc = open();
+        // The scan also lands in the text field, which reports it as typing.
+        bloc.add(const ProductListSearchChanged('4700'));
+        bloc.add(const ProductListSearchChanged('4700', immediate: true));
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        expect(asked, ['4700']);
+
+        await Future<void>.delayed(ProductListBloc.searchDelay * 2);
+        expect(asked, ['4700']);
+      });
+
+      test('should drop a waiting search when the list is loaded meanwhile',
+          () async {
+        final bloc = open();
+        bloc.add(const ProductListSearchChanged('мол'));
+        bloc.add(const ProductListLoadRequested(storeId: 'store-1'));
+        await Future<void>.delayed(ProductListBloc.searchDelay * 2);
+
+        expect(asked, [null]);
+      });
+
+      test('should keep the newest result when an older answer comes later',
+          () async {
+        final bloc = open();
+        bloc.add(const ProductListSearchChanged('хл', immediate: true));
+        await Future<void>.delayed(Duration.zero);
+        bloc.add(const ProductListSearchChanged('хлеб', immediate: true));
+        await Future<void>.delayed(Duration.zero);
+
+        answers['хлеб']!.complete(found('bread'));
+        await Future<void>.delayed(Duration.zero);
+        answers['хл']!.complete(found('other'));
+        await Future<void>.delayed(Duration.zero);
+
+        final state = bloc.state as ProductListLoaded;
+        expect(state.search, 'хлеб');
+        expect(state.products.single.id, 'bread');
+      });
     });
 
     group('ProductListCategoryFilterChanged', () {

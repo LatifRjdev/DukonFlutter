@@ -186,48 +186,6 @@ void main() {
     });
   });
 
-  group('refreshToken', () {
-    test('saves the new tokens locally (but not a user) and returns them',
-        () async {
-      final tokens = (accessToken: 'new-access', refreshToken: 'new-refresh');
-      when(() => remote.refreshToken(any())).thenAnswer((_) async => tokens);
-
-      final result = await repo.refreshToken('old-refresh');
-
-      expect(result, tokens);
-      verify(() => local.saveTokens(
-            accessToken: 'new-access',
-            refreshToken: 'new-refresh',
-          )).called(1);
-      verifyNever(() => local.saveUser(any()));
-    });
-
-    test('forwards the given token to the remote datasource', () async {
-      when(() => remote.refreshToken(any())).thenAnswer(
-        (_) async => (accessToken: 'a', refreshToken: 'r'),
-      );
-
-      await repo.refreshToken('the-refresh-token');
-
-      verify(() => remote.refreshToken('the-refresh-token')).called(1);
-    });
-
-    test('propagates UnauthorizedException when the refresh token is dead',
-        () async {
-      when(() => remote.refreshToken(any()))
-          .thenThrow(const UnauthorizedException('Refresh token expired'));
-
-      expect(
-        () => repo.refreshToken('dead-token'),
-        throwsA(isA<UnauthorizedException>()),
-      );
-      verifyNever(() => local.saveTokens(
-            accessToken: any(named: 'accessToken'),
-            refreshToken: any(named: 'refreshToken'),
-          ));
-    });
-  });
-
   group('logout', () {
     test('clears local tokens and user after a successful remote logout',
         () async {

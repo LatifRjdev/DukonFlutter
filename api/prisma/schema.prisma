@@ -39,13 +39,17 @@ model User {
   @@map("users")
 }
 
+/// One row is one sign-in on one device; `id` is the `sid` in its refresh token.
 model RefreshToken {
-  id        String   @id @default(uuid())
-  token     String   @unique
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  expiresAt DateTime
-  createdAt DateTime @default(now())
+  id            String   @id @default(uuid())
+  /// `jti` of the only refresh token that is valid now.
+  token         String   @unique
+  /// `jti` of the one before it, still accepted in case the reply was lost.
+  previousToken String?
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt     DateTime
+  createdAt     DateTime @default(now())
 
   @@index([userId])
   @@map("refresh_tokens")
@@ -411,6 +415,7 @@ model Sale {
   @@unique([storeId, externalOrderId])
   @@index([storeId, createdAt])
   @@index([customerId])
+  @@index([shiftId])
   @@map("sales")
 }
 
@@ -453,6 +458,8 @@ model SaleItem {
   // re-incrementing stock and re-crediting customer debt/totalSpent.
   refundedQuantity Int      @default(0)
 
+  @@index([saleId])
+  @@index([productId])
   @@map("sale_items")
 }
 
@@ -761,6 +768,7 @@ model LoyaltyTransaction {
 
   @@index([customerId, createdAt(sort: Desc)])
   @@index([expiresAt])
+  @@index([saleId])
   @@map("loyalty_transactions")
 }
 

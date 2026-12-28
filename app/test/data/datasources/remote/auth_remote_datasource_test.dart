@@ -321,57 +321,6 @@ void main() {
     });
   });
 
-  group('refreshToken', () {
-    test('returns fresh access + refresh tokens on success', () async {
-      when(() => dio.post(
-            any(),
-            data: any(named: 'data'),
-          )).thenAnswer((_) async => resp({
-            'accessToken': 'new-access',
-            'refreshToken': 'new-refresh',
-          }));
-
-      final result = await ds.refreshToken('old-refresh-token');
-
-      expect(result.accessToken, 'new-access');
-      expect(result.refreshToken, 'new-refresh');
-    });
-
-    test('sends the given token in the refreshToken body field', () async {
-      when(() => dio.post(
-            any(),
-            data: any(named: 'data'),
-          )).thenAnswer((_) async => resp({
-            'accessToken': 'new-access',
-            'refreshToken': 'new-refresh',
-          }));
-
-      await ds.refreshToken('old-refresh-token');
-
-      final captured = verify(() => dio.post(
-            ApiEndpoints.refresh,
-            data: captureAny(named: 'data'),
-          )).captured;
-      final data = captured.single as Map<String, dynamic>;
-      expect(data['refreshToken'], 'old-refresh-token');
-    });
-
-    test('throws UnauthorizedException when refresh token is rejected',
-        () async {
-      when(() => dio.post(
-            any(),
-            data: any(named: 'data'),
-          )).thenThrow(dioError(
-        response: resp({'message': 'Refresh token expired'}, statusCode: 401),
-      ));
-
-      expect(
-        () => ds.refreshToken('expired-token'),
-        throwsA(isA<UnauthorizedException>()),
-      );
-    });
-  });
-
   group('logout', () {
     test('completes without error on success', () async {
       when(() => dio.post(any())).thenAnswer((_) async => resp(null));

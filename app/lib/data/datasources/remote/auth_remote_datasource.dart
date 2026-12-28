@@ -17,10 +17,6 @@ abstract class AuthRemoteDatasource {
     required String password,
   });
 
-  Future<({String accessToken, String refreshToken})> refreshToken(
-    String refreshToken,
-  );
-
   Future<void> logout();
 
   /// `DELETE /users/me` — destroys the account, the stores this user owns and
@@ -111,26 +107,6 @@ class AuthRemoteDatasourceImpl implements AuthRemoteDatasource {
       final data = response.data as Map<String, dynamic>;
       return (
         user: _mapUser(data['user'] as Map<String, dynamic>),
-        accessToken: data['accessToken'] as String,
-        refreshToken: data['refreshToken'] as String,
-      );
-    } on DioException catch (e) {
-      throw _handleDioError(e);
-    }
-  }
-
-  @override
-  Future<({String accessToken, String refreshToken})> refreshToken(
-    String token,
-  ) async {
-    try {
-      final response = await _dioClient.post(
-        ApiEndpoints.refresh,
-        data: {'refreshToken': token},
-      );
-
-      final data = response.data as Map<String, dynamic>;
-      return (
         accessToken: data['accessToken'] as String,
         refreshToken: data['refreshToken'] as String,
       );

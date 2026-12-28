@@ -47,9 +47,10 @@ export class AuthController {
   @ApiOperation({ summary: 'Refresh access token' })
   async refresh(
     @Body() dto: RefreshTokenDto,
-    @CurrentUser() user: { id: string; phone: string; tokenId: string },
+    @CurrentUser()
+    user: { id: string; phone: string; sessionId: string; tokenId: string },
   ) {
-    return this.authService.refresh(user.id, user.phone, user.tokenId);
+    return this.authService.refresh(user);
   }
 
   @Post('logout')

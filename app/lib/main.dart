@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
@@ -69,6 +71,8 @@ Future<void> _runApp() async {
   } catch (e) {
     debugPrint('Firebase.initializeApp failed: $e');
   }
+  // FCM wants this registered before the app runs.
+  FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
 
   // Fail fast on release builds configured with an insecure base URL — prevents
   // shipping a build that still points at the dev loopback or any plain http://
@@ -89,39 +93,6 @@ Future<void> _runApp() async {
   // Initialize dependency injection (registers all datasources, repos, blocs)
   await initDependencies();
 
-  // Initialize local notifications
-  await sl<NotificationService>().init();
-  await sl<NotificationService>().requestPermission();
-
-  // Register background message handler before any other FCM setup.
-  FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
-
-  // Register FCM token with backend (non-blocking)
-  try {
-    final fcmToken = await FirebaseMessaging.instance.getToken();
-    if (fcmToken != null) {
-      final platform =
-          defaultTargetPlatform == TargetPlatform.iOS ? 'IOS' : 'ANDROID';
-      try {
-        await sl<DioClient>().post(
-          '/users/me/fcm-token',
-          data: {'token': fcmToken, 'platform': platform},
-        );
-      } catch (_) {
-        // Non-blocking — token registration can fail silently
-      }
-    }
-  } catch (_) {
-    // Firebase may not be initialized — skip FCM token registration
-  }
-
-  // Wire foreground display, token refresh, and tap navigation.
-  try {
-    await sl<NotificationService>().initFcm(sl<DioClient>(), AppRouter.router);
-  } catch (_) {
-    // Gracefully skip if Firebase is not initialised (e.g., missing config files).
-  }
-
   // SPEC.md #14 — read the language saved by the language settings screen
   // so it actually applies on this cold start, instead of always rendering
   // in the hardcoded default regardless of what the user picked and saved.
@@ -135,6 +106,39 @@ Future<void> _runApp() async {
   // SyncEngine.start() / dispose() are managed by _AppLifecycleHost so the
   // broadcast StreamController is closed deterministically on teardown.
   runApp(_AppLifecycleHost(child: DukonProApp(locale: locale)));
+
+  // Only after the first frame. It waits for the permission dialog, for
+  // Google and for our server, and the till must open without any of them.
+  WidgetsBinding.instance
+      .addPostFrameCallback((_) => unawaited(_setUpNotifications()));
+}
+
+Future<void> _setUpNotifications() async {
+  final notifications = sl<NotificationService>();
+  await notifications.init();
+
+  // Foreground display, token refresh and tap navigation. Before the
+  // permission dialog, so a tapped notification opens without waiting for it.
+  try {
+    await notifications.initFcm(sl<DioClient>(), AppRouter.router);
+  } catch (_) {
+    // Gracefully skip if Firebase is not initialised (e.g., missing config files).
+  }
+
+  await notifications.requestPermission();
+
+  try {
+    final fcmToken = await FirebaseMessaging.instance.getToken();
+    if (fcmToken == null) return;
+    final platform =
+        defaultTargetPlatform == TargetPlatform.iOS ? 'IOS' : 'ANDROID';
+    await sl<DioClient>().post(
+      '/users/me/fcm-token',
+      data: {'token': fcmToken, 'platform': platform},
+    );
+  } catch (_) {
+    // No Firebase or no network. The next start tries again.
+  }
 }
 
 /// Owns process-lifetime resources that must be bound to the Flutter widget
