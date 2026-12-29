@@ -3,6 +3,7 @@ import { Test } from '@nestjs/testing';
 import { Logger, BadRequestException, NotFoundException } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
 import { UsersService } from './users.service';
+import { AuthService } from '../auth/auth.service';
 import { OtpService } from '../auth/otp.service';
 import { PrismaService } from '../../prisma/prisma.service';
 
@@ -50,6 +51,8 @@ function makePrismaFake() {
   };
 }
 
+const TOKENS = { accessToken: 'new-access', refreshToken: 'new-refresh' };
+
 describe('UsersService', () => {
   let service: UsersService;
   let prisma: ReturnType<typeof makePrismaFake>;
@@ -62,6 +65,10 @@ describe('UsersService', () => {
         UsersService,
         { provide: PrismaService, useValue: prisma },
         { provide: OtpService, useValue: {} },
+        {
+          provide: AuthService,
+          useValue: { startSessionAfter: () => Promise.resolve(TOKENS) },
+        },
       ],
     }).compile();
     service = moduleRef.get(UsersService);
@@ -131,7 +138,10 @@ describe('UsersService', () => {
         'brandNewPass456',
       );
 
-      expect(result).toEqual({ message: 'Password changed successfully' });
+      expect(result).toEqual({
+        message: 'Password changed successfully',
+        ...TOKENS,
+      });
       const after = prisma._users.get('user-1')!.password;
       expect(after).not.toBe(before);
       // Newly stored hash must verify against the new plaintext, not the old.

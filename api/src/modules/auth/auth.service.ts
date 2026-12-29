@@ -1,6 +1,7 @@
 import {
   Injectable,
   ConflictException,
+  ForbiddenException,
   UnauthorizedException,
   BadRequestException,
   Logger,
@@ -12,8 +13,10 @@ import { v4 as uuidv4 } from 'uuid';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
+import { AcceptInviteDto } from './dto/accept-invite.dto';
+import { InviteService } from './invite.service';
 import { OtpService } from './otp.service';
-import { OtpType } from '@prisma/client';
+import { OtpType, User } from '@prisma/client';
 import * as Sentry from '@sentry/nestjs';
 
 /** a***@mail.ru: enough to know which mailbox to open, not to learn it. */
@@ -30,6 +33,7 @@ export class AuthService {
     private jwtService: JwtService,
     private configService: ConfigService,
     private otpService: OtpService,
+    private inviteService: InviteService,
   ) {}
 
   async register(dto: RegisterDto) {
@@ -52,17 +56,14 @@ export class AuthService {
       },
     });
 
-    const tokens = await this.generateTokens(user.id, user.phone, user.isAdmin);
-    return {
-      user: {
-        id: user.id,
-        phone: user.phone,
-        name: user.name,
-        email: user.email,
-        isAdmin: user.isAdmin,
-      },
-      ...tokens,
-    };
+    return this.signIn(user);
+  }
+
+  /** First sign-in of a person whom a shop added as staff. */
+  async acceptInvite(dto: AcceptInviteDto) {
+    return this.signIn(
+      await this.inviteService.redeem(dto.phone, dto.code, dto.password),
+    );
   }
 
   async login(dto: LoginDto) {
@@ -74,13 +75,15 @@ export class AuthService {
       throw new UnauthorizedException('Invalid phone or password');
     }
 
-    if (!user.isActive) {
-      throw new UnauthorizedException('Account is deactivated');
-    }
-
     const isPasswordValid = await bcrypt.compare(dto.password, user.password);
     if (!isPasswordValid) {
       throw new UnauthorizedException('Invalid phone or password');
+    }
+
+    // After the password, so that only the owner of the account learns it. Not
+    // 401, which the app shows as a wrong password.
+    if (!user.isActive) {
+      throw new ForbiddenException('Account is deactivated');
     }
 
     Sentry.addBreadcrumb({
@@ -89,6 +92,10 @@ export class AuthService {
       data: { userId: user.id },
     });
 
+    return this.signIn(user);
+  }
+
+  private async signIn(user: User) {
     const tokens = await this.generateTokens(user.id, user.phone, user.isAdmin);
     return {
       user: {
@@ -223,16 +230,30 @@ export class AuthService {
     return { message: 'Пароль успешно изменён' };
   }
 
+  /**
+   * A session for the device that has just revoked all the others at
+   * `revokedAt`. Token times are whole seconds, so a token issued within that
+   * second counts as revoked: these are dated the second after.
+   */
+  startSessionAfter(
+    revokedAt: Date,
+    user: { id: string; phone: string; isAdmin: boolean },
+  ) {
+    const issuedAt = Math.floor(revokedAt.getTime() / 1000) + 1;
+    return this.generateTokens(user.id, user.phone, user.isAdmin, issuedAt);
+  }
+
   /** Starts a session: one row, and the first access+refresh pair for it. */
   private async generateTokens(
     userId: string,
     phone: string,
     isAdmin: boolean = false,
+    issuedAt?: number,
   ) {
     const { id, token } = await this.prisma.refreshToken.create({
       data: { token: uuidv4(), userId, expiresAt: this.refreshExpiry() },
     });
-    return this.signTokens(userId, phone, isAdmin, id, token);
+    return this.signTokens(userId, phone, isAdmin, id, token, issuedAt);
   }
 
   private refreshExpiry() {
@@ -254,17 +275,19 @@ export class AuthService {
     isAdmin: boolean,
     sid: string,
     jti: string,
+    issuedAt?: number,
   ) {
+    const iat = issuedAt && { iat: issuedAt };
     const [accessToken, refreshToken] = await Promise.all([
       this.jwtService.signAsync(
-        { sub: userId, phone, isAdmin },
+        { sub: userId, phone, isAdmin, ...iat },
         {
           secret: this.configService.getOrThrow<string>('JWT_ACCESS_SECRET'),
           expiresIn: '15m',
         },
       ),
       this.jwtService.signAsync(
-        { sub: userId, phone, sid, jti },
+        { sub: userId, phone, sid, jti, ...iat },
         {
           secret: this.configService.getOrThrow<string>('JWT_REFRESH_SECRET'),
           expiresIn: '7d',

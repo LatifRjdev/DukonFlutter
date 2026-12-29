@@ -221,7 +221,11 @@ export class AdminService {
     if (!user) throw new NotFoundException('User not found');
 
     await this.prisma.$transaction([
-      this.prisma.user.update({ where: { id }, data: { isActive: false } }),
+      this.prisma.user.update({
+        where: { id },
+        // Or a shop's invite code would let a blocked person in.
+        data: { isActive: false, invitePending: false },
+      }),
       this.prisma.refreshToken.deleteMany({ where: { userId: id } }),
     ]);
     return { id, isActive: false };
@@ -260,6 +264,7 @@ export class AdminService {
       where: { id },
       data: {
         isActive: false,
+        invitePending: false,
         phone: `deleted_${id}`,
         email: null,
       },

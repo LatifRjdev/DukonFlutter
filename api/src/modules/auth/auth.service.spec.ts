@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   ConflictException,
+  ForbiddenException,
   Logger,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -9,6 +10,7 @@ import { ConfigService } from '@nestjs/config';
 import * as bcrypt from 'bcrypt';
 
 import { AuthService } from './auth.service';
+import { InviteService } from './invite.service';
 import { OtpService } from './otp.service';
 import { PrismaService } from '../../prisma/prisma.service';
 
@@ -160,6 +162,8 @@ describe('AuthService', () => {
         { provide: PrismaService, useValue: prisma },
         { provide: JwtService, useValue: jwt },
         { provide: ConfigService, useValue: buildFakeConfig() },
+        // Covered by test/staff-invite.e2e-spec.ts.
+        { provide: InviteService, useValue: {} },
         {
           provide: OtpService,
           useValue: {
@@ -246,6 +250,24 @@ describe('AuthService', () => {
           password: validRegisterDto.password,
         }),
       ).rejects.toBeInstanceOf(UnauthorizedException);
+    });
+
+    describe('when the account is deactivated', () => {
+      beforeEach(() => {
+        prisma.__users[0].isActive = false;
+      });
+
+      it('should throw ForbiddenException when the password is right', async () => {
+        await expect(service.login(validRegisterDto)).rejects.toBeInstanceOf(
+          ForbiddenException,
+        );
+      });
+
+      it('should not reveal it when the password is wrong', async () => {
+        await expect(
+          service.login({ ...validRegisterDto, password: 'WrongPassword123' }),
+        ).rejects.toBeInstanceOf(UnauthorizedException);
+      });
     });
 
     it('should include isAdmin in response user payload', async () => {

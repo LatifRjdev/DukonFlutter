@@ -71,7 +71,11 @@ export class UsersController {
 
   @Put('me/password')
   @ApiOperation({ summary: 'Change current user password' })
-  @ApiResponse({ status: 200, description: 'Password changed successfully' })
+  @ApiResponse({
+    status: 200,
+    description:
+      'Password changed. All sessions end; the new tokens are for this device',
+  })
   async changePassword(
     @CurrentUser('id') userId: string,
     @Body() dto: ChangePasswordDto,
