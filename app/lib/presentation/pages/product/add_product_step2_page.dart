@@ -35,6 +35,22 @@ class _AddProductStep2PageState extends State<AddProductStep2Page> {
         {'value': 'PACK', 'label': l10n.unitPack},
       ];
 
+  /// Filled in when editing. Empty fields would have to be typed again, and
+  /// the unit would silently go back to pieces.
+  @override
+  void initState() {
+    super.initState();
+    final data = context.read<ProductFormBloc>().state.productData;
+    String price(String key) => switch (data[key]) {
+          final num value => moneyInputText(value.toDouble()),
+          _ => '',
+        };
+    _costPriceController.text = price('costPrice');
+    _sellPriceController.text = price('sellPrice');
+    _wholesalePriceController.text = price('wholesalePrice');
+    _selectedUnit = data['unit'] as String? ?? _selectedUnit;
+  }
+
   @override
   void dispose() {
     _costPriceController.dispose();
@@ -50,7 +66,7 @@ class _AddProductStep2PageState extends State<AddProductStep2Page> {
         data: {
           'costPrice': tryParseAmount(_costPriceController.text) ?? 0,
           'sellPrice': tryParseAmount(_sellPriceController.text) ?? 0,
-          'wholesalePrice': tryParseAmount(_wholesalePriceController.text) ?? 0,
+          'wholesalePrice': tryParseAmount(_wholesalePriceController.text),
           'unit': _selectedUnit,
         },
       ));
@@ -63,7 +79,9 @@ class _AddProductStep2PageState extends State<AddProductStep2Page> {
     final l10n = AppLocalizations.of(context)!;
     return Scaffold(
       appBar: AppBar(
-        title: Text(l10n.newProductTitle),
+        title: Text(context.read<ProductFormBloc>().state.isEditing
+            ? l10n.editProduct
+            : l10n.newProductTitle),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () => context.pop(),

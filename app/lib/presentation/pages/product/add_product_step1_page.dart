@@ -111,16 +111,22 @@ class _AddProductStep1PageState extends State<AddProductStep1Page> {
     }
   }
 
+  String? _textOrNull(TextEditingController controller) {
+    final text = controller.text.trim();
+    return text.isEmpty ? null : text;
+  }
+
   void _next() {
     if (_formKey.currentState?.validate() ?? false) {
       context.read<ProductFormBloc>().add(ProductFormSaveStep(
         step: 0,
         data: {
-          'name': _nameController.text,
-          'sku': _skuController.text,
-          'barcode': _barcodeController.text,
+          'name': _nameController.text.trim(),
+          // Codes are unique in a shop, and an empty one counts as a code.
+          'sku': _textOrNull(_skuController),
+          'barcode': _textOrNull(_barcodeController),
           'categoryId': _selectedCategoryId,
-          'description': _descriptionController.text,
+          'description': _textOrNull(_descriptionController),
         },
       ));
       context.push('/products/add/step2');

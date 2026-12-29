@@ -4,6 +4,8 @@
 // caller already knew which product to receive stock for.
 import 'package:bloc_test/bloc_test.dart';
 import 'package:dukonpro/domain/entities/product.dart';
+import 'package:dukonpro/domain/repositories/product_repository.dart';
+import 'package:dukonpro/domain/repositories/stock_repository.dart';
 import 'package:dukonpro/presentation/blocs/product/product_list_bloc.dart';
 import 'package:dukonpro/presentation/blocs/product/product_list_event.dart';
 import 'package:dukonpro/presentation/blocs/product/product_list_state.dart';
@@ -26,6 +28,10 @@ class MockStockIntakeBloc extends MockBloc<StockIntakeEvent, StockIntakeState>
 class MockProductListBloc extends MockBloc<ProductListEvent, ProductListState>
     implements ProductListBloc {}
 
+class _Stock extends Mock implements StockRepository {}
+
+class _Products extends Mock implements ProductRepository {}
+
 void main() {
   Product mkProduct({String id = 'prod-1'}) => Product(
         id: id,
@@ -39,6 +45,7 @@ void main() {
 
   setUpAll(() {
     registerFallbackValue(StockIntakeReset());
+    registerFallbackValue(<String, dynamic>{});
   });
 
   late MockStoreBloc storeBloc;
@@ -129,6 +136,58 @@ void main() {
 
       verifyNever(() => stockBloc.add(any(that: isA<StockIntakeSelectProduct>())));
       expect(find.text('Найдите товар для оформления прихода'), findsOneWidget);
+    });
+
+    group('with a real bloc', () {
+      late _Stock stock;
+
+      Future<void> open(WidgetTester tester, {StockIntakeBloc? bloc}) async {
+        stock = _Stock();
+        final intake = bloc ??
+            StockIntakeBloc(
+              stockRepository: stock,
+              productRepository: _Products(),
+            );
+        await pumpPageWithTheme(
+          tester,
+          StockIntakePage(product: mkProduct()),
+          brightness: Brightness.light,
+          wrap: (child) => MultiBlocProvider(
+            providers: [
+              BlocProvider<StoreBloc>.value(value: storeBloc),
+              BlocProvider<StockIntakeBloc>.value(value: intake),
+              BlocProvider<ProductListBloc>.value(value: productListBloc),
+            ],
+            child: child,
+          ),
+        );
+      }
+
+      testWidgets('should not carry over an intake that was abandoned',
+          (tester) async {
+        final bloc = StockIntakeBloc(
+          stockRepository: _Stock(),
+          productRepository: _Products(),
+        )
+          ..add(StockIntakeSelectProduct(mkProduct(id: 'other')))
+          ..add(const StockIntakeSetQuantity(24));
+
+        await open(tester, bloc: bloc);
+
+        expect(bloc.state.selectedProduct?.id, 'prod-1');
+        expect(bloc.state.quantity, 0);
+      });
+
+      testWidgets('should refuse a fractional quantity', (tester) async {
+        await open(tester);
+
+        await tester.enterText(find.byType(TextField).at(1), '10,5');
+        await tester.pump();
+
+        expect(find.text('Только целое число'), findsOneWidget);
+        await tester.tap(find.text('Сохранить'));
+        verifyNever(() => stock.createStockMovement(any(), any(), any()));
+      });
     });
   });
 }

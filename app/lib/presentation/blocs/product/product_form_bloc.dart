@@ -40,7 +40,11 @@ class ProductFormBloc extends Bloc<ProductFormEvent, ProductFormState> {
         await _productRepository.updateProduct(
           event.storeId,
           state.editingProductId!,
-          state.productData,
+          // Sales may have gone through since the form was opened, so stock
+          // nobody corrected must not be written back.
+          Map.of(state.productData)
+            ..removeWhere((key, value) =>
+                key == 'quantity' && value == state.originalQuantity),
         );
       } else {
         await _productRepository.createProduct(event.storeId, state.productData);
@@ -59,6 +63,7 @@ class ProductFormBloc extends Bloc<ProductFormEvent, ProductFormState> {
         isLoading: false,
         productData: _productToFormData(product),
         editingProductId: product.id,
+        originalQuantity: product.quantity,
       ));
     } catch (e) {
       emit(state.copyWith(isLoading: false, error: mapErrorToAppMessage(e)));
@@ -74,6 +79,7 @@ class ProductFormBloc extends Bloc<ProductFormEvent, ProductFormState> {
       currentStep: 0,
       productData: _productToFormData(product),
       editingProductId: product.id,
+      originalQuantity: product.quantity,
       error: null,
     ));
   }

@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
 import '../../../core/errors/app_message.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/utils/whole_number.dart';
 import '../../../core/theme/theme_extensions.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/network/dio_client.dart';
@@ -12,6 +12,7 @@ import '../../../core/errors/error_messages.dart';
 import '../../l10n/app_message_l10n.dart';
 import '../../../injection.dart';
 import '../../widgets/common/barcode_scanner_sheet.dart';
+import '../../widgets/common/app_snackbar.dart';
 
 // ─── Models ──────────────────────────────────────────────────────────────────
 
@@ -413,8 +414,13 @@ class _CountScreenState extends State<_CountScreen> {
   /// shelf holds exactly what was expected.
   void _countLine(int i) {
     final product = widget.products[i];
-    final value = double.tryParse(_controllers[i].text);
+    final text = _controllers[i].text.trim();
+    final value = tryParseWholeNumber(text)?.toDouble();
     if (value == null) {
+      if (text.isNotEmpty) {
+        AppSnackbar.error(
+            context, AppLocalizations.of(context)!.wholeNumberOnlyError);
+      }
       _controllers[i].text =
           (product.actual ?? product.expected).toStringAsFixed(0);
       return;
@@ -556,9 +562,7 @@ class _CountScreenState extends State<_CountScreen> {
                         enabled: !widget.isSaving,
                         // Stock is kept in whole units.
                         keyboardType: TextInputType.number,
-                        inputFormatters: [
-                          FilteringTextInputFormatter.digitsOnly,
-                        ],
+                        inputFormatters: [quantityInputFormatter],
                         textAlign: TextAlign.center,
                         style: const TextStyle(
                             fontFamily: 'Inter', fontWeight: FontWeight.w600),

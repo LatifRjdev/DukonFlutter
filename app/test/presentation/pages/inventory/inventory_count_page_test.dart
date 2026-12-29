@@ -97,6 +97,20 @@ void main() {
     expect(server.sent, [('bread', 8)]);
   });
 
+  testWidgets('should refuse a fraction instead of counting ten times more',
+      (tester) async {
+    await startCount(tester);
+
+    await tester.enterText(find.byType(TextFormField).first, '1,5');
+    await tester.tap(find.byType(TextFormField).last);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('Только целое число'), findsOneWidget);
+    expect(server.sent, isEmpty);
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('should compare with the stock at the time of counting',
       (tester) async {
     await startCount(tester);

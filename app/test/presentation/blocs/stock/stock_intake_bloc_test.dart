@@ -482,4 +482,21 @@ void main() {
       );
     });
   });
+
+  test('should start from nothing when another product is picked', () async {
+    final bloc = StockIntakeBloc(
+      stockRepository: stockRepository,
+      productRepository: productRepository,
+    );
+    addTearDown(bloc.close);
+    bloc
+      ..add(StockIntakeSelectProduct(mkProduct()))
+      ..add(const StockIntakeSetQuantity(24))
+      ..add(StockIntakeSelectProduct(mkProduct(id: 'prod-2', costPrice: 3)));
+    await Future<void>.delayed(Duration.zero);
+
+    // The page clears the field, and 24 would have been received unseen.
+    expect(bloc.state.quantity, 0);
+    expect(bloc.state.unitCost, 3);
+  });
 }

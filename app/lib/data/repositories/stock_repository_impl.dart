@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:uuid/uuid.dart';
 import '../../core/constants/api_endpoints.dart';
 import '../../core/errors/exceptions.dart';
+import '../../core/network/api_list_response.dart';
 import '../../core/network/dio_client.dart';
 import '../../core/network/network_info.dart';
 import '../../domain/entities/stock_movement.dart';
@@ -39,9 +40,11 @@ class StockRepositoryImpl implements StockRepository {
           ApiEndpoints.stockMovements(storeId, productId),
           data: payload,
         );
-        return _mapStockMovement(
-          response.data['data'] as Map<String, dynamic>,
-        );
+        final json = decodeApiObject(response.data);
+        if (json == null) {
+          throw ServerException('Unexpected empty stock movement response');
+        }
+        return _mapStockMovement(json);
       }
     } on NetworkException {
       // Fall through to offline path.
@@ -91,16 +94,11 @@ class StockRepositoryImpl implements StockRepository {
         },
       );
 
-      final responseData = response.data['data'] as Map<String, dynamic>;
-      final list = responseData['items'] as List;
-
+      final decoded = ApiListResponse.decode(response.data, _mapStockMovement);
       return (
-        data: list
-            .map(
-                (json) => _mapStockMovement(json as Map<String, dynamic>))
-            .toList(),
-        total: responseData['total'] as int? ?? 0,
-        totalPages: responseData['totalPages'] as int? ?? 1,
+        data: decoded.items,
+        total: decoded.total,
+        totalPages: decoded.totalPages,
       );
     } on DioException catch (e) {
       throw _handleDioError(e);
