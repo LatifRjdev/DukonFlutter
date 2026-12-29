@@ -90,14 +90,18 @@ export class ProductsService {
     if (query.categoryId) where.categoryId = query.categoryId;
     if (query.inStock === true) where.quantity = { gt: 0 };
     if (query.inStock === false) where.quantity = { lte: 0 };
+    if (query.stock) where.AND = this.stockFilter(query.stock);
 
     const orderBy: Prisma.ProductOrderByWithRelationInput = {};
     if (query.sortBy) {
       (orderBy as any)[query.sortBy] = query.sortOrder || 'desc';
     }
-    const effectiveOrderBy = Object.keys(orderBy).length
-      ? orderBy
-      : { createdAt: 'desc' as const };
+    // The id settles ties: an import creates every product at one moment, and
+    // without it a product could show up on two pages, or on none.
+    const effectiveOrderBy: Prisma.ProductOrderByWithRelationInput[] = [
+      Object.keys(orderBy).length ? orderBy : { createdAt: 'desc' },
+      { id: 'desc' },
+    ];
     const limit = query.limit || 20;
 
     let products: any[];
@@ -190,6 +194,39 @@ export class ProductsService {
       page: query.page || 1,
       limit,
       totalPages: Math.ceil(total / limit),
+      // With the first page only: scrolling on does not change it.
+      summary: query.skip > 0 ? null : await this.stockSummary(where),
+    };
+  }
+
+  private stockFilter(
+    stock: NonNullable<ProductQueryDto['stock']>,
+  ): Prisma.ProductWhereInput {
+    if (stock === 'in') return { quantity: { gt: 0 } };
+    if (stock === 'out') return { quantity: { lte: 0 } };
+    const low = { quantity: { lte: this.prisma.product.fields.minQuantity } };
+    return stock === 'low'
+      ? { AND: [low, { quantity: { gt: 0 } }] }
+      : { OR: [low, { quantity: { lte: 0 } }] };
+  }
+
+  /** What everything matching [where] is worth, not just the page returned. */
+  private async stockSummary(where: Prisma.ProductWhereInput) {
+    const products = await this.prisma.product.findMany({
+      where,
+      select: { quantity: true, sellPrice: true, costPrice: true },
+    });
+    let stockValue = new Prisma.Decimal(0);
+    let stockCost = new Prisma.Decimal(0);
+    for (const { quantity, sellPrice, costPrice } of products) {
+      stockValue = stockValue.add(new Prisma.Decimal(sellPrice).mul(quantity));
+      stockCost = stockCost.add(
+        new Prisma.Decimal(costPrice ?? 0).mul(quantity),
+      );
+    }
+    return {
+      stockValue: stockValue.toNumber(),
+      stockCost: stockCost.toNumber(),
     };
   }
 

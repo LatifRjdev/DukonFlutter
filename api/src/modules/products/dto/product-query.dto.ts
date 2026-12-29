@@ -1,5 +1,5 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsOptional, IsString, IsBoolean, IsEnum } from 'class-validator';
+import { IsOptional, IsString, IsBoolean, IsIn } from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class ProductQueryDto {
@@ -34,6 +34,13 @@ export class ProductQueryDto {
   @Type(() => Boolean)
   @IsBoolean()
   lowStock?: boolean;
+
+  // Filtered here rather than in the app: the app only has one page.
+  // `attention` is everything to restock, running low or already gone.
+  @ApiPropertyOptional({ enum: ['in', 'low', 'out', 'attention'] })
+  @IsOptional()
+  @IsIn(['in', 'low', 'out', 'attention'])
+  stock?: 'in' | 'low' | 'out' | 'attention';
 
   @ApiPropertyOptional({ enum: ['name', 'sellPrice', 'quantity', 'createdAt'] })
   @IsOptional()

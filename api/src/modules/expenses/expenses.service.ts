@@ -5,6 +5,22 @@ import { UpdateExpenseDto } from './dto/update-expense.dto';
 import { ExpenseQueryDto } from './dto/expense-query.dto';
 import { Prisma } from '@prisma/client';
 
+// A bare day ("2026-12-29") means that whole day on the shop's calendar, as it
+// does in the other reports. An exact moment is taken as it is.
+const isDay = (value: string) => value.length === 10;
+
+function periodStart(value: string): Date {
+  const date = new Date(value);
+  if (isDay(value)) date.setHours(0, 0, 0, 0);
+  return date;
+}
+
+function periodEnd(value: string): Date {
+  const date = new Date(value);
+  if (isDay(value)) date.setHours(23, 59, 59, 999);
+  return date;
+}
+
 @Injectable()
 export class ExpensesService {
   constructor(private prisma: PrismaService) {}
@@ -34,8 +50,8 @@ export class ExpensesService {
 
     if (query.startDate || query.endDate) {
       where.date = {};
-      if (query.startDate) where.date.gte = new Date(query.startDate);
-      if (query.endDate) where.date.lte = new Date(query.endDate);
+      if (query.startDate) where.date.gte = periodStart(query.startDate);
+      if (query.endDate) where.date.lte = periodEnd(query.endDate);
     }
 
     if (query.search) {
@@ -45,14 +61,15 @@ export class ExpensesService {
     const limit = query.limit || 20;
     const page = query.page || 1;
 
-    const [data, total] = await Promise.all([
+    const [data, total, sums] = await Promise.all([
       this.prisma.expense.findMany({
         where,
-        orderBy: { date: 'desc' },
+        orderBy: [{ date: 'desc' }, { id: 'desc' }],
         skip: query.skip,
         take: limit,
       }),
       this.prisma.expense.count({ where }),
+      this.prisma.expense.aggregate({ where, _sum: { amount: true } }),
     ]);
 
     return {
@@ -61,6 +78,7 @@ export class ExpensesService {
       page,
       limit,
       totalPages: Math.ceil(total / limit),
+      summary: { amount: Number(sums._sum.amount ?? 0) },
     };
   }
 
