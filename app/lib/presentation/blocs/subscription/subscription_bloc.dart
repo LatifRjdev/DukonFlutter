@@ -215,6 +215,9 @@ class SubscriptionBloc extends Bloc<SubscriptionEvent, SubscriptionState> {
           .map(SubscriptionPlanOption.fromJson)
           .where((p) => p.plan.isNotEmpty)
           .toList(),
+      paymentDetails: SubscriptionPaymentDetails.fromJson(
+        data['paymentDetails'] as Map<String, dynamic>?,
+      ),
     );
   }
 

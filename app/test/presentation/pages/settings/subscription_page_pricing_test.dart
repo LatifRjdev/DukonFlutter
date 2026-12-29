@@ -26,8 +26,12 @@ class _MockSubscriptionBloc
     extends MockBloc<SubscriptionEvent, SubscriptionState>
     implements SubscriptionBloc {}
 
-SubscriptionLoaded _loadedWithPlans(List<SubscriptionPlanOption> plans) =>
+SubscriptionLoaded _loadedWithPlans(
+  List<SubscriptionPlanOption> plans, {
+  SubscriptionPaymentDetails? paymentDetails,
+}) =>
     SubscriptionLoaded(
+      paymentDetails: paymentDetails,
       plan: 'START',
       status: 'ACTIVE',
       limits: const SubscriptionLimits(
@@ -86,9 +90,12 @@ void main() {
 
   Future<void> pumpWithPlans(
     WidgetTester tester,
-    List<SubscriptionPlanOption> plans,
-  ) async {
-    when(() => subscriptionBloc.state).thenReturn(_loadedWithPlans(plans));
+    List<SubscriptionPlanOption> plans, {
+    SubscriptionPaymentDetails? paymentDetails,
+  }) async {
+    when(() => subscriptionBloc.state).thenReturn(
+      _loadedWithPlans(plans, paymentDetails: paymentDetails),
+    );
 
     await tester.binding.setSurfaceSize(const Size(412, 900));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -182,5 +189,57 @@ void main() {
     // Showing an unverified price is the defect being fixed, so an empty list
     // must produce no number — not a hardcoded fallback.
     expect(find.textContaining('TJS/мес'), findsNothing);
+  });
+
+  const business = SubscriptionPlanOption(
+    plan: 'BUSINESS',
+    price: 268,
+    listPrice: 400,
+    maxProducts: 777,
+    maxStaff: 3,
+    maxDiscounts: 9,
+    features: _features,
+  );
+
+  Future<void> choosePlan(WidgetTester tester) async {
+    final button = find.text('Выбрать').first;
+    await tester.ensureVisible(button);
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(button);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+  }
+
+  testWidgets('should show the card the server was set up with', (
+    tester,
+  ) async {
+    await pumpWithPlans(
+      tester,
+      const [business],
+      paymentDetails: const SubscriptionPaymentDetails(
+        card: '0000 1111 2222 3333',
+        recipient: 'Получатель Тестов',
+      ),
+    );
+    await choosePlan(tester);
+    await tester.tap(find.text('Перевод на карту'));
+    await tester.pump();
+
+    expect(find.text('0000 1111 2222 3333'), findsOneWidget);
+    expect(find.text('Получатель Тестов'), findsOneWidget);
+    // Not set on the server, so not on the screen either.
+    expect(find.text('Банк'), findsNothing);
+  });
+
+  // A made-up card was written into the app: people would have sent money to
+  // whoever owns that number.
+  testWidgets('should not offer a transfer when there is no card to send to', (
+    tester,
+  ) async {
+    await pumpWithPlans(tester, const [business]);
+    await choosePlan(tester);
+
+    expect(find.text('Наличные'), findsOneWidget);
+    expect(find.text('Перевод на карту'), findsNothing);
   });
 }

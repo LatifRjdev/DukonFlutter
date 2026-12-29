@@ -2434,12 +2434,6 @@ class AppLocalizationsTg extends AppLocalizations {
   String get creditsMakePayment => 'Внести платёж';
 
   @override
-  String get creditsPaymentMethodLabel => 'Метод оплаты';
-
-  @override
-  String get creditsInvalidAmountError => 'Введите корректную сумму';
-
-  @override
   String get cashPaymentPageTitle => 'Оплата наличными';
 
   @override
@@ -3108,9 +3102,6 @@ class AppLocalizationsTg extends AppLocalizations {
   String get receiptTemplateShowOnReceiptLabel => 'Показывать на чеке';
 
   @override
-  String get receiptTemplateQrToggleLabel => 'QR-код';
-
-  @override
   String get receiptTemplateDateTimeToggleLabel => 'Дата и время';
 
   @override
@@ -3628,12 +3619,6 @@ class AppLocalizationsTg extends AppLocalizations {
 
   @override
   String get payrollDeductionTypeLabel => 'Удержание';
-
-  @override
-  String get payrollAdjustmentStaffIdLabel => 'ID сотрудника (необязательно)';
-
-  @override
-  String get payrollAdjustmentStaffIdHint => 'Оставьте пустым для всех';
 
   @override
   String get payrollAdjustmentDescriptionRequiredError => 'Введите описание';

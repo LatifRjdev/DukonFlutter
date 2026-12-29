@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
-import 'package:uuid/uuid.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
 import '../../../core/utils/money.dart';
 import '../../../core/constants/app_colors.dart';
@@ -239,7 +238,7 @@ class _CreditsPageState extends State<CreditsPage> with SingleTickerProviderStat
                     storeId: _storeId,
                     formatPrice: _formatPrice,
                     formatDate: _formatDate,
-                    onPaymentDone: _load,
+                    onReturn: _load,
                   ),
                   const SizedBox(height: AppConstants.spacingSm),
                 ],
@@ -293,7 +292,7 @@ class _CreditsPageState extends State<CreditsPage> with SingleTickerProviderStat
 }
 
 // ---------------------------------------------------------------------------
-// Credit card widget with expand + payment dialog
+// Credit card widget with expand + a way to the debt itself
 // ---------------------------------------------------------------------------
 
 class _CreditCard extends StatefulWidget {
@@ -302,7 +301,7 @@ class _CreditCard extends StatefulWidget {
   final String storeId;
   final String Function(double) formatPrice;
   final String Function(String?) formatDate;
-  final VoidCallback onPaymentDone;
+  final VoidCallback onReturn;
 
   const _CreditCard({
     required this.item,
@@ -310,7 +309,7 @@ class _CreditCard extends StatefulWidget {
     required this.storeId,
     required this.formatPrice,
     required this.formatDate,
-    required this.onPaymentDone,
+    required this.onReturn,
   });
 
   @override
@@ -406,7 +405,7 @@ class _CreditCardState extends State<_CreditCard> {
                     size: 18,
                   ),
                   label: Text(widget.isReceivable ? l10n.creditsAcceptPayment : l10n.creditsMakePayment),
-                  onPressed: () => _showPaymentDialog(context),
+                  onPressed: _openDebt,
                 ),
               ),
             ),
@@ -416,125 +415,24 @@ class _CreditCardState extends State<_CreditCard> {
     );
   }
 
-  Future<void> _showPaymentDialog(BuildContext context) async {
-    final l10n = AppLocalizations.of(context)!;
-    final amountCtrl = TextEditingController();
-    String selectedMethod = 'cash';
-    bool submitting = false;
-    String? dialogError;
-
-    await showDialog<void>(
-      context: context,
-      builder: (dialogCtx) => StatefulBuilder(
-        builder: (dialogCtx, setDialogState) {
-          return AlertDialog(
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppConstants.radiusLg),
-            ),
-            title: Text(
-              widget.isReceivable ? l10n.creditsAcceptPayment : l10n.creditsMakePayment,
-              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-            ),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  widget.item.name,
-                  style: TextStyle(color: context.textSecondary, fontSize: 14),
-                ),
-                const SizedBox(height: 16),
-                TextField(
-                  controller: amountCtrl,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
-                  decoration: InputDecoration(
-                    labelText: l10n.amountTjs,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(AppConstants.radiusMd),
-                    ),
-                    suffixText: 'TJS',
-                  ),
-                  autofocus: true,
-                ),
-                const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  initialValue: selectedMethod,
-                  decoration: InputDecoration(
-                    labelText: l10n.creditsPaymentMethodLabel,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(AppConstants.radiusMd),
-                    ),
-                  ),
-                  items: [
-                    DropdownMenuItem(value: 'cash', child: Text(l10n.cash)),
-                    DropdownMenuItem(value: 'card', child: Text(l10n.card)),
-                    DropdownMenuItem(value: 'transfer', child: Text(l10n.transfer)),
-                  ],
-                  onChanged: (v) => setDialogState(() => selectedMethod = v ?? 'cash'),
-                ),
-                if (dialogError != null) ...[
-                  const SizedBox(height: 8),
-                  Text(dialogError!, style: TextStyle(color: context.danger, fontSize: 13)),
-                ],
-              ],
-            ),
-            actions: [
-              TextButton(
-                onPressed: submitting ? null : () => Navigator.of(dialogCtx).pop(),
-                child: Text(l10n.cancel),
-              ),
-              FilledButton(
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(AppConstants.radiusMd),
-                  ),
-                ),
-                onPressed: submitting
-                    ? null
-                    : () async {
-                        final raw = amountCtrl.text.trim();
-                        final amount = tryParseAmount(raw);
-                        if (amount == null || amount <= 0) {
-                          setDialogState(() => dialogError = l10n.creditsInvalidAmountError);
-                          return;
-                        }
-                        setDialogState(() {
-                          submitting = true;
-                          dialogError = null;
-                        });
-                        try {
-                          final dio = sl<DioClient>();
-                          final endpoint = widget.isReceivable
-                              ? '/stores/${widget.storeId}/customers/${widget.item.id}/payments'
-                              : '/stores/${widget.storeId}/suppliers/${widget.item.id}/payments';
-                          // E.3: attach a stable localId so a network
-                          // retry of the same payment doesn't double-
-                          // decrement the debt — the API now dedupes
-                          // by localId and returns the existing row.
-                          await dio.post(endpoint, data: {
-                            'amount': amount,
-                            'method': selectedMethod,
-                            'localId': const Uuid().v4(),
-                          });
-                          if (dialogCtx.mounted) Navigator.of(dialogCtx).pop();
-                          widget.onPaymentDone();
-                        } catch (e) {
-                          setDialogState(() {
-                            submitting = false;
-                            dialogError = mapErrorToAppMessage(e).resolve(l10n);
-                          });
-                        }
-                      },
-                child: submitting
-                    ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                    : Text(l10n.confirm),
-              ),
-            ],
-          );
-        },
-      ),
-    );
+  /// A customer pays off a particular receipt, and this list has none; the
+  /// debt's own screen does.
+  Future<void> _openDebt() async {
+    final item = widget.item;
+    if (widget.isReceivable) {
+      await context.push('/debts/customer', extra: <String, dynamic>{
+        'storeId': widget.storeId,
+        'customerId': item.id,
+        'customerName': item.name,
+        'customerPhone': item.phone,
+      });
+    } else {
+      await context.push('/debts/supplier', extra: <String, dynamic>{
+        'storeId': widget.storeId,
+        'supplierId': item.id,
+        'supplierName': item.name,
+      });
+    }
+    if (mounted) widget.onReturn();
   }
 }

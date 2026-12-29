@@ -158,6 +158,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
 
   void _onSelectPlan(String planKey, String planLabel, String priceLine) {
     if (_storeId == null) return;
+    final state = context.read<SubscriptionBloc>().state;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -170,6 +171,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
         priceLine: priceLine,
         storeId: _storeId!,
         bloc: context.read<SubscriptionBloc>(),
+        details: state is SubscriptionLoaded ? state.paymentDetails : null,
       ),
     );
   }
@@ -864,6 +866,7 @@ class _PaymentMethodSheet extends StatefulWidget {
   final String priceLine;
   final String storeId;
   final SubscriptionBloc bloc;
+  final SubscriptionPaymentDetails? details;
 
   const _PaymentMethodSheet({
     required this.planKey,
@@ -871,6 +874,7 @@ class _PaymentMethodSheet extends StatefulWidget {
     required this.priceLine,
     required this.storeId,
     required this.bloc,
+    required this.details,
   });
 
   @override
@@ -939,6 +943,7 @@ class _PaymentMethodSheetState extends State<_PaymentMethodSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final details = widget.details;
     return Padding(
       padding: EdgeInsets.only(
         left: 20,
@@ -974,16 +979,18 @@ class _PaymentMethodSheetState extends State<_PaymentMethodSheet> {
           ),
           const SizedBox(height: 20),
 
-          if (!_showCardDetails) ...[
+          if (details == null || !_showCardDetails) ...[
             // Method selection
-            _MethodTile(
-              icon: Icons.credit_card_outlined,
-              label: AppLocalizations.of(
-                context,
-              )!.subscriptionCardTransferMethod,
-              onTap: () => setState(() => _showCardDetails = true),
-            ),
-            const SizedBox(height: 10),
+            if (details != null) ...[
+              _MethodTile(
+                icon: Icons.credit_card_outlined,
+                label: AppLocalizations.of(
+                  context,
+                )!.subscriptionCardTransferMethod,
+                onTap: () => setState(() => _showCardDetails = true),
+              ),
+              const SizedBox(height: 10),
+            ],
             _MethodTile(
               icon: Icons.payments_outlined,
               label: AppLocalizations.of(context)!.cash,
@@ -1012,20 +1019,25 @@ class _PaymentMethodSheetState extends State<_PaymentMethodSheet> {
                   const SizedBox(height: 10),
                   _CardDetailRow(
                     label: AppLocalizations.of(context)!.card,
-                    value: '4276 3800 1234 5678',
+                    value: details.card,
                   ),
-                  const SizedBox(height: 6),
-                  _CardDetailRow(
-                    label: AppLocalizations.of(
-                      context,
-                    )!.subscriptionRecipientLabel,
-                    value: 'DukonPro LLC',
-                  ),
-                  const SizedBox(height: 6),
-                  _CardDetailRow(
-                    label: AppLocalizations.of(context)!.subscriptionBankLabel,
-                    value: 'Эсхата',
-                  ),
+                  if (details.recipient.isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    _CardDetailRow(
+                      label: AppLocalizations.of(
+                        context,
+                      )!.subscriptionRecipientLabel,
+                      value: details.recipient,
+                    ),
+                  ],
+                  if (details.bank.isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    _CardDetailRow(
+                      label:
+                          AppLocalizations.of(context)!.subscriptionBankLabel,
+                      value: details.bank,
+                    ),
+                  ],
                 ],
               ),
             ),

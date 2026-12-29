@@ -4468,18 +4468,6 @@ abstract class AppLocalizations {
   /// **'Внести платёж'**
   String get creditsMakePayment;
 
-  /// Credits screen — payment dialog dropdown label. Wording differs slightly from the existing `paymentMethod` ("Способ оплаты") key; kept as-is to preserve this screen's original text rather than silently changing displayed copy
-  ///
-  /// In ru, this message translates to:
-  /// **'Метод оплаты'**
-  String get creditsPaymentMethodLabel;
-
-  /// Credits screen — payment dialog validation error when the entered amount is missing or not positive
-  ///
-  /// In ru, this message translates to:
-  /// **'Введите корректную сумму'**
-  String get creditsInvalidAmountError;
-
   /// Cash-payment screen — header title. Distinct from `cash` ("Наличные", the bare payment-method name) — this is the full screen title.
   ///
   /// In ru, this message translates to:
@@ -5746,12 +5734,6 @@ abstract class AppLocalizations {
   /// **'Показывать на чеке'**
   String get receiptTemplateShowOnReceiptLabel;
 
-  /// Receipt template settings screen — toggle label for showing a QR code on the receipt
-  ///
-  /// In ru, this message translates to:
-  /// **'QR-код'**
-  String get receiptTemplateQrToggleLabel;
-
   /// Receipt template settings screen — toggle label for showing the date and time on the receipt
   ///
   /// In ru, this message translates to:
@@ -6710,18 +6692,6 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Удержание'**
   String get payrollDeductionTypeLabel;
-
-  /// No description provided for @payrollAdjustmentStaffIdLabel.
-  ///
-  /// In ru, this message translates to:
-  /// **'ID сотрудника (необязательно)'**
-  String get payrollAdjustmentStaffIdLabel;
-
-  /// No description provided for @payrollAdjustmentStaffIdHint.
-  ///
-  /// In ru, this message translates to:
-  /// **'Оставьте пустым для всех'**
-  String get payrollAdjustmentStaffIdHint;
 
   /// No description provided for @payrollAdjustmentDescriptionRequiredError.
   ///

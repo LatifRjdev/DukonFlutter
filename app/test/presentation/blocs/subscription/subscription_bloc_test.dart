@@ -89,6 +89,39 @@ void main() {
 
     group('SubscriptionLoadRequested', () {
       blocTest<SubscriptionBloc, SubscriptionState>(
+        'should carry where to send the money only when the server knows it',
+        setUp: () => mockGet({
+          ...fullData,
+          'paymentDetails': {
+            'card': '0000 1111 2222 3333',
+            'recipient': 'Получатель',
+            'bank': '',
+          },
+        }),
+        build: () => SubscriptionBloc(dioClient: dioClient),
+        act: (bloc) async {
+          bloc.add(const SubscriptionLoadRequested(storeId: 'store-1'));
+          await bloc.stream.firstWhere((s) => s is SubscriptionLoaded);
+          mockGet({...fullData, 'paymentDetails': null});
+          bloc.add(const SubscriptionLoadRequested(storeId: 'store-1'));
+        },
+        expect: () => [
+          isA<SubscriptionLoading>(),
+          isA<SubscriptionLoaded>().having(
+            (s) => s.paymentDetails,
+            'paymentDetails',
+            const SubscriptionPaymentDetails(
+              card: '0000 1111 2222 3333',
+              recipient: 'Получатель',
+            ),
+          ),
+          isA<SubscriptionLoading>(),
+          isA<SubscriptionLoaded>()
+              .having((s) => s.paymentDetails, 'paymentDetails', isNull),
+        ],
+      );
+
+      blocTest<SubscriptionBloc, SubscriptionState>(
         'should emit loading then loaded with mapped plan/limits/features/payments when request succeeds',
         setUp: () => mockGet(fullData, payments: paymentsFixture),
         build: () => SubscriptionBloc(dioClient: dioClient),

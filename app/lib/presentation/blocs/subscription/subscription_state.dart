@@ -259,6 +259,34 @@ class SubscriptionInitial extends SubscriptionState {}
 
 class SubscriptionLoading extends SubscriptionState {}
 
+/// Where to send the money for a plan.
+class SubscriptionPaymentDetails extends Equatable {
+  final String card;
+
+  /// Empty when the server was not told.
+  final String recipient;
+  final String bank;
+
+  const SubscriptionPaymentDetails({
+    required this.card,
+    this.recipient = '',
+    this.bank = '',
+  });
+
+  static SubscriptionPaymentDetails? fromJson(Map<String, dynamic>? json) {
+    final card = json?['card'] as String? ?? '';
+    if (card.isEmpty) return null;
+    return SubscriptionPaymentDetails(
+      card: card,
+      recipient: json?['recipient'] as String? ?? '',
+      bank: json?['bank'] as String? ?? '',
+    );
+  }
+
+  @override
+  List<Object?> get props => [card, recipient, bank];
+}
+
 class SubscriptionLoaded extends SubscriptionState {
   final String plan; // enum SubscriptionPlan: START, BUSINESS, PREMIUM
   /// Raw `enum SubscriptionStatus` from `api/prisma/schema.prisma`. Read it via
@@ -281,6 +309,9 @@ class SubscriptionLoaded extends SubscriptionState {
   /// nobody promised.
   final List<SubscriptionPlanOption> availablePlans;
 
+  /// Null when the server has none, and then a transfer must not be offered.
+  final SubscriptionPaymentDetails? paymentDetails;
+
   const SubscriptionLoaded({
     required this.plan,
     required this.status,
@@ -292,6 +323,7 @@ class SubscriptionLoaded extends SubscriptionState {
     this.trialDaysLeft,
     this.adminDiscount,
     this.pendingPayment,
+    this.paymentDetails,
   });
 
   /// The server's gate, stated once: `feature-flag.helper.ts` allows ACTIVE and
@@ -322,6 +354,7 @@ class SubscriptionLoaded extends SubscriptionState {
     payments,
     pendingPayment,
     availablePlans,
+    paymentDetails,
   ];
 }
 
