@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'l10n/app_localizations.dart';
 import 'core/theme/app_theme.dart';
 import 'core/router/app_router.dart';
+import 'core/router/route_names.dart';
 import 'injection.dart';
 import 'presentation/widgets/common/offline_banner.dart';
 import 'presentation/widgets/common/status_bar_style.dart';
@@ -159,14 +160,11 @@ class DukonProApp extends StatelessWidget {
                             child: SafeArea(
                               top: false,
                               bottom: false,
-                              child: Column(
-                                children: [
-                                  const OfflineBanner(),
-                                  Expanded(
-                                    child: StatusBarStyle(
-                                        child: child ?? const SizedBox.shrink()),
-                                  ),
-                                ],
+                              child: OfflineBanner(
+                                onShowFailed: () => AppRouter.router
+                                    .push(RouteNames.offlineMode),
+                                child: StatusBarStyle(
+                                    child: child ?? const SizedBox.shrink()),
                               ),
                             ),
                           ),

@@ -15,6 +15,9 @@ class SupplierListLoadRequested extends SupplierListEvent {
   List<Object?> get props => [storeId, page, search];
 }
 
+/// Asks for the page after the last one shown.
+class SupplierListLoadMore extends SupplierListEvent {}
+
 class SupplierListSearchChanged extends SupplierListEvent {
   final String query;
   const SupplierListSearchChanged(this.query);

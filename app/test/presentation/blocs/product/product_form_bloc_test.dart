@@ -214,6 +214,41 @@ void main() {
       );
     });
 
+    group('the stock of an edited product', () {
+      Future<Map<String, dynamic>> submitted(int? typed) async {
+        when(() => repository.updateProduct(any(), any(), any()))
+            .thenAnswer((_) async => mkProduct());
+        final bloc = ProductFormBloc(productRepository: repository);
+        addTearDown(bloc.close);
+        bloc.add(ProductFormStartEditing(Product(
+          id: 'p1',
+          storeId: 'store-1',
+          name: 'Apple',
+          sellPrice: 10,
+          quantity: 7,
+          createdAt: DateTime.utc(2026),
+        )));
+        if (typed != null) {
+          bloc.add(ProductFormSaveStep(step: 2, data: {'quantity': typed}));
+        }
+        bloc.add(const ProductFormSubmit(storeId: 'store-1'));
+        await Future<void>.delayed(Duration.zero);
+        return verify(() => repository.updateProduct(any(), any(), captureAny()))
+            .captured
+            .single as Map<String, dynamic>;
+      }
+
+      test('should not be sent when it was left alone', () async {
+        // Sales may have gone through since the form was opened.
+        expect(await submitted(7), isNot(contains('quantity')));
+        expect(await submitted(null), isNot(contains('quantity')));
+      });
+
+      test('should be sent when it was corrected', () async {
+        expect(await submitted(9), containsPair('quantity', 9));
+      });
+    });
+
     group('ProductFormSubmit — error paths', () {
       blocTest<ProductFormBloc, ProductFormState>(
         'maps NetworkException to the offline message and clears isSubmitting',

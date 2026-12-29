@@ -1,7 +1,9 @@
+import 'dart:convert';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
 import 'package:dukonpro/core/services/receipt_pdf_service.dart';
+import 'package:dukonpro/domain/entities/receipt_template.dart';
 import 'package:dukonpro/domain/entities/sale.dart';
 import 'package:dukonpro/domain/entities/sale_item.dart';
 
@@ -228,7 +230,7 @@ void main() {
         sale: buildSale(items: [item()]),
         storeName: 'Дукон',
         l10n: l10n,
-        paperWidth: PaperWidth.mm80,
+        template: const ReceiptTemplate(),
       );
       expectValidPdf(bytes);
     });
@@ -238,7 +240,7 @@ void main() {
         sale: buildSale(items: [item()]),
         storeName: 'Дукон',
         l10n: l10n,
-        paperWidth: PaperWidth.mm58,
+        template: const ReceiptTemplate(paper: ReceiptPaper.mm58),
       );
       expectValidPdf(bytes);
     });
@@ -280,5 +282,22 @@ void main() {
       expectValidPdf(first);
       expectValidPdf(second);
     });
+  });
+
+  test('should be as wide as the paper it is for', () async {
+    Future<double> widthInMm(ReceiptPaper paper) async {
+      final bytes = await service.generateReceipt(
+        sale: buildSale(items: [item()]),
+        storeName: 'Дукон',
+        l10n: l10n,
+        template: ReceiptTemplate(paper: paper),
+      );
+      final box = RegExp(r'/MediaBox\s*\[\s*0 0 ([\d.]+)')
+          .firstMatch(latin1.decode(bytes))!;
+      return double.parse(box[1]!) * 25.4 / 72;
+    }
+
+    expect(await widthInMm(ReceiptPaper.mm80), closeTo(80, 0.5));
+    expect(await widthInMm(ReceiptPaper.mm58), closeTo(58, 0.5));
   });
 }

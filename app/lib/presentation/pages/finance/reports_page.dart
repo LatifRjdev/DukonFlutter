@@ -14,9 +14,11 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/theme_extensions.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/constants/api_endpoints.dart';
+import '../../../core/network/api_list_response.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../core/errors/error_messages.dart';
 import '../../../core/errors/exceptions.dart';
+import '../../../core/services/pdf_theme.dart';
 import '../../../injection.dart';
 import '../../widgets/common/app_snackbar.dart';
 import '../../blocs/store/store_bloc.dart';
@@ -299,22 +301,27 @@ class _ReportsPageState extends State<ReportsPage>
       _expensesError = null;
     });
     try {
-      final resp = await _dio.get<Map<String, dynamic>>(
-        ApiEndpoints.expenses(id),
-        queryParameters: {
-          'startDate': _fmt(_from),
-          'endDate': _fmt(_to),
-          'limit': '200',
-        },
-      );
-      final body = resp.data ?? {};
-      final items = (body['data'] as List?)?.cast<Map<String, dynamic>>() ?? [];
       final grouped = <String, double>{};
-      for (final item in items) {
-        final cat = item['category'] as String? ?? 'OTHER';
-        final amount = (item['amount'] as num?)?.toDouble() ?? 0;
-        grouped[cat] = (grouped[cat] ?? 0) + amount;
-      }
+      var page = 1;
+      var totalPages = 1;
+      do {
+        final resp = await _dio.get<Map<String, dynamic>>(
+          ApiEndpoints.expenses(id),
+          queryParameters: {
+            'startDate': _fmt(_from),
+            'endDate': _fmt(_to),
+            'page': '$page',
+            'limit': '200',
+          },
+        );
+        final answer = ApiListResponse.decode(resp.data, (json) => json);
+        for (final item in answer.items) {
+          final cat = item['category'] as String? ?? 'OTHER';
+          final amount = (item['amount'] as num?)?.toDouble() ?? 0;
+          grouped[cat] = (grouped[cat] ?? 0) + amount;
+        }
+        totalPages = answer.totalPages;
+      } while (page++ < totalPages);
       final cats =
           grouped.entries
               .map(
@@ -591,35 +598,29 @@ class _ReportsPageState extends State<ReportsPage>
     final l10n = AppLocalizations.of(
       context,
     )!; // capture BEFORE the pw.Page closure — its own `context` param shadows BuildContext
-    final doc = pw.Document();
     final tabName = _tabName(_tabController.index);
     final period = '${_fmtDate(_from)} — ${_fmtDate(_to)}';
 
+    final content = _buildPdfContent(l10n);
+    final doc = pw.Document(theme: await loadPdfTheme());
     doc.addPage(
-      pw.Page(
+      pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
-        build: (pw.Context context) {
-          return pw.Column(
-            crossAxisAlignment: pw.CrossAxisAlignment.start,
-            children: [
-              pw.Text(
-                'DukonPro — $tabName',
-                style: pw.TextStyle(
-                  fontSize: 20,
-                  fontWeight: pw.FontWeight.bold,
-                ),
-              ),
-              pw.SizedBox(height: 8),
-              pw.Text(
-                l10n.reportsPdfPeriodLabel(period),
-                style: const pw.TextStyle(fontSize: 12),
-              ),
-              pw.Divider(),
-              pw.SizedBox(height: 8),
-              ..._buildPdfContent(l10n),
-            ],
-          );
-        },
+        maxPages: 500,
+        build: (_) => [
+          pw.Text(
+            'DukonPro — $tabName',
+            style: pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold),
+          ),
+          pw.SizedBox(height: 8),
+          pw.Text(
+            l10n.reportsPdfPeriodLabel(period),
+            style: const pw.TextStyle(fontSize: 12),
+          ),
+          pw.Divider(),
+          pw.SizedBox(height: 8),
+          ...content,
+        ],
       ),
     );
 

@@ -5,7 +5,9 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/errors/error_messages.dart';
 import '../../../core/services/receipt_share_service.dart';
 import '../../../core/services/thermal_printer_service.dart';
+import '../../../domain/entities/receipt_template.dart';
 import '../../../domain/entities/sale.dart';
+import '../../../domain/repositories/receipt_template_repository.dart';
 import '../../../injection.dart';
 import '../../blocs/store/store_bloc.dart';
 import '../../blocs/store/store_state.dart';
@@ -15,10 +17,20 @@ import '../../widgets/common/app_snackbar.dart';
 import '../../widgets/pos/receipt_widget.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
 
-class ReceiptPreviewPage extends StatelessWidget {
+class ReceiptPreviewPage extends StatefulWidget {
   final Sale sale;
 
   const ReceiptPreviewPage({super.key, required this.sale});
+
+  @override
+  State<ReceiptPreviewPage> createState() => _ReceiptPreviewPageState();
+}
+
+class _ReceiptPreviewPageState extends State<ReceiptPreviewPage> {
+  Sale get sale => widget.sale;
+
+  late final Future<ReceiptTemplate> _template =
+      sl<ReceiptTemplateRepository>().current(sale.storeId);
 
   Future<void> _shareReceipt(BuildContext context) async {
     final l10n = AppLocalizations.of(context)!;
@@ -31,6 +43,8 @@ class ReceiptPreviewPage extends StatelessWidget {
         sale: sale,
         storeName: storeName,
         l10n: l10n,
+        cashierName: sale.staffName,
+        template: await _template,
       );
     } catch (e) {
       if (!context.mounted) return;
@@ -55,6 +69,8 @@ class ReceiptPreviewPage extends StatelessWidget {
       sale: sale,
       storeName: storeName,
       l10n: l10n,
+      cashierName: sale.staffName,
+      template: await _template,
     );
 
     if (!context.mounted) return;
@@ -93,9 +109,13 @@ class ReceiptPreviewPage extends StatelessWidget {
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(AppConstants.spacingMd),
-                child: ReceiptWidget(
-                  sale: sale,
-                  storeName: storeName,
+                child: FutureBuilder<ReceiptTemplate>(
+                  future: _template,
+                  builder: (_, snapshot) => ReceiptWidget(
+                    sale: sale,
+                    storeName: storeName,
+                    template: snapshot.data ?? const ReceiptTemplate(),
+                  ),
                 ),
               ),
             ),

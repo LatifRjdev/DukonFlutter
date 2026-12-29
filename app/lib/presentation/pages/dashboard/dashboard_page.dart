@@ -21,6 +21,7 @@ import '../../blocs/store/store_permissions.dart';
 import '../../blocs/store/store_state.dart';
 import '../../l10n/app_message_l10n.dart';
 import '../../widgets/common/app_card.dart';
+import '../../widgets/common/reload_on_reconnect.dart';
 import '../../widgets/common/gradient_header.dart';
 import '../../widgets/common/glass_card.dart';
 import '../../widgets/common/app_chip.dart';
@@ -45,7 +46,8 @@ class DashboardPage extends StatefulWidget {
   State<DashboardPage> createState() => _DashboardPageState();
 }
 
-class _DashboardPageState extends State<DashboardPage> {
+class _DashboardPageState extends State<DashboardPage>
+    with ReloadOnReconnect {
   String _selectedPeriod = 'today';
   DateTimeRange? _customDateRange;
 
@@ -60,6 +62,9 @@ class _DashboardPageState extends State<DashboardPage> {
     super.initState();
     _loadDashboard();
   }
+
+  @override
+  void onReconnected() => _loadDashboard();
 
   String? _getStoreId() {
     final storeState = context.read<StoreBloc>().state;

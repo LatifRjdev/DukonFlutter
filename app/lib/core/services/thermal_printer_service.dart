@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:esc_pos_utils_plus/esc_pos_utils_plus.dart';
 import 'package:bluetooth_print_plus/bluetooth_print_plus.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
+import '../../domain/entities/receipt_template.dart';
 import '../../domain/entities/sale.dart';
 import '../utils/formatters.dart';
 import '../utils/cp1251_codec.dart';
@@ -53,7 +54,8 @@ class ThermalPrinterService {
     required AppLocalizations l10n,
     String? storeAddress,
     String? storePhone,
-    int paperWidth = 80,
+    String? cashierName,
+    ReceiptTemplate template = const ReceiptTemplate(),
   }) async {
     if (!BluetoothPrintPlus.isConnected) return false;
 
@@ -64,7 +66,8 @@ class ThermalPrinterService {
         l10n: l10n,
         storeAddress: storeAddress,
         storePhone: storePhone,
-        paperWidth: paperWidth,
+        cashierName: cashierName,
+        template: template,
       );
 
       await BluetoothPrintPlus.write(Uint8List.fromList(bytes));
@@ -111,7 +114,8 @@ class ThermalPrinterService {
     required AppLocalizations l10n,
     String? storeAddress,
     String? storePhone,
-    int paperWidth = 80,
+    String? cashierName,
+    ReceiptTemplate template = const ReceiptTemplate(),
   }) =>
       _buildReceiptBytes(
         sale: sale,
@@ -119,7 +123,8 @@ class ThermalPrinterService {
         l10n: l10n,
         storeAddress: storeAddress,
         storePhone: storePhone,
-        paperWidth: paperWidth,
+        cashierName: cashierName,
+        template: template,
       );
 
   Future<List<int>> _buildReceiptBytes({
@@ -128,53 +133,69 @@ class ThermalPrinterService {
     required AppLocalizations l10n,
     String? storeAddress,
     String? storePhone,
-    int paperWidth = 80,
+    String? cashierName,
+    ReceiptTemplate template = const ReceiptTemplate(),
   }) async {
     final profile = await CapabilityProfile.load();
-    final paperSize = paperWidth == 58 ? PaperSize.mm58 : PaperSize.mm80;
+    final paperSize =
+        template.paper == ReceiptPaper.mm58 ? PaperSize.mm58 : PaperSize.mm80;
     final generator = Generator(paperSize, profile, codec: cp1251);
     // Tells the printer hardware to use CP1251 character table.
     generator.setGlobalCodeTable('CP1251');
     var bytes = <int>[];
+    // A printer has one smaller letter and whole multiples of the usual one.
+    if (template.fontSize == ReceiptFontSize.small) {
+      bytes += generator.setGlobalFont(PosFontType.fontB);
+    }
+    final height = template.fontSize == ReceiptFontSize.large
+        ? PosTextSize.size2
+        : PosTextSize.size1;
+    PosStyles styles({PosAlign align = PosAlign.left, bool bold = false}) =>
+        PosStyles(align: align, bold: bold, height: height);
 
-    bytes += generator.text(storeName,
+    bytes += generator.text(template.header.isEmpty ? storeName : template.header,
         styles: const PosStyles(align: PosAlign.center, bold: true, height: PosTextSize.size2));
     if (storeAddress != null) {
-      bytes += generator.text(storeAddress, styles: const PosStyles(align: PosAlign.center));
+      bytes += generator.text(storeAddress, styles: styles(align: PosAlign.center));
     }
     if (storePhone != null) {
-      bytes += generator.text(storePhone, styles: const PosStyles(align: PosAlign.center));
+      bytes += generator.text(storePhone, styles: styles(align: PosAlign.center));
     }
     bytes += generator.feed(1);
 
-    bytes += generator.text('#${sale.receiptNo}', styles: const PosStyles(align: PosAlign.center));
-    bytes += generator.text(Formatters.dateTime(sale.createdAt), styles: const PosStyles(align: PosAlign.center));
+    bytes += generator.text('#${sale.receiptNo}', styles: styles(align: PosAlign.center));
+    if (template.showDate) {
+      bytes += generator.text(Formatters.dateTime(sale.createdAt), styles: styles(align: PosAlign.center));
+    }
+    if (template.showCashier && cashierName != null) {
+      bytes += generator.text(l10n.shiftsCashierLine(cashierName), styles: styles(align: PosAlign.center));
+    }
     bytes += generator.hr(ch: '-');
 
     bytes += generator.row([
-      PosColumn(text: l10n.product, width: 6, styles: const PosStyles(bold: true)),
-      PosColumn(text: l10n.receiptQtyAbbrevShort, width: 2, styles: const PosStyles(bold: true, align: PosAlign.center)),
-      PosColumn(text: l10n.amount, width: 4, styles: const PosStyles(bold: true, align: PosAlign.right)),
+      PosColumn(text: l10n.product, width: 6, styles: styles(bold: true)),
+      PosColumn(text: l10n.receiptQtyAbbrevShort, width: 2, styles: styles(bold: true, align: PosAlign.center)),
+      PosColumn(text: l10n.amount, width: 4, styles: styles(bold: true, align: PosAlign.right)),
     ]);
 
     for (final item in sale.items) {
       final name = item.productName.length > 16 ? item.productName.substring(0, 16) : item.productName;
       bytes += generator.row([
-        PosColumn(text: name, width: 6),
-        PosColumn(text: '${item.quantity}', width: 2, styles: const PosStyles(align: PosAlign.center)),
-        PosColumn(text: item.total.toStringAsFixed(2), width: 4, styles: const PosStyles(align: PosAlign.right)),
+        PosColumn(text: name, width: 6, styles: styles()),
+        PosColumn(text: '${item.quantity}', width: 2, styles: styles(align: PosAlign.center)),
+        PosColumn(text: item.total.toStringAsFixed(2), width: 4, styles: styles(align: PosAlign.right)),
       ]);
     }
 
     bytes += generator.hr(ch: '-');
     bytes += generator.row([
-      PosColumn(text: l10n.subtotal, width: 6),
-      PosColumn(text: Formatters.price(sale.subtotal), width: 6, styles: const PosStyles(align: PosAlign.right)),
+      PosColumn(text: l10n.subtotal, width: 6, styles: styles()),
+      PosColumn(text: Formatters.price(sale.subtotal), width: 6, styles: styles(align: PosAlign.right)),
     ]);
-    if (sale.discount > 0) {
+    if (template.showDiscount && sale.discount > 0) {
       bytes += generator.row([
-        PosColumn(text: l10n.discount, width: 6),
-        PosColumn(text: '- ${Formatters.price(sale.discount)}', width: 6, styles: const PosStyles(align: PosAlign.right)),
+        PosColumn(text: l10n.discount, width: 6, styles: styles()),
+        PosColumn(text: '- ${Formatters.price(sale.discount)}', width: 6, styles: styles(align: PosAlign.right)),
       ]);
     }
     bytes += generator.row([
@@ -185,17 +206,17 @@ class ThermalPrinterService {
     bytes += generator.hr(ch: '-');
 
     bytes += generator.row([
-      PosColumn(text: l10n.payment, width: 6),
-      PosColumn(text: _paymentTypeName(sale.paymentType, l10n), width: 6, styles: const PosStyles(align: PosAlign.right)),
+      PosColumn(text: l10n.payment, width: 6, styles: styles()),
+      PosColumn(text: _paymentTypeName(sale.paymentType, l10n), width: 6, styles: styles(align: PosAlign.right)),
     ]);
     bytes += generator.row([
-      PosColumn(text: l10n.paidAmount, width: 6),
-      PosColumn(text: Formatters.price(sale.paidAmount), width: 6, styles: const PosStyles(align: PosAlign.right)),
+      PosColumn(text: l10n.paidAmount, width: 6, styles: styles()),
+      PosColumn(text: Formatters.price(sale.paidAmount), width: 6, styles: styles(align: PosAlign.right)),
     ]);
     if (sale.change > 0) {
       bytes += generator.row([
-        PosColumn(text: l10n.change, width: 6),
-        PosColumn(text: Formatters.price(sale.change), width: 6, styles: const PosStyles(align: PosAlign.right)),
+        PosColumn(text: l10n.change, width: 6, styles: styles()),
+        PosColumn(text: Formatters.price(sale.change), width: 6, styles: styles(align: PosAlign.right)),
       ]);
     }
 
@@ -203,16 +224,20 @@ class ThermalPrinterService {
       bytes += generator.hr(ch: '-');
       bytes += generator.text(
         l10n.receiptPointsEarnedLine(sale.pointsEarned.toString()),
-        styles: const PosStyles(align: PosAlign.left),
+        styles: styles(align: PosAlign.left),
       );
       bytes += generator.text(
         l10n.receiptPointsBalanceLine(sale.pointsBalance.toString()),
-        styles: const PosStyles(align: PosAlign.left),
+        styles: styles(align: PosAlign.left),
       );
     }
 
     bytes += generator.feed(1);
-    bytes += generator.text(l10n.receiptPreviewDefaultFooter, styles: const PosStyles(align: PosAlign.center));
+    bytes += generator.text(
+        template.footer.isEmpty
+            ? l10n.receiptPreviewDefaultFooter
+            : template.footer,
+        styles: styles(align: PosAlign.center));
     bytes += generator.feed(2);
     bytes += generator.cut();
 

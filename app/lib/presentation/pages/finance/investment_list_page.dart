@@ -14,6 +14,7 @@ import '../../blocs/investment/investment_bloc.dart';
 import '../../blocs/investment/investment_event.dart';
 import '../../blocs/investment/investment_state.dart';
 import '../../l10n/app_message_l10n.dart';
+import '../../widgets/common/list_end.dart';
 
 class InvestmentListPage extends StatefulWidget {
   final String storeId;
@@ -196,10 +197,19 @@ class _InvestmentListPageState extends State<InvestmentListPage> {
                               onRefresh: () async => _loadInvestments(context),
                               child: ListView.separated(
                             padding: const EdgeInsets.all(AppConstants.spacingMd),
-                            itemCount: state.investments.length,
+                            itemCount: state.investments.length + 1,
                             separatorBuilder: (_, _) =>
                                 const SizedBox(height: AppConstants.spacingSm),
                             itemBuilder: (context, index) {
+                              if (index == state.investments.length) {
+                                return ListEnd(
+                                  hasMore: state.hasMore,
+                                  loadMoreFailed: state.loadMoreFailed,
+                                  currentPage: state.currentPage,
+                                  onLoadMore: () =>
+                                      context.read<InvestmentBloc>().add(InvestmentLoadMore()),
+                                );
+                              }
                               final inv = state.investments[index];
                               return Container(
                                 padding: const EdgeInsets.all(16),

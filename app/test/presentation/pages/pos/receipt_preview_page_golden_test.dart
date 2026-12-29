@@ -1,6 +1,8 @@
 import 'package:dukonpro/core/services/receipt_share_service.dart';
 import 'package:dukonpro/core/services/thermal_printer_service.dart';
+import 'package:dukonpro/domain/entities/receipt_template.dart';
 import 'package:dukonpro/domain/entities/sale.dart';
+import 'package:dukonpro/domain/repositories/receipt_template_repository.dart';
 import 'package:dukonpro/injection.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
 import 'package:dukonpro/presentation/blocs/store/store_bloc.dart';
@@ -11,6 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:golden_toolkit/golden_toolkit.dart';
 import 'package:mocktail/mocktail.dart';
 
+import '../../../fixtures/fake_receipt_templates.dart';
 import '../../../fixtures/mock_blocs.dart';
 import '../../../helpers/golden_pump_helper.dart';
 
@@ -29,6 +32,8 @@ class _FakeReceiptShareService extends Fake implements ReceiptShareService {
     required AppLocalizations l10n,
     String? storeAddress,
     String? storePhone,
+    String? cashierName,
+    ReceiptTemplate template = const ReceiptTemplate(),
   }) async {}
 }
 
@@ -52,6 +57,7 @@ void main() {
   late MockStoreBloc storeBloc;
 
   setUp(() {
+    sl.registerSingleton<ReceiptTemplateRepository>(FakeReceiptTemplates());
     if (!sl.isRegistered<ThermalPrinterService>()) {
       sl.registerSingleton<ThermalPrinterService>(_FakeThermalPrinterService());
     }
@@ -64,6 +70,7 @@ void main() {
   });
 
   tearDown(() {
+    sl.unregister<ReceiptTemplateRepository>();
     if (sl.isRegistered<ThermalPrinterService>()) {
       sl.unregister<ThermalPrinterService>();
     }

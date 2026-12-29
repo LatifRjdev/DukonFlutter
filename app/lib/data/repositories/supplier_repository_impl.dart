@@ -22,7 +22,7 @@ class SupplierRepositoryImpl implements SupplierRepository {
         _syncQueue = syncQueue;
 
   @override
-  Future<({List<Supplier> data, int total, int totalPages})> getSuppliers(
+  Future<({List<Supplier> data, int total, int totalPages, double? totalDebt})> getSuppliers(
     String storeId, {
     int page = 1,
     int limit = 20,
@@ -44,6 +44,7 @@ class SupplierRepositoryImpl implements SupplierRepository {
         data: decoded.items,
         total: decoded.total,
         totalPages: decoded.totalPages,
+        totalDebt: listSummary(response.data, 'debt'),
       );
     } on DioException catch (e) {
       throw _handleDioError(e);

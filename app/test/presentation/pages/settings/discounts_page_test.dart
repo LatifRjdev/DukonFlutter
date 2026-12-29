@@ -17,6 +17,31 @@ class _FakeDioClient extends Fake implements DioClient {
 
   final List<Map<String, dynamic>> discounts;
   int deleteCallCount = 0;
+  final List<(String, Map<String, dynamic>)> saved = [];
+
+  @override
+  Future<Response<T>> post<T>(
+    String path, {
+    dynamic data,
+    Map<String, dynamic>? queryParameters,
+    Options? options,
+  }) =>
+      put<T>(path, data: data);
+
+  @override
+  Future<Response<T>> put<T>(
+    String path, {
+    dynamic data,
+    Map<String, dynamic>? queryParameters,
+    Options? options,
+  }) async {
+    saved.add((path, data as Map<String, dynamic>));
+    return Response<T>(
+      requestOptions: RequestOptions(path: path),
+      statusCode: 200,
+    );
+  }
+
   String? lastDeletedPath;
 
   @override
@@ -53,9 +78,11 @@ void main() {
   final discount = {
     'id': 'disc-1',
     'name': 'Летняя скидка',
-    'type': 'percent',
+    'type': 'PERCENTAGE',
     'value': 10,
-    'isActive': true,
+    'active': false,
+    'condition': 'CART',
+    'minTotal': 150,
   };
 
   setUp(() {
@@ -123,5 +150,60 @@ void main() {
 
     expect(find.byType(AlertDialog), findsNothing);
     expect(dioClient.deleteCallCount, 0);
+  });
+
+  testWidgets('should read a discount the way the server names it',
+      (tester) async {
+    await pumpApp(tester);
+
+    expect(find.text('10%'), findsOneWidget);
+    expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
+
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+
+    final (path, sent) = dioClient.saved.single;
+    expect(path, '/stores/test-store-id/discounts/disc-1');
+    expect(sent, {'active': true});
+  });
+
+  testWidgets('should stay a percentage with its smallest order when edited',
+      (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.byIcon(Icons.edit_outlined));
+    await tester.pumpAndSettle();
+    expect(find.text('150'), findsOneWidget);
+
+    await tester.tap(find.text('Сохранить'));
+    await tester.pumpAndSettle();
+
+    final sent = dioClient.saved.single.$2;
+    expect(sent['type'], 'PERCENTAGE');
+    expect(sent['value'], 10);
+    expect(sent['minTotal'], 150);
+    // Saving must not restart a discount that already runs.
+    expect(sent, isNot(contains('startDate')));
+  });
+
+  testWidgets('should not create one that takes nothing off, or everything',
+      (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pumpAndSettle();
+
+    Future<void> create(String name, String value) async {
+      await tester.enterText(find.byType(TextField).at(0), name);
+      await tester.enterText(find.byType(TextField).at(1), value);
+      await tester.tap(find.text('Создать'));
+      await tester.pumpAndSettle();
+    }
+
+    await create('', '');
+    await create('Летняя', '0');
+    await create('Летняя', '150');
+    expect(dioClient.saved, isEmpty);
+
+    await create('Летняя', '15');
+    expect(dioClient.saved.single.$2['value'], 15);
   });
 }

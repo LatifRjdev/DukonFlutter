@@ -511,6 +511,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get invalidFormatError => 'Неверный формат';
 
   @override
+  String get wholeNumberOnlyError => 'Только целое число';
+
+  @override
   String get enterName => 'Введите имя';
 
   @override
@@ -929,6 +932,15 @@ class AppLocalizationsRu extends AppLocalizations {
   String get posCheckoutDiscountAmountHint => 'Сумма';
 
   @override
+  String posCheckoutStoreDiscountLine(String name, String value) {
+    return '$name: $value';
+  }
+
+  @override
+  String get posCheckoutStoreDiscountsFailed =>
+      'Скидки магазина не загрузились';
+
+  @override
   String get transfer => 'Перевод';
 
   @override
@@ -1301,6 +1313,9 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String get offlineBannerShowFailed => 'Посмотреть';
+
+  @override
   String get offlineResetSyncStatusButton => 'Сбросить статус синхронизации';
 
   @override
@@ -1352,6 +1367,51 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get offlineDataSectionLabel => 'Данные';
+
+  @override
+  String offlineFailedOpsCount(String count) {
+    return 'Не отправлено: $count';
+  }
+
+  @override
+  String get offlineFailedTitle => 'Сервер не принял';
+
+  @override
+  String get offlineFailedBody =>
+      'Эти операции есть только на этом телефоне. Исправьте причину и отправьте их ещё раз.';
+
+  @override
+  String get offlineFailedRetryButton => 'Отправить ещё раз';
+
+  @override
+  String get offlineFailedDiscardTitle => 'Удалить операцию?';
+
+  @override
+  String offlineFailedDiscardBody(String operation) {
+    return '«$operation» пропадёт с этого телефона, а на сервере её нет. Вернуть её будет нельзя.';
+  }
+
+  @override
+  String offlineFailedReasonStock(String product, String available) {
+    return 'Не хватает товара «$product», на складе $available';
+  }
+
+  @override
+  String offlineFailedReasonStockGone(String product) {
+    return 'Товар «$product» уже продан на другой кассе';
+  }
+
+  @override
+  String get offlineOperationShift => 'Открытие смены';
+
+  @override
+  String get offlineOperationStock => 'Движение товара';
+
+  @override
+  String get offlineOperationDebtPayment => 'Оплата долга';
+
+  @override
+  String get offlineOperationSupplierPayment => 'Оплата поставщику';
 
   @override
   String get dashboardGreeting => 'Салом 👋';
@@ -2372,12 +2432,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get creditsMakePayment => 'Внести платёж';
 
   @override
-  String get creditsPaymentMethodLabel => 'Метод оплаты';
-
-  @override
-  String get creditsInvalidAmountError => 'Введите корректную сумму';
-
-  @override
   String get cashPaymentPageTitle => 'Оплата наличными';
 
   @override
@@ -2420,6 +2474,12 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get creditSaleConfirmButton => 'Оформить в долг';
+
+  @override
+  String get creditSalePaidNowLabel => 'Оплачено сейчас *';
+
+  @override
+  String get creditSaleRemainingDebtLabel => 'Останется в долг';
 
   @override
   String get creditSaleCustomerListEmpty => 'Список клиентов пуст';
@@ -3040,9 +3100,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get receiptTemplateShowOnReceiptLabel => 'Показывать на чеке';
 
   @override
-  String get receiptTemplateQrToggleLabel => 'QR-код';
-
-  @override
   String get receiptTemplateDateTimeToggleLabel => 'Дата и время';
 
   @override
@@ -3155,6 +3212,17 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get editEmployee => 'Редактировать сотрудника';
+
+  @override
+  String get staffDeleteAction => 'Удалить сотрудника';
+
+  @override
+  String get staffDeleteTitle => 'Удалить сотрудника?';
+
+  @override
+  String staffDeleteBody(String name) {
+    return '$name больше не сможет работать в этом магазине. Прошлые продажи и смены останутся в отчётах. Добавить снова с тем же номером телефона пока нельзя.';
+  }
 
   @override
   String get employeeDetail => 'Профиль сотрудника';
@@ -3542,13 +3610,13 @@ class AppLocalizationsRu extends AppLocalizations {
   String get payrollAdjustmentTypeLabel => 'Тип корректировки';
 
   @override
+  String get payrollAdjustmentStaffRequiredError => 'Выберите сотрудника';
+
+  @override
+  String get payrollAdjustmentEveryoneOption => 'Всем сотрудникам';
+
+  @override
   String get payrollDeductionTypeLabel => 'Удержание';
-
-  @override
-  String get payrollAdjustmentStaffIdLabel => 'ID сотрудника (необязательно)';
-
-  @override
-  String get payrollAdjustmentStaffIdHint => 'Оставьте пустым для всех';
 
   @override
   String get payrollAdjustmentDescriptionRequiredError => 'Введите описание';
@@ -3728,6 +3796,12 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get discountsMinOrderLabel =>
       'Мин. сумма заказа (условие, необязательно)';
+
+  @override
+  String get discountsValueInvalidError => 'Больше 0 и не больше 100 %';
+
+  @override
+  String get discountsAmountInvalidError => 'Введите сумму больше 0';
 
   @override
   String get a11yEditCategory => 'Редактировать категорию';

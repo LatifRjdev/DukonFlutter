@@ -45,13 +45,14 @@ class FakeCustomerRepository extends Fake implements CustomerRepository {
   }
 
   @override
-  Future<({List<Customer> data, int total, int totalPages})> getCustomers(
+  Future<({List<Customer> data, int total, int totalPages, double? totalDebt})> getCustomers(
     String storeId, {
     int page = 1,
     int limit = 20,
     String? search,
+    String? filter,
   }) async {
-    return (data: <Customer>[], total: 0, totalPages: 0);
+    return (data: <Customer>[], total: 0, totalPages: 0, totalDebt: null);
   }
 
   @override

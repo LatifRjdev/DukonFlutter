@@ -32,10 +32,15 @@ class ProductListBloc extends Bloc<ProductListEvent, ProductListState> {
   /// not replace the list that was asked for last.
   ProductListLoadRequested? _inFlight;
 
+  /// Counts the lists asked for, so that the next page of an earlier one is
+  /// not added to the list that replaced it.
+  int _listNo = 0;
+
   ProductListBloc({required ProductRepository productRepository})
       : _productRepository = productRepository,
         super(ProductListInitial()) {
     on<ProductListLoadRequested>(_onLoadRequested);
+    on<ProductListLoadMore>(_onLoadMore);
     on<ProductListSearchChanged>(_onSearchChanged);
     on<ProductListCategoryFilterChanged>(_onCategoryFilterChanged);
     on<ProductDeleteRequested>(_onDeleteRequested);
@@ -49,6 +54,7 @@ class ProductListBloc extends Bloc<ProductListEvent, ProductListState> {
   Future<void> _load(ProductListLoadRequested event, Emitter<ProductListState> emit) async {
     if (_inFlight == event) return;
     _inFlight = event;
+    _listNo++;
     _storeId = event.storeId;
     emit(ProductListLoading());
     try {
@@ -57,6 +63,7 @@ class ProductListBloc extends Bloc<ProductListEvent, ProductListState> {
         page: event.page,
         search: event.search,
         categoryId: event.categoryId,
+        stock: event.stock,
       );
       if (_inFlight != event) return;
       emit(ProductListLoaded(
@@ -66,6 +73,8 @@ class ProductListBloc extends Bloc<ProductListEvent, ProductListState> {
         currentPage: event.page,
         search: event.search,
         categoryId: event.categoryId,
+        stock: event.stock,
+        summary: result.summary,
       ));
     } catch (e) {
       if (_inFlight != event) return;
@@ -76,11 +85,53 @@ class ProductListBloc extends Bloc<ProductListEvent, ProductListState> {
     }
   }
 
+  Future<void> _onLoadMore(ProductListLoadMore event, Emitter<ProductListState> emit) async {
+    final asked = state;
+    if (asked is! ProductListLoaded || !asked.hasMore || asked.isLoadingMore) return;
+    final listNo = _listNo;
+    emit(asked.copyWith(isLoadingMore: true, loadMoreFailed: false));
+    try {
+      final nextPage = asked.currentPage + 1;
+      final result = await _productRepository.getProducts(
+        _storeId,
+        page: nextPage,
+        search: asked.search,
+        categoryId: asked.categoryId,
+        stock: asked.stock,
+      );
+      final now = state;
+      if (listNo != _listNo || now is! ProductListLoaded) return;
+      // A row added since the first page pushes the last ones onto this one.
+      final shown = {for (final item in now.products) item.id};
+      emit(now.copyWith(
+        products: [
+          ...now.products,
+          ...result.data.where((item) => !shown.contains(item.id)),
+        ],
+        total: result.total,
+        totalPages: result.totalPages,
+        currentPage: nextPage,
+        isLoadingMore: false,
+      ));
+    } catch (e) {
+      final now = state;
+      if (listNo != _listNo || now is! ProductListLoaded) return;
+      emit(now.copyWith(isLoadingMore: false, loadMoreFailed: true));
+    }
+  }
+
   Future<void> _onSearchChanged(ProductListSearchChanged event, Emitter<ProductListState> emit) async {
     final searchNo = ++_searchNo;
     if (!event.immediate) await Future<void>.delayed(searchDelay);
     if (searchNo != _searchNo || emit.isDone) return;
-    await _load(ProductListLoadRequested(storeId: _storeId, search: event.query), emit);
+    await _load(
+      ProductListLoadRequested(
+        storeId: _storeId,
+        search: event.query,
+        stock: event.stock,
+      ),
+      emit,
+    );
   }
 
   Future<void> _onCategoryFilterChanged(ProductListCategoryFilterChanged event, Emitter<ProductListState> emit) async {

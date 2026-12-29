@@ -47,6 +47,10 @@ class CartState extends Equatable {
   final List<CartItem> items;
   final double discount;
   final String discountType;
+
+  /// Below this subtotal the discount waits. An item may be taken out after
+  /// it was applied.
+  final double discountMinTotal;
   final String? customerId;
   final String? customerName;
   final int customerLoyaltyPoints;
@@ -60,6 +64,7 @@ class CartState extends Equatable {
     this.items = const [],
     this.discount = 0,
     this.discountType = 'FIXED',
+    this.discountMinTotal = 0,
     this.customerId,
     this.customerName,
     this.customerLoyaltyPoints = 0,
@@ -72,6 +77,7 @@ class CartState extends Equatable {
       roundMoney(items.fold(0, (sum, item) => sum + item.total));
 
   double get discountAmount {
+    if (subtotal < discountMinTotal) return 0;
     if (discountType == 'PERCENTAGE') {
       return roundMoney(subtotal * discount / 100);
     }
@@ -113,6 +119,7 @@ class CartState extends Equatable {
     List<CartItem>? items,
     double? discount,
     String? discountType,
+    double? discountMinTotal,
     String? customerId,
     String? customerName,
     int? customerLoyaltyPoints,
@@ -124,6 +131,7 @@ class CartState extends Equatable {
       items: items ?? this.items,
       discount: discount ?? this.discount,
       discountType: discountType ?? this.discountType,
+      discountMinTotal: discountMinTotal ?? this.discountMinTotal,
       customerId: customerId ?? this.customerId,
       customerName: customerName ?? this.customerName,
       customerLoyaltyPoints: customerLoyaltyPoints ?? this.customerLoyaltyPoints,
@@ -139,6 +147,7 @@ class CartState extends Equatable {
         items,
         discount,
         discountType,
+        discountMinTotal,
         customerId,
         customerLoyaltyPoints,
         loyaltyPointValue,

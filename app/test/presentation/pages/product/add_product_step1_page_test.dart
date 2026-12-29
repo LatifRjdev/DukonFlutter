@@ -5,6 +5,7 @@
 import 'package:bloc_test/bloc_test.dart';
 import 'package:dukonpro/core/theme/app_theme.dart';
 import 'package:dukonpro/domain/entities/product.dart';
+import 'package:dukonpro/domain/entities/supplier.dart';
 import 'package:dukonpro/domain/repositories/product_repository.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
 import 'package:dukonpro/presentation/blocs/category/category_bloc.dart';
@@ -244,7 +245,7 @@ void main() {
         matching: find.byType(AppTextField),
       );
       await tester.enterText(step3Fields.at(0), '5');
-      await tester.tap(find.text('Добавить товар'));
+      await tester.tap(find.text('Сохранить'));
       await tester.pumpAndSettle();
 
       final captured = verify(
@@ -254,6 +255,79 @@ void main() {
       expect(captured[0], 'test-store-id');
       expect(captured[1], product.id);
       verifyNever(() => repository.createProduct(any(), any()));
+    });
+
+    Future<void> next(WidgetTester tester, String button) async {
+      await tester.tap(find.text(button));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('should change nothing when every step is just confirmed',
+        (tester) async {
+      when(() => supplierListBloc.state).thenReturn(const SupplierListLoaded(
+        suppliers: [Supplier(id: 'sup-1', storeId: 'store-1', name: 'Базар')],
+        total: 1,
+        totalPages: 1,
+        currentPage: 1,
+      ));
+      await pumpFlow(
+        tester,
+        Product(
+          id: 'p',
+          storeId: 'store-1',
+          name: 'Чай',
+          supplierId: 'sup-1',
+          costPrice: 5.5,
+          sellPrice: 10,
+          quantity: 3,
+          minQuantity: 1,
+          unit: 'KG',
+          createdAt: DateTime.utc(2026),
+        ),
+      );
+      await next(tester, 'Далее');
+      await next(tester, 'Далее');
+      expect(find.text('Базар'), findsOneWidget);
+      await next(tester, 'Сохранить');
+
+      final sent = verify(
+              () => repository.updateProduct(any(), any(), captureAny()))
+          .captured
+          .single as Map<String, dynamic>;
+      expect(sent, {
+        'name': 'Чай',
+        // Two products without a code would clash on an empty one.
+        'sku': null,
+        'barcode': null,
+        'categoryId': null,
+        'description': null,
+        'costPrice': 5.5,
+        'sellPrice': 10,
+        'wholesalePrice': null,
+        'minQuantity': 1,
+        'unit': 'KG',
+        'supplierId': 'sup-1',
+        'imageUrl': null,
+      });
+    });
+
+    testWidgets('should refuse a fractional quantity instead of dropping the comma',
+        (tester) async {
+      await pumpFlow(tester, mkProduct());
+      await next(tester, 'Далее');
+      await next(tester, 'Далее');
+      final quantity = find
+          .descendant(
+            of: find.byType(AddProductStep3Page),
+            matching: find.byType(AppTextField),
+          )
+          .first;
+
+      await tester.enterText(quantity, '10,5');
+      await next(tester, 'Сохранить');
+
+      expect(find.text('Только целое число'), findsOneWidget);
+      verifyNever(() => repository.updateProduct(any(), any(), any()));
     });
   });
 }

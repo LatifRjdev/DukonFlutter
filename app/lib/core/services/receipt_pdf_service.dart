@@ -1,30 +1,14 @@
 import 'dart:typed_data';
-import 'package:flutter/services.dart' show rootBundle;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:dukonpro/l10n/app_localizations.dart';
+import '../../domain/entities/receipt_template.dart';
 import '../../domain/entities/sale.dart';
 import '../utils/formatters.dart';
-
-enum PaperWidth {
-  mm58(164.0),
-  mm80(226.0);
-
-  final double points;
-  const PaperWidth(this.points);
-}
+import 'pdf_theme.dart';
 
 class ReceiptPdfService {
-  pw.Font? _regularFont;
-  pw.Font? _boldFont;
-
-  Future<void> _loadFonts() async {
-    if (_regularFont != null) return;
-    final regularData = await rootBundle.load('assets/fonts/Inter-Regular.ttf');
-    final boldData = await rootBundle.load('assets/fonts/Inter-Bold.ttf');
-    _regularFont = pw.Font.ttf(regularData);
-    _boldFont = pw.Font.ttf(boldData);
-  }
+  pw.ThemeData? _theme;
 
   Future<Uint8List> generateReceipt({
     required Sale sale,
@@ -32,28 +16,37 @@ class ReceiptPdfService {
     required AppLocalizations l10n,
     String? storeAddress,
     String? storePhone,
-    PaperWidth paperWidth = PaperWidth.mm80,
+    String? cashierName,
+    ReceiptTemplate template = const ReceiptTemplate(),
   }) async {
-    await _loadFonts();
-
-    final doc = pw.Document();
-    final regular = pw.TextStyle(font: _regularFont, fontSize: 10);
-    final smallRegular = pw.TextStyle(font: _regularFont, fontSize: 8);
-    final smallBold = pw.TextStyle(font: _boldFont, fontSize: 8);
-    final titleStyle = pw.TextStyle(font: _boldFont, fontSize: 14);
-    final totalStyle = pw.TextStyle(font: _boldFont, fontSize: 13);
+    final doc = pw.Document(theme: _theme ??= await loadPdfTheme());
+    final scale = switch (template.fontSize) {
+      ReceiptFontSize.small => 0.85,
+      ReceiptFontSize.medium => 1.0,
+      ReceiptFontSize.large => 1.2,
+    };
+    pw.TextStyle text(double size, {bool bold = false}) => pw.TextStyle(
+          fontSize: size * scale,
+          fontWeight: bold ? pw.FontWeight.bold : pw.FontWeight.normal,
+        );
+    final regular = text(10);
+    final smallRegular = text(8);
+    final smallBold = text(8, bold: true);
+    final titleStyle = text(14, bold: true);
+    final totalStyle = text(13, bold: true);
 
     doc.addPage(
       pw.Page(
         pageFormat: PdfPageFormat(
-          paperWidth.points * PdfPageFormat.mm,
+          (template.paper == ReceiptPaper.mm58 ? 58 : 80) * PdfPageFormat.mm,
           double.infinity,
           marginAll: 4 * PdfPageFormat.mm,
         ),
         build: (context) => pw.Column(
           crossAxisAlignment: pw.CrossAxisAlignment.center,
           children: [
-            pw.Text(storeName, style: titleStyle, textAlign: pw.TextAlign.center),
+            pw.Text(template.header.isEmpty ? storeName : template.header,
+                style: titleStyle, textAlign: pw.TextAlign.center),
             pw.SizedBox(height: 4),
             if (storeAddress != null)
               pw.Text(storeAddress, style: smallRegular, textAlign: pw.TextAlign.center),
@@ -61,7 +54,10 @@ class ReceiptPdfService {
               pw.Text(storePhone, style: smallRegular, textAlign: pw.TextAlign.center),
             pw.SizedBox(height: 6),
             pw.Text('#${sale.receiptNo}', style: regular, textAlign: pw.TextAlign.center),
-            pw.Text(Formatters.dateTime(sale.createdAt), style: smallRegular, textAlign: pw.TextAlign.center),
+            if (template.showDate)
+              pw.Text(Formatters.dateTime(sale.createdAt), style: smallRegular, textAlign: pw.TextAlign.center),
+            if (template.showCashier && cashierName != null)
+              pw.Text(l10n.shiftsCashierLine(cashierName), style: smallRegular, textAlign: pw.TextAlign.center),
             pw.SizedBox(height: 6),
             _dashedDivider(),
             pw.SizedBox(height: 4),
@@ -85,7 +81,7 @@ class ReceiptPdfService {
             _dashedDivider(),
             pw.SizedBox(height: 4),
             _totalRow(l10n.subtotal, Formatters.price(sale.subtotal), regular),
-            if (sale.discount > 0)
+            if (template.showDiscount && sale.discount > 0)
               _totalRow(l10n.discount, '- ${Formatters.price(sale.discount)}', regular),
             pw.SizedBox(height: 2),
             _totalRow(l10n.totalCaps, Formatters.price(sale.total), totalStyle),
@@ -99,7 +95,11 @@ class ReceiptPdfService {
             if (sale.debtAmount > 0)
               _totalRow(l10n.debtLabel, Formatters.price(sale.debtAmount), regular),
             pw.SizedBox(height: 10),
-            pw.Text(l10n.receiptPreviewDefaultFooter, style: regular, textAlign: pw.TextAlign.center),
+            pw.Text(
+                template.footer.isEmpty
+                    ? l10n.receiptPreviewDefaultFooter
+                    : template.footer,
+                style: regular, textAlign: pw.TextAlign.center),
           ],
         ),
       ),

@@ -8,8 +8,11 @@ import '../../../core/theme/theme_extensions.dart';
 import '../../../core/utils/money.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../domain/entities/sale.dart';
+import '../../../domain/repositories/receipt_template_repository.dart';
 import '../../../core/services/thermal_printer_service.dart';
 import '../../../injection.dart';
+import '../../blocs/auth/auth_bloc.dart';
+import '../../blocs/auth/auth_state.dart';
 import '../../blocs/pos/cart_bloc.dart';
 import '../../blocs/pos/cart_event.dart';
 import '../../blocs/store/store_bloc.dart';
@@ -76,10 +79,17 @@ class _SaleSuccessPageState extends State<SaleSuccessPage>
       return;
     }
 
+    // Whoever is signed in has just made this sale.
+    final auth = context.read<AuthBloc>().state;
+    final template = await sl<ReceiptTemplateRepository>()
+        .current(widget.sale.storeId);
     final success = await printerService.printReceipt(
       sale: widget.sale,
       storeName: storeName,
       l10n: l10n,
+      cashierName: widget.sale.staffName ??
+          (auth is AuthAuthenticated ? auth.user.name : null),
+      template: template,
     );
 
     if (!mounted) return;

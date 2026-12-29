@@ -2,16 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:uuid/uuid.dart';
 import '../../../core/utils/money.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/theme_extensions.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../domain/entities/zakat_calculation.dart';
 import '../../blocs/store/store_bloc.dart';
 import '../../blocs/store/store_state.dart';
 import '../../blocs/zakat/zakat_bloc.dart';
 import '../../blocs/zakat/zakat_event.dart';
 import '../../blocs/zakat/zakat_state.dart';
 import '../../l10n/app_message_l10n.dart';
+import '../../widgets/common/app_error_widget.dart';
 import '../../widgets/common/app_snackbar.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
 
@@ -23,6 +26,13 @@ class ZakatCalculatorPage extends StatefulWidget {
 }
 
 class _ZakatCalculatorPageState extends State<ZakatCalculatorPage> {
+  /// Kept on screen when a payment fails.
+  ZakatCalculation? _calculation;
+
+  /// The same for every try at one payment: the first may have been recorded
+  /// with only its answer lost.
+  String _paymentId = const Uuid().v4();
+
   String _formatPrice(double value, String currency) {
     return '${formatMoney(value)} $currency';
   }
@@ -99,7 +109,11 @@ class _ZakatCalculatorPageState extends State<ZakatCalculatorPage> {
             Expanded(
               child: BlocConsumer<ZakatBloc, ZakatState>(
                 listener: (context, state) {
+                  if (state is ZakatCalculated) {
+                    _calculation = state.calculation;
+                  }
                   if (state is ZakatActionSuccess) {
+                    _paymentId = const Uuid().v4();
                     AppSnackbar.success(context, state.message.resolve(l10n));
                     context.read<ZakatBloc>().add(ZakatCalculateRequested(storeId: widget.storeId));
                   }
@@ -111,8 +125,18 @@ class _ZakatCalculatorPageState extends State<ZakatCalculatorPage> {
                   if (state is ZakatLoading) {
                     return const Center(child: CircularProgressIndicator());
                   }
-                  if (state is ZakatCalculated) {
-                    final calc = state.calculation;
+                  final calc = state is ZakatCalculated
+                      ? state.calculation
+                      : state is ZakatError
+                          ? _calculation
+                          : null;
+                  if (calc == null && state is ZakatError) {
+                    return AppErrorWidget(
+                      message: state.message.resolve(l10n),
+                      onRetry: _loadCalculation,
+                    );
+                  }
+                  if (calc != null) {
                     final totalAssets = calc.stockValue + calc.receivables;
 
                     return ListView(
@@ -295,7 +319,7 @@ class _ZakatCalculatorPageState extends State<ZakatCalculatorPage> {
                                     'amount': calc.zakatDue,
                                     'totalAssets': calc.netAssets,
                                     'zakatDue': calc.zakatDue,
-                                    'paidAt': DateTime.now().toUtc().toIso8601String(),
+                                    'localId': _paymentId,
                                   },
                                 ));
                               },
@@ -316,16 +340,11 @@ class _ZakatCalculatorPageState extends State<ZakatCalculatorPage> {
                           height: 48,
                           child: OutlinedButton.icon(
                             onPressed: () {
-                              final state = context.read<ZakatBloc>().state;
-                              if (state is ZakatCalculated) {
-                                final c = state.calculation;
-                                final text = l10n.zakatCalculatorShareText(
-                                  c.zakatDue.toStringAsFixed(2),
-                                  c.nisabAmount.toStringAsFixed(2),
-                                  c.netAssets.toStringAsFixed(2),
-                                );
-                                Share.share(text);
-                              }
+                              Share.share(l10n.zakatCalculatorShareText(
+                                calc.zakatDue.toStringAsFixed(2),
+                                calc.nisabAmount.toStringAsFixed(2),
+                                calc.netAssets.toStringAsFixed(2),
+                              ));
                             },
                             style: OutlinedButton.styleFrom(
                               foregroundColor: AppColors.primary,

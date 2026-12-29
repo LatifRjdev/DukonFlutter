@@ -30,17 +30,25 @@ export class SuppliersService {
       ];
     }
 
-    const [data, total] = await Promise.all([
+    const [data, total, sums] = await Promise.all([
       this.prisma.supplier.findMany({
         where,
-        orderBy: { createdAt: 'desc' },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         skip: (page - 1) * limit,
         take: limit,
       }),
       this.prisma.supplier.count({ where }),
+      this.prisma.supplier.aggregate({ where, _sum: { debt: true } }),
     ]);
 
-    return { data, total, page, limit, totalPages: Math.ceil(total / limit) };
+    return {
+      data,
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit),
+      summary: { debt: Number(sums._sum.debt ?? 0) },
+    };
   }
 
   async findOne(storeId: string, id: string) {

@@ -40,6 +40,7 @@ void main() {
                 data: [supplier1, supplier2],
                 total: 2,
                 totalPages: 1,
+                totalDebt: null,
               ));
         },
         build: () => SupplierListBloc(supplierRepository: repository),
@@ -73,6 +74,7 @@ void main() {
                 data: [supplier1],
                 total: 1,
                 totalPages: 1,
+                totalDebt: null,
               ));
         },
         build: () => SupplierListBloc(supplierRepository: repository),
@@ -150,6 +152,7 @@ void main() {
                 data: [supplier1],
                 total: 1,
                 totalPages: 1,
+                totalDebt: null,
               ));
         },
         build: () => SupplierListBloc(supplierRepository: repository),
@@ -158,6 +161,7 @@ void main() {
           await Future<void>.delayed(Duration.zero);
           bloc.add(const SupplierListSearchChanged('acme'));
         },
+        wait: SupplierListBloc.searchDelay * 2,
         skip: 2,
         expect: () => [
           isA<SupplierListLoading>(),
@@ -183,10 +187,12 @@ void main() {
                 data: <Supplier>[],
                 total: 0,
                 totalPages: 0,
+                totalDebt: null,
               ));
         },
         build: () => SupplierListBloc(supplierRepository: repository),
         act: (bloc) => bloc.add(const SupplierListSearchChanged('')),
+        wait: SupplierListBloc.searchDelay * 2,
         expect: () => [
           isA<SupplierListLoading>(),
           isA<SupplierListLoaded>().having((s) => s.search, 'search', isNull),

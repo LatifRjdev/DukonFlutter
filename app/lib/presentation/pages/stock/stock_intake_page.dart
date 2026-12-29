@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/utils/money.dart';
+import '../../../core/utils/whole_number.dart';
 import '../../widgets/common/barcode_scanner_sheet.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_colors.dart';
@@ -22,6 +23,7 @@ import '../../l10n/app_message_l10n.dart';
 import '../../widgets/common/app_button.dart';
 import '../../widgets/common/app_snackbar.dart';
 import '../../widgets/common/app_search_bar.dart';
+import '../../widgets/common/list_end.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
 
 class StockIntakePage extends StatefulWidget {
@@ -38,6 +40,7 @@ class _StockIntakePageState extends State<StockIntakePage> {
   final _quantityController = TextEditingController();
   final _unitCostController = TextEditingController();
   bool _isSearching = false;
+  bool _isQuantityFractional = false;
 
   @override
   void initState() {
@@ -48,6 +51,9 @@ class _StockIntakePageState extends State<StockIntakePage> {
     if (preselectedProduct != null) {
       context.read<StockIntakeBloc>().add(StockIntakeSelectProduct(preselectedProduct));
       _unitCostController.text = preselectedProduct.costPrice?.toString() ?? '';
+    } else {
+      // One that was left halfway would open instead of the search.
+      context.read<StockIntakeBloc>().add(StockIntakeReset());
     }
   }
 
@@ -206,8 +212,17 @@ class _StockIntakePageState extends State<StockIntakePage> {
 
           return ListView.builder(
             padding: const EdgeInsets.symmetric(horizontal: AppConstants.spacingMd),
-            itemCount: state.products.length,
+            itemCount: state.products.length + 1,
             itemBuilder: (context, index) {
+              if (index == state.products.length) {
+                return ListEnd(
+                  hasMore: state.hasMore,
+                  loadMoreFailed: state.loadMoreFailed,
+                  currentPage: state.currentPage,
+                  onLoadMore: () =>
+                      context.read<ProductListBloc>().add(ProductListLoadMore()),
+                );
+              }
               final product = state.products[index];
               return _buildProductItem(product);
             },
@@ -275,6 +290,7 @@ class _StockIntakePageState extends State<StockIntakePage> {
         onTap: () {
           setState(() {
             _isSearching = false;
+            _isQuantityFractional = false;
             _searchController.clear();
           });
           context.read<StockIntakeBloc>().add(StockIntakeSelectProduct(product));
@@ -381,8 +397,11 @@ class _StockIntakePageState extends State<StockIntakePage> {
           TextField(
             controller: _quantityController,
             keyboardType: TextInputType.number,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            inputFormatters: [quantityInputFormatter],
             decoration: InputDecoration(
+              errorText: _isQuantityFractional
+                  ? AppLocalizations.of(context)!.wholeNumberOnlyError
+                  : null,
               hintText: AppLocalizations.of(context)!.enterQuantityHint,
               suffixText: _getUnitDisplayName(product.unit),
               border: OutlineInputBorder(
@@ -395,7 +414,9 @@ class _StockIntakePageState extends State<StockIntakePage> {
               ),
             ),
             onChanged: (value) {
-              final quantity = int.tryParse(value) ?? 0;
+              final quantity = tryParseWholeNumber(value) ?? 0;
+              setState(() => _isQuantityFractional = value.trim().isNotEmpty &&
+                  tryParseWholeNumber(value) == null);
               context.read<StockIntakeBloc>().add(StockIntakeSetQuantity(quantity));
             },
           ),

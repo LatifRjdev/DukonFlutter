@@ -136,6 +136,42 @@ void main() {
       );
     });
 
+    group('without a connection', () {
+      DioException noAnswer() => DioException(
+            requestOptions: RequestOptions(path: ''),
+            type: DioExceptionType.connectionError,
+          );
+
+      blocTest<SettingsBloc, SettingsState>(
+        'should open with the saved profile when the server is unreachable',
+        setUp: () => when(() => dioClient.get(any())).thenThrow(noAnswer()),
+        build: () => SettingsBloc(
+          dioClient: dioClient,
+          savedUser: () async => _seedUser,
+        ),
+        act: (bloc) => bloc.add(SettingsProfileRequested()),
+        expect: () => [
+          isA<SettingsLoading>(),
+          isA<SettingsLoaded>().having((s) => s.user.name, 'name', 'Alice'),
+        ],
+      );
+
+      blocTest<SettingsBloc, SettingsState>(
+        'should show the error when the server refuses',
+        setUp: () => when(() => dioClient.get(any())).thenThrow(DioException(
+          requestOptions: RequestOptions(path: ''),
+          response: Response(
+              requestOptions: RequestOptions(path: ''), statusCode: 403),
+        )),
+        build: () => SettingsBloc(
+          dioClient: dioClient,
+          savedUser: () async => _seedUser,
+        ),
+        act: (bloc) => bloc.add(SettingsProfileRequested()),
+        expect: () => [isA<SettingsLoading>(), isA<SettingsError>()],
+      );
+    });
+
     group('SettingsProfileUpdated', () {
       blocTest<SettingsBloc, SettingsState>(
         'emits [Loading, ActionSuccess, Loaded] with the updated user on success',

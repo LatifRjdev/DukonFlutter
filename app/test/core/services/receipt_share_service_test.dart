@@ -18,6 +18,7 @@ import 'package:share_plus_platform_interface/share_plus_platform_interface.dart
 import 'package:dukonpro/l10n/app_localizations.dart';
 import 'package:dukonpro/core/services/receipt_pdf_service.dart';
 import 'package:dukonpro/core/services/receipt_share_service.dart';
+import 'package:dukonpro/domain/entities/receipt_template.dart';
 import 'package:dukonpro/domain/entities/sale.dart';
 import 'package:dukonpro/domain/entities/sale_item.dart';
 
@@ -61,6 +62,7 @@ class FakeSharePlatform extends SharePlatform {
 }
 
 void main() {
+  setUpAll(() => registerFallbackValue(const ReceiptTemplate()));
   late MockReceiptPdfService pdfService;
   late FakeSharePlatform fakeShare;
   late Directory tempDir;
@@ -114,6 +116,8 @@ void main() {
           l10n: any(named: 'l10n'),
           storeAddress: any(named: 'storeAddress'),
           storePhone: any(named: 'storePhone'),
+          cashierName: any(named: 'cashierName'),
+          template: any(named: 'template'),
         )).thenAnswer((_) async => samplePdfBytes);
 
     service = ReceiptShareService(pdfService: pdfService);
@@ -136,6 +140,8 @@ void main() {
         l10n: l10n,
         storeAddress: 'ул. Рудаки 1',
         storePhone: '+992901234567',
+        cashierName: 'Зарина',
+        template: const ReceiptTemplate(footer: 'До встречи'),
       );
 
       verify(() => pdfService.generateReceipt(
@@ -144,6 +150,8 @@ void main() {
             l10n: l10n,
             storeAddress: 'ул. Рудаки 1',
             storePhone: '+992901234567',
+            cashierName: 'Зарина',
+            template: const ReceiptTemplate(footer: 'До встречи'),
           )).called(1);
     });
 
@@ -194,6 +202,8 @@ void main() {
             l10n: any(named: 'l10n'),
             storeAddress: any(named: 'storeAddress'),
             storePhone: any(named: 'storePhone'),
+            cashierName: any(named: 'cashierName'),
+            template: any(named: 'template'),
           )).thenThrow(Exception('pdf generation failed'));
 
       await expectLater(

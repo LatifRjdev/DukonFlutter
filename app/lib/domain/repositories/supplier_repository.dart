@@ -1,7 +1,7 @@
 import '../entities/supplier.dart';
 
 abstract class SupplierRepository {
-  Future<({List<Supplier> data, int total, int totalPages})> getSuppliers(
+  Future<({List<Supplier> data, int total, int totalPages, double? totalDebt})> getSuppliers(
     String storeId, {
     int page = 1,
     int limit = 20,

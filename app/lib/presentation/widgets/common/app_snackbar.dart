@@ -88,6 +88,9 @@ class AppSnackbar {
         backgroundColor: backgroundColor,
         behavior: SnackBarBehavior.floating,
         duration: AppConstants.snackbarDuration,
+        // With an action Flutter would keep it until tapped, over the buttons
+        // underneath.
+        persist: false,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppConstants.radiusMd),
         ),

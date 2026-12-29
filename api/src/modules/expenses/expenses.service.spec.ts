@@ -84,6 +84,9 @@ function makePrismaFake() {
         return matched.slice(skip, skip + take);
       }),
       count: jest.fn(async ({ where }: any = {}) => filter(where).length),
+      aggregate: jest.fn(async ({ where }: any = {}) => ({
+        _sum: { amount: filter(where).reduce((sum, r) => sum + r.amount, 0) },
+      })),
       update: jest.fn(async ({ where, data }: any) => {
         const r = rows.get(where.id);
         if (!r) throw new Error('not found');
@@ -181,6 +184,26 @@ describe('ExpensesService', () => {
       expect(ids).toEqual(['on-end', 'on-start']);
     });
 
+    it('should include the whole last day when the range is given in days', async () => {
+      const at = (date: Date) =>
+        service.create('store-A', {
+          category: ExpenseCategory.RENT,
+          amount: 1,
+          date: date.toISOString(),
+        });
+      await at(new Date(2026, 11, 28, 23, 59));
+      await at(new Date(2026, 11, 29, 0, 30));
+      await at(new Date(2026, 11, 30, 21, 15));
+      await at(new Date(2026, 11, 31, 0, 1));
+
+      const result = await service.findAll('store-A', {
+        startDate: '2026-12-29',
+        endDate: '2026-12-30',
+      } as any);
+
+      expect(result.total).toBe(2);
+    });
+
     it('should filter by category when category is supplied in query', async () => {
       seed({ id: 'e1', category: ExpenseCategory.RENT });
       seed({ id: 'e2', category: ExpenseCategory.UTILITIES });
@@ -194,9 +217,9 @@ describe('ExpensesService', () => {
       } as any);
 
       expect(res.total).toBe(2);
-      expect(res.data.every((e: any) => e.category === ExpenseCategory.RENT)).toBe(
-        true,
-      );
+      expect(
+        res.data.every((e: any) => e.category === ExpenseCategory.RENT),
+      ).toBe(true);
     });
   });
 

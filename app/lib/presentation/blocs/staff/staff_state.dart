@@ -27,6 +27,9 @@ class StaffDetailLoaded extends StaffState {
   List<Object?> get props => [staffMember];
 }
 
+/// The employee is gone; whoever shows the list loads it anew.
+class StaffDeleted extends StaffState {}
+
 class StaffError extends StaffState {
   final AppMessage message;
   const StaffError(this.message);

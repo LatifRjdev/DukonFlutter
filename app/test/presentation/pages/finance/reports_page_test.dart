@@ -38,6 +38,30 @@ class _Fake403DioClient extends Fake implements DioClient {
   }
 }
 
+// More expenses than one answer carries.
+class _PagedExpensesDio extends Fake implements DioClient {
+  @override
+  Future<Response<T>> get<T>(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+    Options? options,
+  }) async {
+    final page = int.parse('${queryParameters?['page'] ?? 1}');
+    return Response<T>(
+      requestOptions: RequestOptions(path: path),
+      data: (path.endsWith('/expenses')
+          ? {
+              'data': [
+                {'category': 'RENT', 'amount': page == 1 ? 100 : 20.5},
+              ],
+              'total': 2,
+              'totalPages': 2,
+            }
+          : <String, dynamic>{}) as T,
+    );
+  }
+}
+
 void main() {
   late MockStoreBloc storeBloc;
 
@@ -72,5 +96,24 @@ void main() {
 
     expect(find.textContaining('Недостаточно прав'), findsWidgets);
     expect(find.textContaining('Не удалось выполнить операцию'), findsNothing);
+  });
+
+  testWidgets('should add up every expense of the period, not the first page',
+      (tester) async {
+    sl
+      ..unregister<DioClient>()
+      ..registerSingleton<DioClient>(_PagedExpensesDio());
+    await pumpPageWithTheme(
+      tester,
+      page(),
+      brightness: Brightness.light,
+      wrap: wrapWithBlocs,
+      size: const Size(412, 900),
+    );
+
+    await tester.tap(find.widgetWithText(Tab, 'Расходы'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('120,50'), findsWidgets);
   });
 }

@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/theme_extensions.dart';
+import '../../../core/utils/whole_number.dart';
+import '../../../domain/entities/supplier.dart';
 import '../../blocs/product/product_form_bloc.dart';
 import '../../blocs/product/product_form_event.dart';
 import '../../blocs/product/product_form_state.dart';
@@ -34,10 +35,16 @@ class _AddProductStep3PageState extends State<AddProductStep3Page> {
   final _minQuantityController = TextEditingController();
   String? _selectedSupplierId;
   bool _hasImage = false;
+  bool _isEditing = false;
 
   @override
   void initState() {
     super.initState();
+    final form = context.read<ProductFormBloc>().state;
+    _isEditing = form.isEditing;
+    _quantityController.text = '${form.productData['quantity'] ?? ''}';
+    _minQuantityController.text = '${form.productData['minQuantity'] ?? ''}';
+    _selectedSupplierId = form.productData['supplierId'] as String?;
     final storeState = context.read<StoreBloc>().state;
     final storeId = storeState is StoreLoaded ? storeState.selectedStore?.id ?? '' : '';
     context.read<SupplierListBloc>().add(SupplierListLoadRequested(storeId: storeId));
@@ -60,8 +67,8 @@ class _AddProductStep3PageState extends State<AddProductStep3Page> {
       context.read<ProductFormBloc>().add(ProductFormSaveStep(
         step: 2,
         data: {
-          'quantity': int.tryParse(_quantityController.text) ?? 0,
-          'minQuantity': int.tryParse(_minQuantityController.text) ?? 0,
+          'quantity': tryParseWholeNumber(_quantityController.text) ?? 0,
+          'minQuantity': tryParseWholeNumber(_minQuantityController.text) ?? 0,
           'supplierId': _selectedSupplierId,
         },
       ));
@@ -78,7 +85,7 @@ class _AddProductStep3PageState extends State<AddProductStep3Page> {
     final l10n = AppLocalizations.of(context)!;
     return Scaffold(
       appBar: AppBar(
-        title: Text(l10n.newProductTitle),
+        title: Text(_isEditing ? l10n.editProduct : l10n.newProductTitle),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () => context.pop(),
@@ -147,39 +154,67 @@ class _AddProductStep3PageState extends State<AddProductStep3Page> {
                     children: [
                       AppTextField(
                         controller: _quantityController,
-                        label: l10n.addProductInitialQuantityLabel,
+                        label: _isEditing
+                            ? l10n.quantity
+                            : l10n.addProductInitialQuantityLabel,
                         hint: '0',
                         prefixIcon: Icons.inventory_outlined,
                         keyboardType: TextInputType.number,
                         inputFormatters: [
-                          FilteringTextInputFormatter.digitsOnly,
+                          quantityInputFormatter,
                         ],
                         validator: (v) {
                           if (v == null || v.trim().isEmpty) {
                             return l10n.addProductQuantityRequiredError;
                           }
-                          return null;
+                          return tryParseWholeNumber(v) == null
+                              ? l10n.wholeNumberOnlyError
+                              : null;
                         },
                       ),
                       const SizedBox(height: 16),
                       AppTextField(
                         controller: _minQuantityController,
+                        validator: (v) =>
+                            v == null ||
+                                    v.trim().isEmpty ||
+                                    tryParseWholeNumber(v) != null
+                                ? null
+                                : l10n.wholeNumberOnlyError,
                         label: l10n.addProductMinStockLabel,
                         hint: '0',
                         prefixIcon: Icons.warning_amber_outlined,
                         keyboardType: TextInputType.number,
                         inputFormatters: [
-                          FilteringTextInputFormatter.digitsOnly,
+                          quantityInputFormatter,
                         ],
                       ),
                       const SizedBox(height: 16),
-                      BlocBuilder<SupplierListBloc, SupplierListState>(
+                      BlocConsumer<SupplierListBloc, SupplierListState>(
+                        // A dropdown has no end to scroll to, so every page is
+                        // fetched at once.
+                        listener: (context, supplierState) {
+                          if (supplierState is SupplierListLoaded &&
+                              supplierState.hasMore &&
+                              !supplierState.isLoadingMore &&
+                              !supplierState.loadMoreFailed) {
+                            context
+                                .read<SupplierListBloc>()
+                                .add(SupplierListLoadMore());
+                          }
+                        },
                         builder: (context, supplierState) {
                           final suppliers = supplierState is SupplierListLoaded
                               ? supplierState.suppliers
-                              : [];
+                              : const <Supplier>[];
                           return DropdownButtonFormField<String>(
-                            initialValue: _selectedSupplierId,
+                            // Takes its value once, when first built, and
+                            // refuses one that is not among the items yet.
+                            key: ValueKey(suppliers.length),
+                            initialValue: suppliers
+                                    .any((s) => s.id == _selectedSupplierId)
+                                ? _selectedSupplierId
+                                : null,
                             decoration: InputDecoration(
                               labelText: l10n.supplier,
                               prefixIcon: const Icon(Icons.local_shipping_outlined),
@@ -261,7 +296,7 @@ class _AddProductStep3PageState extends State<AddProductStep3Page> {
                     child: BlocBuilder<ProductFormBloc, ProductFormState>(
                       builder: (context, state) {
                         return AppButton(
-                          text: l10n.addProduct,
+                          text: _isEditing ? l10n.save : l10n.addProduct,
                           icon: Icons.check,
                           onPressed: _submit,
                           isLoading: state.isSubmitting,

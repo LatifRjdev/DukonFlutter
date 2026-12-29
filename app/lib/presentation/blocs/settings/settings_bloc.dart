@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show DioException;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/errors/app_message.dart';
 import '../../../core/errors/error_messages.dart';
@@ -12,8 +13,15 @@ import 'settings_state.dart';
 class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
   final DioClient _dioClient;
 
-  SettingsBloc({required DioClient dioClient})
-      : _dioClient = dioClient,
+  /// The profile kept on the phone. Without it Settings cannot open offline,
+  /// and neither can the screen that shows what is waiting to be sent.
+  final Future<User?> Function()? _savedUser;
+
+  SettingsBloc({
+    required DioClient dioClient,
+    Future<User?> Function()? savedUser,
+  })  : _dioClient = dioClient,
+        _savedUser = savedUser,
         super(SettingsInitial()) {
     on<SettingsProfileRequested>(_onProfileRequested);
     on<SettingsProfileUpdated>(_onProfileUpdated);
@@ -30,14 +38,24 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
   Future<void> _onProfileRequested(SettingsProfileRequested event, Emitter<SettingsState> emit) async {
     emit(SettingsLoading());
     try {
-      final response = await _dioClient.get(ApiEndpoints.userMe);
-      final data = response.data as Map<String, dynamic>;
+      final user = await _loadUser();
       final prefs = await SharedPreferences.getInstance();
       final themeModeIndex = prefs.getInt('theme_mode') ?? ThemeMode.system.index;
       final themeMode = ThemeMode.values[themeModeIndex];
-      emit(SettingsLoaded(_mapUser(data), themeMode: themeMode));
+      emit(SettingsLoaded(user, themeMode: themeMode));
     } catch (e) {
       emit(SettingsError(mapErrorToAppMessage(e)));
+    }
+  }
+
+  Future<User> _loadUser() async {
+    try {
+      final response = await _dioClient.get(ApiEndpoints.userMe);
+      return _mapUser(response.data as Map<String, dynamic>);
+    } on DioException catch (e) {
+      final saved = e.response == null ? await _savedUser?.call() : null;
+      if (saved == null) rethrow;
+      return saved;
     }
   }
 

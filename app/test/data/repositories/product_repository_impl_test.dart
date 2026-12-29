@@ -101,6 +101,7 @@ void main() {
             data: remoteProducts,
             total: 2,
             totalPages: 1,
+            summary: null,
           ));
 
       final result = await repo.getProducts('store-1');
@@ -109,6 +110,55 @@ void main() {
       expect(result.total, 2);
       // First page with no filter must populate local cache for offline reads.
       verify(() => local.saveProducts(remoteProducts)).called(1);
+    });
+
+    test('getProducts searches the saved products when offline', () async {
+      Product named(String id, String name, {int quantity = 5}) => Product(
+            id: id,
+            storeId: 'store-1',
+            name: name,
+            barcode: '478$id',
+            sellPrice: 1,
+            quantity: quantity,
+            minQuantity: 2,
+            createdAt: DateTime(2026),
+          );
+      when(() => network.isConnected).thenAnswer((_) async => false);
+      when(() => local.getProducts('store-1')).thenAnswer((_) async => [
+            named('1', 'Сахар'),
+            named('2', 'Соль', quantity: 0),
+            named('3', 'Чай', quantity: 1),
+          ]);
+
+      Future<List<String>> names({String? search, String? stock}) async =>
+          (await repo.getProducts('store-1', search: search, stock: stock))
+              .data
+              .map((p) => p.name)
+              .toList();
+
+      expect(await names(search: 'сах'), ['Сахар']);
+      expect(await names(search: '4783'), ['Чай']);
+      expect(await names(stock: 'attention'), ['Соль', 'Чай']);
+      expect(await names(stock: 'in'), ['Сахар', 'Чай']);
+    });
+
+    test('getProducts saves every page of the catalogue but no filtered one',
+        () async {
+      when(() => network.isConnected).thenAnswer((_) async => true);
+      when(() => remote.getProducts('store-1',
+          page: any(named: 'page'),
+          stock: any(named: 'stock'))).thenAnswer((_) async => (
+            data: [mkProduct(id: 'p21')],
+            total: 21,
+            totalPages: 2,
+            summary: null,
+          ));
+
+      await repo.getProducts('store-1', stock: 'out');
+      verifyNever(() => local.saveProducts(any()));
+
+      await repo.getProducts('store-1', page: 2);
+      verify(() => local.saveProducts(any())).called(1);
     });
 
     test('createProduct enqueues sync queue item with composite id when offline',

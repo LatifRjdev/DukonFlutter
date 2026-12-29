@@ -8,6 +8,9 @@ class ProductFormState extends Equatable {
   final bool isSubmitting;
   final AppMessage? error;
   final String? editingProductId;
+
+  /// The stock of the edited product when the form was opened.
+  final int? originalQuantity;
   final bool isSuccess;
 
   const ProductFormState({
@@ -17,6 +20,7 @@ class ProductFormState extends Equatable {
     this.isSubmitting = false,
     this.error,
     this.editingProductId,
+    this.originalQuantity,
     this.isSuccess = false,
   });
 
@@ -37,6 +41,7 @@ class ProductFormState extends Equatable {
     bool? isSubmitting,
     AppMessage? error,
     String? editingProductId,
+    int? originalQuantity,
     bool? isSuccess,
   }) {
     return ProductFormState(
@@ -46,6 +51,7 @@ class ProductFormState extends Equatable {
       isSubmitting: isSubmitting ?? this.isSubmitting,
       error: error,
       editingProductId: editingProductId ?? this.editingProductId,
+      originalQuantity: originalQuantity ?? this.originalQuantity,
       isSuccess: isSuccess ?? this.isSuccess,
     );
   }
@@ -58,6 +64,7 @@ class ProductFormState extends Equatable {
         isSubmitting,
         error,
         editingProductId,
+        originalQuantity,
         isSuccess,
       ];
 }

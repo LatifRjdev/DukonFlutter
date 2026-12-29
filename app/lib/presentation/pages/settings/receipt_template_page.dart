@@ -2,10 +2,13 @@ import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/theme_extensions.dart';
 import '../../../core/constants/app_constants.dart';
-import '../../../core/network/dio_client.dart';
+import '../../../core/errors/app_message.dart';
 import '../../../core/errors/error_messages.dart';
+import '../../../domain/entities/receipt_template.dart';
+import '../../../domain/repositories/receipt_template_repository.dart';
 import '../../l10n/app_message_l10n.dart';
 import '../../../injection.dart';
+import '../../widgets/common/app_error_widget.dart';
 import '../../widgets/common/app_snackbar.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
 
@@ -18,15 +21,15 @@ class ReceiptTemplatePage extends StatefulWidget {
 }
 
 class _ReceiptTemplatePageState extends State<ReceiptTemplatePage> {
-  final _dioClient = sl<DioClient>();
+  final _templates = sl<ReceiptTemplateRepository>();
   bool _loading = true;
+  AppMessage? _error;
   bool _saving = false;
 
   final _headerCtrl = TextEditingController();
   final _footerCtrl = TextEditingController();
-  String _fontSize = 'medium';
-  String _paperWidth = '80mm';
-  bool _showQr = true;
+  ReceiptFontSize _fontSize = ReceiptFontSize.medium;
+  ReceiptPaper _paper = ReceiptPaper.mm80;
   bool _showDate = true;
   bool _showCashier = true;
   bool _showDiscount = true;
@@ -45,40 +48,47 @@ class _ReceiptTemplatePageState extends State<ReceiptTemplatePage> {
   }
 
   Future<void> _load() async {
-    setState(() { _loading = true; });
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
     try {
-      final res = await _dioClient.get('/stores/${widget.storeId}/receipt-template');
-      final data = res.data as Map<String, dynamic>? ?? {};
+      final template = await _templates.load(widget.storeId);
+      if (!mounted) return;
       setState(() {
-        _headerCtrl.text = data['headerText'] as String? ?? '';
-        _footerCtrl.text = data['footerText'] as String? ?? '';
-        _fontSize = data['fontSize'] as String? ?? 'medium';
-        _paperWidth = data['paperWidth'] as String? ?? '80mm';
-        _showQr = data['showQr'] as bool? ?? true;
-        _showDate = data['showDate'] as bool? ?? true;
-        _showCashier = data['showCashier'] as bool? ?? true;
-        _showDiscount = data['showDiscount'] as bool? ?? true;
+        _headerCtrl.text = template.header;
+        _footerCtrl.text = template.footer;
+        _fontSize = template.fontSize;
+        _paper = template.paper;
+        _showDate = template.showDate;
+        _showCashier = template.showCashier;
+        _showDiscount = template.showDiscount;
+        _loading = false;
       });
     } catch (e) {
-      // Use defaults if template doesn't exist yet
-    } finally {
-      setState(() => _loading = false);
+      if (!mounted) return;
+      setState(() {
+        _error = mapErrorToAppMessage(e);
+        _loading = false;
+      });
     }
   }
 
   Future<void> _save() async {
     setState(() => _saving = true);
     try {
-      await _dioClient.put('/stores/${widget.storeId}/receipt-template', data: {
-        'headerText': _headerCtrl.text.trim(),
-        'footerText': _footerCtrl.text.trim(),
-        'fontSize': _fontSize,
-        'paperWidth': _paperWidth,
-        'showQr': _showQr,
-        'showDate': _showDate,
-        'showCashier': _showCashier,
-        'showDiscount': _showDiscount,
-      });
+      await _templates.save(
+        widget.storeId,
+        ReceiptTemplate(
+          header: _headerCtrl.text.trim(),
+          footer: _footerCtrl.text.trim(),
+          fontSize: _fontSize,
+          paper: _paper,
+          showDate: _showDate,
+          showCashier: _showCashier,
+          showDiscount: _showDiscount,
+        ),
+      );
       if (mounted) {
         AppSnackbar.success(context, AppLocalizations.of(context)!.snackTemplateSaved);
       }
@@ -96,8 +106,8 @@ class _ReceiptTemplatePageState extends State<ReceiptTemplatePage> {
     final l10n = AppLocalizations.of(context)!;
     final headerText = _headerCtrl.text.isEmpty ? l10n.receiptPreviewDefaultHeader : _headerCtrl.text;
     final footerText = _footerCtrl.text.isEmpty ? l10n.receiptPreviewDefaultFooter : _footerCtrl.text;
-    final double fSize = _fontSize == 'small' ? 10 : _fontSize == 'large' ? 14 : 12;
-    final double width = _paperWidth == '58mm' ? 180 : 240;
+    final double fSize = _fontSize == ReceiptFontSize.small ? 10 : _fontSize == ReceiptFontSize.large ? 14 : 12;
+    final double width = _paper == ReceiptPaper.mm58 ? 180 : 240;
 
     return Center(
       child: Container(
@@ -140,10 +150,6 @@ class _ReceiptTemplatePageState extends State<ReceiptTemplatePage> {
               Text(l10n.receiptPreviewCashierLine,
                   style: TextStyle(fontSize: fSize - 1, color: Colors.black54)),
             ],
-            if (_showQr) ...[
-              const SizedBox(height: 8),
-              Icon(Icons.qr_code_2, size: 48, color: Colors.black87),
-            ],
             const Divider(color: Colors.black26),
             Text(footerText,
                 textAlign: TextAlign.center,
@@ -177,6 +183,8 @@ class _ReceiptTemplatePageState extends State<ReceiptTemplatePage> {
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
+          : _error != null
+          ? AppErrorWidget(message: _error!.resolve(l10n), onRetry: _load)
           : SingleChildScrollView(
               padding: const EdgeInsets.all(16),
               child: Column(
@@ -259,11 +267,11 @@ class _ReceiptTemplatePageState extends State<ReceiptTemplatePage> {
                     child: Row(
                       children: [
                         Expanded(
-                          child: SegmentedButton<String>(
+                          child: SegmentedButton<ReceiptFontSize>(
                             segments: [
-                              ButtonSegment(value: 'small', label: Text(l10n.receiptTemplateFontSizeSmall)),
-                              ButtonSegment(value: 'medium', label: Text(l10n.receiptTemplateFontSizeMedium)),
-                              ButtonSegment(value: 'large', label: Text(l10n.receiptTemplateFontSizeLarge)),
+                              ButtonSegment(value: ReceiptFontSize.small, label: Text(l10n.receiptTemplateFontSizeSmall)),
+                              ButtonSegment(value: ReceiptFontSize.medium, label: Text(l10n.receiptTemplateFontSizeMedium)),
+                              ButtonSegment(value: ReceiptFontSize.large, label: Text(l10n.receiptTemplateFontSizeLarge)),
                             ],
                             selected: {_fontSize},
                             onSelectionChanged: (s) =>
@@ -291,14 +299,14 @@ class _ReceiptTemplatePageState extends State<ReceiptTemplatePage> {
                     child: Row(
                       children: [
                         Expanded(
-                          child: SegmentedButton<String>(
+                          child: SegmentedButton<ReceiptPaper>(
                             segments: [
-                              ButtonSegment(value: '58mm', label: Text(l10n.receiptTemplatePaperWidth58mm)),
-                              ButtonSegment(value: '80mm', label: Text(l10n.receiptTemplatePaperWidth80mm)),
+                              ButtonSegment(value: ReceiptPaper.mm58, label: Text(l10n.receiptTemplatePaperWidth58mm)),
+                              ButtonSegment(value: ReceiptPaper.mm80, label: Text(l10n.receiptTemplatePaperWidth80mm)),
                             ],
-                            selected: {_paperWidth},
+                            selected: {_paper},
                             onSelectionChanged: (s) =>
-                                setState(() => _paperWidth = s.first),
+                                setState(() => _paper = s.first),
                           ),
                         ),
                       ],
@@ -320,9 +328,6 @@ class _ReceiptTemplatePageState extends State<ReceiptTemplatePage> {
                     ),
                     child: Column(
                       children: [
-                        _buildToggle(Icons.qr_code_outlined, l10n.receiptTemplateQrToggleLabel, _showQr,
-                            (v) => setState(() => _showQr = v)),
-                        const Divider(height: 1, indent: 52),
                         _buildToggle(Icons.calendar_today_outlined, l10n.receiptTemplateDateTimeToggleLabel,
                             _showDate, (v) => setState(() => _showDate = v)),
                         const Divider(height: 1, indent: 52),

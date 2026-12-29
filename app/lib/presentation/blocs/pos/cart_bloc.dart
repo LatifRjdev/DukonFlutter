@@ -125,7 +125,11 @@ class CartBloc extends Bloc<CartEvent, CartState> {
   }
 
   void _onDiscountApplied(CartDiscountApplied event, Emitter<CartState> emit) {
-    emit(state.copyWith(discount: event.discount, discountType: event.type));
+    emit(state.copyWith(
+      discount: event.discount,
+      discountType: event.type,
+      discountMinTotal: event.minTotal,
+    ));
     _schedulePersist();
   }
 
@@ -143,6 +147,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
         items: state.items,
         discount: state.discount,
         discountType: state.discountType,
+        discountMinTotal: state.discountMinTotal,
       ));
       _schedulePersist();
       return;

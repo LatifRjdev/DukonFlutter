@@ -18,6 +18,7 @@ import '../../l10n/app_message_l10n.dart';
 import '../../widgets/common/app_chip.dart';
 import '../../widgets/common/app_empty_state.dart';
 import '../../widgets/common/app_error_widget.dart';
+import '../../widgets/common/list_end.dart';
 import '../../widgets/pos/sales_filter_sheet.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
 
@@ -280,14 +281,13 @@ class _ListEnd extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     return Column(
       children: [
-        if (state.hasMore && state.loadMoreFailed)
-          TextButton(
-            onPressed: () =>
-                context.read<SalesHistoryBloc>().add(SalesHistoryLoadMore()),
-            child: Text(l10n.loadMore),
-          )
-        else if (state.hasMore)
-          _NextPageLoader(key: ValueKey(state.currentPage)),
+        ListEnd(
+          hasMore: state.hasMore,
+          loadMoreFailed: state.loadMoreFailed,
+          currentPage: state.currentPage,
+          onLoadMore: () =>
+              context.read<SalesHistoryBloc>().add(SalesHistoryLoadMore()),
+        ),
         // BUG #28: when the parser skipped any rows we tell the user
         // rather than silently swallowing them. The skip-and-warn
         // policy lives in sale_remote_datasource.dart.
@@ -312,30 +312,6 @@ class _ListEnd extends StatelessWidget {
       ],
     );
   }
-}
-
-/// Asks for the next page by coming into being. The list builds it only near
-/// the end, and also when the rows do not fill the screen and there is nothing
-/// to scroll. Keyed by page, so each page asks once.
-class _NextPageLoader extends StatefulWidget {
-  const _NextPageLoader({super.key});
-
-  @override
-  State<_NextPageLoader> createState() => _NextPageLoaderState();
-}
-
-class _NextPageLoaderState extends State<_NextPageLoader> {
-  @override
-  void initState() {
-    super.initState();
-    context.read<SalesHistoryBloc>().add(SalesHistoryLoadMore());
-  }
-
-  @override
-  Widget build(BuildContext context) => const Padding(
-        padding: EdgeInsets.all(16),
-        child: Center(child: CircularProgressIndicator()),
-      );
 }
 
 class _SaleCard extends StatelessWidget {

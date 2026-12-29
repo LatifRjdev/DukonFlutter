@@ -121,6 +121,31 @@ void main() {
     await tester.pump();
   }
 
+  testWidgets('should keep the quick tiles when the catalogue is searched',
+      (tester) async {
+    Product other(String name) => Product(
+        id: name,
+        storeId: product.storeId,
+        name: name,
+        sellPrice: 1,
+        createdAt: DateTime(2026));
+    when(() => cartBloc.state).thenReturn(const CartState());
+    whenListen(
+      productListBloc,
+      Stream.fromIterable([
+        ProductListLoaded(products: [product], total: 1, totalPages: 1),
+        ProductListLoaded(
+            products: [other('Кончился')], total: 1, totalPages: 1, stock: 'out'),
+      ]),
+      initialState: ProductListInitial(),
+    );
+    await pumpPageWithTheme(tester, page(),
+        brightness: Brightness.light, wrap: wrapWithBlocs);
+
+    expect(find.text(product.name), findsOneWidget);
+    expect(find.text('Кончился'), findsNothing);
+  });
+
   group('PosCheckoutPage cart quantity stepper (SPEC.md #6)', () {
     testWidgets(
         'should stop incrementing and show a snackbar when quantity is already at stock on hand',

@@ -15,6 +15,9 @@ class InvestmentListRequested extends InvestmentEvent {
   List<Object?> get props => [storeId, page, status];
 }
 
+/// Asks for the page after the last one shown.
+class InvestmentLoadMore extends InvestmentEvent {}
+
 class InvestmentSummaryRequested extends InvestmentEvent {
   final String storeId;
   const InvestmentSummaryRequested({required this.storeId});

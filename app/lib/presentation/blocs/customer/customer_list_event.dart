@@ -10,16 +10,26 @@ class CustomerListLoadRequested extends CustomerListEvent {
   final String storeId;
   final int page;
   final String? search;
-  const CustomerListLoadRequested({required this.storeId, this.page = 1, this.search});
+  final String? filter;
+  const CustomerListLoadRequested({
+    required this.storeId,
+    this.page = 1,
+    this.search,
+    this.filter,
+  });
   @override
-  List<Object?> get props => [storeId, page, search];
+  List<Object?> get props => [storeId, page, search, filter];
 }
+
+/// Asks for the page after the last one shown.
+class CustomerListLoadMore extends CustomerListEvent {}
 
 class CustomerListSearchChanged extends CustomerListEvent {
   final String query;
-  const CustomerListSearchChanged(this.query);
+  final String? filter;
+  const CustomerListSearchChanged(this.query, {this.filter});
   @override
-  List<Object?> get props => [query];
+  List<Object?> get props => [query, filter];
 }
 
 class CustomerCreateRequested extends CustomerListEvent {

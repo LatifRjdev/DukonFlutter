@@ -70,6 +70,8 @@ void main() {
           entityId: any(named: 'entityId'),
           operation: any(named: 'operation'),
           payload: any(named: 'payload'),
+          amount: any(named: 'amount'),
+          summary: any(named: 'summary'),
         )).thenAnswer((_) async {});
   });
 
@@ -89,6 +91,8 @@ void main() {
             entityId: any(named: 'entityId'),
             operation: any(named: 'operation'),
             payload: any(named: 'payload'),
+            amount: any(named: 'amount'),
+            summary: any(named: 'summary'),
           ));
     });
 
@@ -110,6 +114,8 @@ void main() {
             entityId: any(named: 'entityId'),
             operation: 'CREATE',
             payload: any(named: 'payload'),
+            amount: any(named: 'amount'),
+            summary: any(named: 'summary'),
           )).called(1);
     });
 
@@ -128,6 +134,8 @@ void main() {
             entityId: any(named: 'entityId'),
             operation: 'CREATE',
             payload: any(named: 'payload'),
+            amount: any(named: 'amount'),
+            summary: any(named: 'summary'),
           )).called(1);
     });
 
@@ -150,6 +158,8 @@ void main() {
             entityId: any(named: 'entityId'),
             operation: any(named: 'operation'),
             payload: any(named: 'payload'),
+            amount: any(named: 'amount'),
+            summary: any(named: 'summary'),
           ));
     });
 
@@ -209,6 +219,7 @@ void main() {
         '_offlineTotal': 80.0,
         '_offlineChange': 20.0,
         '_offlineDebt': 0.0,
+        '_offlineSummary': 'Сахар × 2',
       });
 
       final captured = verify(() => syncQueue.enqueue(
@@ -216,6 +227,8 @@ void main() {
             entityId: any(named: 'entityId'),
             operation: 'CREATE',
             payload: captureAny(named: 'payload'),
+            amount: 80.0,
+            summary: 'Сахар × 2',
           )).captured;
       final payload = captured.single as Map<String, dynamic>;
       expect(payload.keys.where((k) => k.startsWith('_offline')), isEmpty);
@@ -234,6 +247,8 @@ void main() {
             entityId: captureAny(named: 'entityId'),
             operation: 'CREATE',
             payload: any(named: 'payload'),
+            amount: any(named: 'amount'),
+            summary: any(named: 'summary'),
           )).captured;
       expect(captured.single, 'store-1:${result.id}');
     });
@@ -446,6 +461,8 @@ void main() {
             entityId: any(named: 'entityId'),
             operation: any(named: 'operation'),
             payload: any(named: 'payload'),
+            amount: any(named: 'amount'),
+            summary: any(named: 'summary'),
           ));
     });
 
@@ -464,6 +481,8 @@ void main() {
             entityId: any(named: 'entityId'),
             operation: any(named: 'operation'),
             payload: any(named: 'payload'),
+            amount: any(named: 'amount'),
+            summary: any(named: 'summary'),
           ));
     });
 
@@ -482,6 +501,8 @@ void main() {
             entityId: any(named: 'entityId'),
             operation: any(named: 'operation'),
             payload: any(named: 'payload'),
+            amount: any(named: 'amount'),
+            summary: any(named: 'summary'),
           ));
     });
   });

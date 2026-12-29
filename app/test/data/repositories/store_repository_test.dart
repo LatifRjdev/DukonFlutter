@@ -2,9 +2,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'package:dukonpro/core/errors/exceptions.dart';
+import 'package:dukonpro/data/datasources/local/store_local_datasource.dart';
 import 'package:dukonpro/data/datasources/remote/store_remote_datasource.dart';
 import 'package:dukonpro/data/repositories/store_repository_impl.dart';
 import 'package:dukonpro/domain/entities/store.dart';
+
+class _MockStoreLocalDatasource extends Mock implements StoreLocalDatasource {}
 
 class _MockStoreRemoteDatasource extends Mock
     implements StoreRemoteDatasource {}
@@ -23,7 +26,11 @@ void main() {
 
   setUp(() {
     remote = _MockStoreRemoteDatasource();
-    repo = StoreRepositoryImpl(remoteDatasource: remote);
+    repo = StoreRepositoryImpl(
+      remoteDatasource: remote,
+      localDatasource: _MockStoreLocalDatasource(),
+      currentUserId: () async => null,
+    );
   });
 
   group('StoreRepositoryImpl.createStore', () {

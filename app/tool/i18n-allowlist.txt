@@ -62,7 +62,6 @@ lib/presentation/pages/settings/subscription_page.dart::'Премиум'
 lib/presentation/pages/settings/subscription_page.dart::'Премиум'
 lib/presentation/pages/settings/subscription_page.dart::'Старт'
 lib/presentation/pages/settings/subscription_page.dart::'Старт'
-lib/presentation/pages/settings/subscription_page.dart::'Эсхата'
 
 # ---------------------------------------------------------------------------
 # 4. Currency abbreviation — not translatable

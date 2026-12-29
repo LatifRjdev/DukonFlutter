@@ -131,6 +131,11 @@ class CheckoutBloc extends Bloc<CheckoutEvent, CheckoutState> {
         '_offlineTotal': state.total,
         '_offlineChange': change,
         '_offlineDebt': debt,
+        // What was sold, in words: if the server later refuses the sale, the
+        // cashier has to recognise it.
+        '_offlineSummary': state.items
+            .map((item) => '${item.productName} × ${item.quantity}')
+            .join(', '),
       };
 
       final sale = await _saleRepository.createSale(event.storeId, saleData);

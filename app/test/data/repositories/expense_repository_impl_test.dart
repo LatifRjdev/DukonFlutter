@@ -37,7 +37,7 @@ void main() {
             startDate: any(named: 'startDate'),
             endDate: any(named: 'endDate'),
             search: any(named: 'search'),
-          )).thenAnswer((_) async => (data: [expense], total: 1, totalPages: 1));
+          )).thenAnswer((_) async => (data: [expense], total: 1, totalPages: 1, totalAmount: null));
 
       final result = await repo.getExpenses('store-1');
 
@@ -55,7 +55,7 @@ void main() {
             startDate: any(named: 'startDate'),
             endDate: any(named: 'endDate'),
             search: any(named: 'search'),
-          )).thenAnswer((_) async => (data: <Expense>[], total: 0, totalPages: 0));
+          )).thenAnswer((_) async => (data: <Expense>[], total: 0, totalPages: 0, totalAmount: null));
       final start = DateTime(2026, 1, 1);
       final end = DateTime(2026, 1, 31);
 

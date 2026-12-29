@@ -41,6 +41,7 @@ void main() {
                 data: [customer],
                 total: 1,
                 totalPages: 1,
+                totalDebt: null,
               ));
         },
         build: () => CustomerListBloc(customerRepository: repository),
@@ -110,6 +111,7 @@ void main() {
                 data: <Customer>[],
                 total: 0,
                 totalPages: 0,
+                totalDebt: null,
               ));
         },
         build: () => CustomerListBloc(customerRepository: repository),
@@ -139,6 +141,7 @@ void main() {
                 data: <Customer>[],
                 total: 0,
                 totalPages: 0,
+                totalDebt: null,
               ));
           when(() => repository.getCustomers(
                 'store-1',
@@ -148,6 +151,7 @@ void main() {
                 data: [customer],
                 total: 1,
                 totalPages: 1,
+                totalDebt: null,
               ));
         },
         build: () => CustomerListBloc(customerRepository: repository),
@@ -176,7 +180,7 @@ void main() {
             search: any(named: 'search'),
           )).thenAnswer((call) async {
         asked.add(call.namedArguments[#search] as String?);
-        return (data: [customer], total: 1, totalPages: 1);
+        return (data: [customer], total: 1, totalPages: 1, totalDebt: null);
       });
       final bloc = CustomerListBloc(customerRepository: repository);
       addTearDown(bloc.close);
@@ -193,11 +197,11 @@ void main() {
     test('should keep the newest result when an older answer comes later',
         () async {
       final slow =
-          Completer<({List<Customer> data, int total, int totalPages})>();
+          Completer<({List<Customer> data, int total, int totalPages, double? totalDebt})>();
       when(() => repository.getCustomers('store-1', page: 1, search: 'а'))
           .thenAnswer((_) => slow.future);
       when(() => repository.getCustomers('store-1', page: 1, search: 'али'))
-          .thenAnswer((_) async => (data: [customer], total: 1, totalPages: 1));
+          .thenAnswer((_) async => (data: [customer], total: 1, totalPages: 1, totalDebt: null));
       final bloc = CustomerListBloc(customerRepository: repository);
       addTearDown(bloc.close);
 
@@ -206,7 +210,7 @@ void main() {
       bloc.add(
           const CustomerListLoadRequested(storeId: 'store-1', search: 'али'));
       await Future<void>.delayed(Duration.zero);
-      slow.complete((data: <Customer>[], total: 0, totalPages: 0));
+      slow.complete((data: <Customer>[], total: 0, totalPages: 0, totalDebt: null));
       await Future<void>.delayed(Duration.zero);
 
       expect((bloc.state as CustomerListLoaded).search, 'али');

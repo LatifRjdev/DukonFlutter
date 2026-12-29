@@ -17,6 +17,9 @@ class ExpenseListRequested extends ExpenseEvent {
   List<Object?> get props => [storeId, page, category, startDate, endDate];
 }
 
+/// Asks for the page after the last one shown.
+class ExpenseLoadMore extends ExpenseEvent {}
+
 class ExpenseCreateRequested extends ExpenseEvent {
   final String storeId;
   final Map<String, dynamic> data;

@@ -1,10 +1,22 @@
-import { Controller, Get, Post, Put, Delete, Body, Param, Query, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Put,
+  Delete,
+  Body,
+  Param,
+  ParseEnumPipe,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { StoreAccessGuard } from '../../common/guards/store-access.guard';
 import { PermissionsGuard } from '../../common/guards/permissions.guard';
 import { Permissions } from '../../common/decorators/permissions.decorator';
-import { CustomersService } from './customers.service';
+import { CUSTOMER_FILTERS, CustomersService } from './customers.service';
+import type { CustomerFilter } from './customers.service';
 import { CreateCustomerDto } from './dto/create-customer.dto';
 import { UpdateCustomerDto } from './dto/update-customer.dto';
 import { CreateCustomerPaymentDto } from './dto/create-payment.dto';
@@ -31,8 +43,16 @@ export class CustomersController {
     @Query('page') page?: number,
     @Query('limit') limit?: number,
     @Query('search') search?: string,
+    @Query('filter', new ParseEnumPipe(CUSTOMER_FILTERS, { optional: true }))
+    filter?: CustomerFilter,
   ) {
-    return this.customersService.findAll(storeId, page || 1, limit || 20, search);
+    return this.customersService.findAll(
+      storeId,
+      page || 1,
+      limit || 20,
+      search,
+      filter,
+    );
   }
 
   @Get(':id')

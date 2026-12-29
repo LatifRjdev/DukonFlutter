@@ -9,10 +9,12 @@ import '../../../core/network/network_info.dart';
 import '../../../core/errors/error_messages.dart';
 import '../../../core/errors/exceptions.dart';
 import '../../l10n/app_message_l10n.dart';
+import '../../l10n/failed_operation_l10n.dart';
 import '../../../data/sync/sync_engine.dart';
 import '../../../data/sync/sync_queue.dart';
 import '../../../injection.dart';
 import '../../widgets/common/app_snackbar.dart';
+import '../../widgets/settings/failed_operations_list.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
 
 class OfflineModePage extends StatefulWidget {
@@ -31,6 +33,7 @@ class _OfflineModePageState extends State<OfflineModePage> {
   bool _autoSync = true;
   DateTime? _lastSync;
   int _pendingOps = 0;
+  List<SyncQueueItem> _failedOps = [];
   bool _loading = true;
   bool _syncing = false;
 
@@ -60,13 +63,51 @@ class _OfflineModePageState extends State<OfflineModePage> {
     }
 
     _pendingOps = await _syncQueue.pendingCount();
+    _failedOps = await _syncQueue.getFailedItems();
 
     if (mounted) setState(() => _loading = false);
   }
 
   Future<void> _refreshPendingCount() async {
     final count = await _syncQueue.pendingCount();
-    if (mounted) setState(() => _pendingOps = count);
+    final failed = await _syncQueue.getFailedItems();
+    if (mounted) {
+      setState(() {
+        _pendingOps = count;
+        _failedOps = failed;
+      });
+    }
+  }
+
+  Future<void> _retryFailed() async {
+    await _syncQueue.retryFailed();
+    await _refreshPendingCount();
+    await _manualSync();
+  }
+
+  Future<void> _discardFailed(SyncQueueItem item) async {
+    final l10n = AppLocalizations.of(context)!;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.offlineFailedDiscardTitle),
+        content: Text(l10n.offlineFailedDiscardBody(item.title(l10n))),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(l10n.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(l10n.delete,
+                style: const TextStyle(color: AppColors.error)),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    await _syncQueue.discard(item.id!);
+    await _refreshPendingCount();
   }
 
   Future<void> _recordLastSync() async {
@@ -187,6 +228,23 @@ class _OfflineModePageState extends State<OfflineModePage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final (statusColor, statusIcon, statusText) = _failedOps.isNotEmpty
+        ? (
+            AppColors.error,
+            Icons.sync_problem,
+            l10n.offlineFailedOpsCount(_failedOps.length.toString())
+          )
+        : _pendingOps > 0
+            ? (
+                AppColors.warning,
+                Icons.cloud_upload_outlined,
+                l10n.offlinePendingOpsCount(_pendingOps.toString())
+              )
+            : (
+                AppColors.success,
+                Icons.cloud_done_outlined,
+                l10n.offlineAllSynced
+              );
     return Scaffold(
       backgroundColor: context.bg,
       appBar: AppBar(
@@ -206,15 +264,13 @@ class _OfflineModePageState extends State<OfflineModePage> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: _pendingOps == 0
-                          ? AppColors.success.withValues(alpha: 0.08)
-                          : context.warningBg,
+                      color: statusColor == AppColors.warning
+                          ? context.warningBg
+                          : statusColor.withValues(alpha: 0.08),
                       borderRadius:
                           BorderRadius.circular(AppConstants.radiusLg),
                       border: Border.all(
-                        color: _pendingOps == 0
-                            ? AppColors.success.withValues(alpha: 0.4)
-                            : AppColors.warning.withValues(alpha: 0.4),
+                        color: statusColor.withValues(alpha: 0.4),
                       ),
                     ),
                     child: Column(
@@ -222,27 +278,14 @@ class _OfflineModePageState extends State<OfflineModePage> {
                       children: [
                         Row(
                           children: [
-                            Icon(
-                              _pendingOps == 0
-                                  ? Icons.cloud_done_outlined
-                                  : Icons.cloud_upload_outlined,
-                              color: _pendingOps == 0
-                                  ? AppColors.success
-                                  : AppColors.warning,
-                              size: 24,
-                            ),
+                            Icon(statusIcon, color: statusColor, size: 24),
                             const SizedBox(width: 10),
                             Text(
-                              _pendingOps == 0
-                                  ? l10n.offlineAllSynced
-                                  : l10n.offlinePendingOpsCount(
-                                      _pendingOps.toString()),
+                              statusText,
                               style: TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w700,
-                                color: _pendingOps == 0
-                                    ? AppColors.success
-                                    : AppColors.warning,
+                                color: statusColor,
                               ),
                             ),
                           ],
@@ -269,6 +312,15 @@ class _OfflineModePageState extends State<OfflineModePage> {
                     ),
                   ),
                   const SizedBox(height: 20),
+
+                  if (_failedOps.isNotEmpty) ...[
+                    FailedOperationsList(
+                      items: _failedOps,
+                      onRetry: _syncing ? null : _retryFailed,
+                      onDiscard: _discardFailed,
+                    ),
+                    const SizedBox(height: 20),
+                  ],
 
                   // Manual sync button
                   SizedBox(

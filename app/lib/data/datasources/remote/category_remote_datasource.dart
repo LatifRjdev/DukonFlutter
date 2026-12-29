@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import '../../../core/constants/api_endpoints.dart';
 import '../../../core/errors/exceptions.dart';
+import '../../../core/network/api_list_response.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../domain/entities/category.dart';
 
@@ -27,10 +28,7 @@ class CategoryRemoteDatasourceImpl implements CategoryRemoteDatasource {
       final response = await _dioClient.get(
         ApiEndpoints.categories(storeId),
       );
-      final list = response.data['data'] as List;
-      return list
-          .map((json) => _mapCategory(json as Map<String, dynamic>))
-          .toList();
+      return ApiListResponse.decode(response.data, _mapCategory).items;
     } on DioException catch (e) {
       throw _handleDioError(e);
     }
@@ -46,7 +44,7 @@ class CategoryRemoteDatasourceImpl implements CategoryRemoteDatasource {
         ApiEndpoints.categories(storeId),
         data: data,
       );
-      return _mapCategory(response.data['data'] as Map<String, dynamic>);
+      return _mapOne(response.data);
     } on DioException catch (e) {
       throw _handleDioError(e);
     }
@@ -63,7 +61,7 @@ class CategoryRemoteDatasourceImpl implements CategoryRemoteDatasource {
         ApiEndpoints.category(storeId, id),
         data: data,
       );
-      return _mapCategory(response.data['data'] as Map<String, dynamic>);
+      return _mapOne(response.data);
     } on DioException catch (e) {
       throw _handleDioError(e);
     }
@@ -76,6 +74,14 @@ class CategoryRemoteDatasourceImpl implements CategoryRemoteDatasource {
     } on DioException catch (e) {
       throw _handleDioError(e);
     }
+  }
+
+  Category _mapOne(dynamic response) {
+    final json = decodeApiObject(response);
+    if (json == null) {
+      throw ServerException('Unexpected empty category response');
+    }
+    return _mapCategory(json);
   }
 
   Category _mapCategory(Map<String, dynamic> json) {

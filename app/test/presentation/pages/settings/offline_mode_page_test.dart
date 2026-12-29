@@ -46,6 +46,7 @@ void main() {
     when(() => syncEngine.syncStatus).thenAnswer((_) => statusController.stream);
     when(() => syncEngine.processQueue()).thenAnswer((_) async {});
     when(() => syncQueue.pendingCount()).thenAnswer((_) async => 0);
+    when(() => syncQueue.getFailedItems()).thenAnswer((_) async => []);
     when(() => networkInfo.isConnected).thenAnswer((_) async => true);
 
     if (sl.isRegistered<SyncEngine>()) sl.unregister<SyncEngine>();
@@ -64,6 +65,66 @@ void main() {
   });
 
   Widget page() => const OfflineModePage();
+
+  group('refused operations', () {
+    final sale = SyncQueueItem(
+      id: 7,
+      entityType: 'sale',
+      entityId: 'store-1:temp_1',
+      operation: 'CREATE',
+      payload: '{}',
+      status: 'FAILED',
+      createdAt: DateTime(2026, 12, 29, 10, 5),
+      amount: 44,
+      summary: 'Сахар × 2',
+      lastStatusCode: 400,
+      lastError: 'Insufficient stock for Сахар. Available: 0',
+    );
+
+    setUp(() {
+      when(() => syncQueue.getFailedItems()).thenAnswer((_) async => [sale]);
+      when(() => syncQueue.retryFailed()).thenAnswer((_) async {});
+      when(() => syncQueue.discard(any())).thenAnswer((_) async {});
+    });
+
+    testWidgets('should name the sale and the reason when it was refused',
+        (tester) async {
+      await pumpPageWithTheme(tester, page(), brightness: Brightness.light);
+
+      expect(find.text('Всё синхронизировано'), findsNothing);
+      expect(find.text('Не отправлено: 1'), findsOneWidget);
+      expect(find.text('Продажа · 44 TJS'), findsOneWidget);
+      expect(find.text('Сахар × 2'), findsOneWidget);
+      expect(find.text('Не хватает товара «Сахар», на складе 0'),
+          findsOneWidget);
+    });
+
+    testWidgets('should send again when asked to', (tester) async {
+      await pumpPageWithTheme(tester, page(), brightness: Brightness.light);
+      await tester.tap(find.text('Отправить ещё раз'));
+      await tester.pumpAndSettle();
+
+      verifyInOrder([
+        () => syncQueue.retryFailed(),
+        () => syncEngine.processQueue(),
+      ]);
+    });
+
+    testWidgets('should delete only after a confirmation', (tester) async {
+      await pumpPageWithTheme(tester, page(), brightness: Brightness.light);
+      await tester.tap(find.byIcon(Icons.delete_outline));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Отмена'));
+      await tester.pumpAndSettle();
+      verifyNever(() => syncQueue.discard(any()));
+
+      await tester.tap(find.byIcon(Icons.delete_outline));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Удалить'));
+      await tester.pumpAndSettle();
+      verify(() => syncQueue.discard(7)).called(1);
+    });
+  });
 
   group('OfflineModePage real sync status', () {
     testWidgets('shows the real pending count from SyncQueue', (tester) async {
