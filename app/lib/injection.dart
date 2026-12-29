@@ -23,6 +23,7 @@ import 'data/datasources/remote/product_remote_datasource.dart';
 import 'data/datasources/remote/sale_remote_datasource.dart';
 import 'data/datasources/remote/store_remote_datasource.dart';
 import 'data/repositories/discount_repository_impl.dart';
+import 'data/repositories/receipt_template_repository_impl.dart';
 import 'data/repositories/auth_repository_impl.dart';
 import 'data/repositories/category_repository_impl.dart';
 import 'data/repositories/customer_repository_impl.dart';
@@ -37,6 +38,7 @@ import 'data/sync/sync_engine.dart';
 import 'data/sync/sync_queue.dart';
 
 import 'domain/repositories/discount_repository.dart';
+import 'domain/repositories/receipt_template_repository.dart';
 import 'domain/repositories/auth_repository.dart';
 import 'domain/repositories/category_repository.dart';
 import 'domain/repositories/customer_repository.dart';
@@ -527,6 +529,13 @@ Future<void> initDependencies() async {
   // ---------------------------------------------------------------------------
   // Services — Receipt, Printer, Notifications
   // ---------------------------------------------------------------------------
+
+  sl.registerLazySingleton<ReceiptTemplateRepository>(
+    () => ReceiptTemplateRepositoryImpl(
+      dioClient: sl<DioClient>(),
+      prefs: sl<SharedPreferences>(),
+    ),
+  );
 
   sl.registerLazySingleton<ReceiptPdfService>(() => ReceiptPdfService());
 

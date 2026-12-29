@@ -2,6 +2,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:dukonpro/core/services/thermal_printer_service.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
+import 'package:dukonpro/core/utils/cp1251_codec.dart';
+import 'package:dukonpro/domain/entities/receipt_template.dart';
 import 'package:dukonpro/domain/entities/sale.dart';
 import 'package:dukonpro/domain/entities/sale_item.dart';
 
@@ -164,6 +166,72 @@ void main() {
     test('starts disconnected', () {
       expect(service.isConnected, isFalse);
       expect(service.connectedDevice, isNull);
+    });
+  });
+
+  group('the receipt template', () {
+    Future<String> printed(
+      ReceiptTemplate template, {
+      double discount = 5,
+      String? cashierName = 'Зарина',
+    }) async {
+      final bytes = await service.buildReceiptBytesForTest(
+        sale: buildSale(items: [item()], discount: discount),
+        storeName: 'Дукон',
+        l10n: l10n,
+        cashierName: cashierName,
+        template: template,
+      );
+      return cp1251.decode(bytes);
+    }
+
+    test('should keep the usual receipt when nothing was set', () async {
+      final text = await printed(const ReceiptTemplate());
+
+      expect(text, contains('Дукон'));
+      expect(text, contains('11.05.2026'));
+      expect(text, contains('Кассир: Зарина'));
+      expect(text, contains('Скидка'));
+      expect(text, contains('Спасибо за покупку!'));
+    });
+
+    test('should print what the owner wrote and leave out what they hid',
+        () async {
+      final text = await printed(const ReceiptTemplate(
+        header: 'У Алишера',
+        footer: 'До встречи',
+        showDate: false,
+        showCashier: false,
+        showDiscount: false,
+      ));
+
+      expect(text, contains('У Алишера'));
+      expect(text, isNot(contains('Дукон')));
+      expect(text, contains('До встречи'));
+      expect(text, isNot(contains('Спасибо')));
+      expect(text, isNot(contains('11.05.2026')));
+      expect(text, isNot(contains('Зарина')));
+      expect(text, isNot(contains('Скидка')));
+    });
+
+    test('should not name a cashier nobody knows', () async {
+      final text = await printed(const ReceiptTemplate(), cashierName: null);
+
+      expect(text, isNot(contains('Кассир')));
+    });
+
+    test('should fit the paper and the letter size that were chosen',
+        () async {
+      int width(String text) => RegExp('-{10,}').firstMatch(text)![0]!.length;
+
+      final usual = width(await printed(const ReceiptTemplate()));
+      final narrow = width(
+          await printed(const ReceiptTemplate(paper: ReceiptPaper.mm58)));
+      final small = width(await printed(
+          const ReceiptTemplate(fontSize: ReceiptFontSize.small)));
+
+      expect(narrow, lessThan(usual));
+      expect(small, greaterThan(usual));
     });
   });
 }

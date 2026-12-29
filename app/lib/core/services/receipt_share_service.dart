@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
+import '../../domain/entities/receipt_template.dart';
 import '../../domain/entities/sale.dart';
 import 'receipt_pdf_service.dart';
 
@@ -17,6 +18,8 @@ class ReceiptShareService {
     required AppLocalizations l10n,
     String? storeAddress,
     String? storePhone,
+    String? cashierName,
+    ReceiptTemplate template = const ReceiptTemplate(),
   }) async {
     final pdfBytes = await _pdfService.generateReceipt(
       sale: sale,
@@ -24,6 +27,8 @@ class ReceiptShareService {
       l10n: l10n,
       storeAddress: storeAddress,
       storePhone: storePhone,
+      cashierName: cashierName,
+      template: template,
     );
 
     final tempDir = await getTemporaryDirectory();
