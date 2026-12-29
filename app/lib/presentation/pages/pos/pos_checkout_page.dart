@@ -27,9 +27,13 @@ import '../../blocs/store/store_bloc.dart';
 import '../../blocs/store/store_state.dart';
 import '../../l10n/app_message_l10n.dart';
 import '../../../core/router/route_names.dart';
+import '../../../domain/entities/discount.dart';
+import '../../../domain/repositories/discount_repository.dart';
+import '../../../injection.dart';
 import '../../l10n/plural_ru.dart';
 import '../../widgets/common/barcode_scanner_sheet.dart';
 import '../../widgets/common/app_snackbar.dart';
+import '../../widgets/common/list_end.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
 
 class PosCheckoutPage extends StatefulWidget {
@@ -45,6 +49,17 @@ class _PosCheckoutPageState extends State<PosCheckoutPage> {
   bool _showSearchResults = false;
   String? _storeId;
   String _selectedPaymentMethod = 'CASH';
+
+  /// The catalogue as last listed whole. The Товары tab shares the bloc, and
+  /// what was searched or filtered there must not become the quick tiles.
+  List<Product>? _catalogue;
+
+  List<Product>? _catalogueFrom(ProductListState state) {
+    if (state is ProductListLoaded && state.isWholeCatalogue) {
+      _catalogue = state.products;
+    }
+    return _catalogue;
+  }
 
   String _formatPrice(double value) => '${formatMoney(value)} TJS';
 
@@ -126,10 +141,9 @@ class _PosCheckoutPageState extends State<PosCheckoutPage> {
         _confirmCardPayment(cart);
         break;
       case 'DEBT':
-        context.push('/pos/credit-sale');
-        break;
+      // Part now, the rest as a debt: the same screen, with an amount to enter.
       case 'MIXED':
-        context.push('/pos/cash-payment');
+        context.push('/pos/credit-sale');
         break;
     }
   }
@@ -220,9 +234,18 @@ class _PosCheckoutPageState extends State<PosCheckoutPage> {
                         }
                         return ListView.separated(
                           controller: scrollController,
-                          itemCount: state.customers.length,
+                          itemCount: state.customers.length + 1,
                           separatorBuilder: (_, _) => const Divider(height: 1),
                           itemBuilder: (context, index) {
+                            if (index == state.customers.length) {
+                              return ListEnd(
+                                hasMore: state.hasMore,
+                                loadMoreFailed: state.loadMoreFailed,
+                                currentPage: state.currentPage,
+                                onLoadMore: () =>
+                                    context.read<CustomerListBloc>().add(CustomerListLoadMore()),
+                              );
+                            }
                             final customer = state.customers[index];
                             return ListTile(
                               leading: CircleAvatar(
@@ -294,6 +317,7 @@ class _PosCheckoutPageState extends State<PosCheckoutPage> {
               // store and tapping one would add a foreign product to the
               // till.
               _searchController.clear();
+              _catalogue = null;
               // Deferred to the end of the frame on purpose. The store-scoped
               // BlocProviders in app.dart are keyed by store id, so
               // ProductListBloc is only replaced during the frame this very
@@ -410,6 +434,7 @@ class _PosCheckoutPageState extends State<PosCheckoutPage> {
               // Search results overlay
               BlocListener<ProductListBloc, ProductListState>(
                 listener: (context, state) {
+                  _catalogueFrom(state);
                   if (state is ProductListLoaded && _searchController.text.trim().isNotEmpty) {
                     setState(() {
                       _searchResults = state.products;
@@ -429,8 +454,9 @@ class _PosCheckoutPageState extends State<PosCheckoutPage> {
                   height: 84,
                   child: BlocBuilder<ProductListBloc, ProductListState>(
                     builder: (context, state) {
-                      if (state is ProductListLoaded && state.products.isNotEmpty) {
-                        final quickProducts = state.products.take(8).toList();
+                      final quickProducts =
+                          _catalogueFrom(state)?.take(8).toList() ?? const [];
+                      if (quickProducts.isNotEmpty) {
                         return ListView.separated(
                           scrollDirection: Axis.horizontal,
                           padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -505,9 +531,10 @@ class _PosCheckoutPageState extends State<PosCheckoutPage> {
                       // merchant lands on told them to use something that is
                       // not there. Reuses the product-catalogue empty-state
                       // strings rather than minting till-specific ones.
-                      final products = context.watch<ProductListBloc>().state;
-                      final hasNoProducts =
-                          products is ProductListLoaded && products.products.isEmpty;
+                      final hasNoProducts = _catalogueFrom(
+                              context.watch<ProductListBloc>().state)
+                          ?.isEmpty ??
+                          false;
                       if (hasNoProducts) {
                         return AppEmptyState(
                           icon: Icons.inventory_2_outlined,
@@ -641,7 +668,7 @@ class _PosCheckoutPageState extends State<PosCheckoutPage> {
                           button: true,
                           label: l10n.a11yEditDiscount,
                           child: GestureDetector(
-                            onTap: () => _showDiscountDialog(cartState),
+                            onTap: () => _showDiscountDialog(),
                             child: Container(
                               constraints: const BoxConstraints(minWidth: _kTapTarget, minHeight: _kTapTarget),
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
@@ -987,106 +1014,197 @@ class _PosCheckoutPageState extends State<PosCheckoutPage> {
     );
   }
 
-  void _showDiscountDialog(CartState cart) {
-    final l10n = AppLocalizations.of(context)!;
-    final controller = TextEditingController(
-      text: cart.discount > 0 ? moneyInputText(cart.discount) : '',
-    );
-    String discountType = cart.discountType;
-
+  void _showDiscountDialog() {
     showDialog(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          title: Text(l10n.discount),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
+      builder: (_) => BlocProvider<CartBloc>.value(
+        value: context.read<CartBloc>(),
+        child: _DiscountDialog(storeId: _storeId),
+      ),
+    );
+  }
+}
+
+/// Owns its controller, so that it is still there while the dialog closes.
+class _DiscountDialog extends StatefulWidget {
+  final String? storeId;
+  const _DiscountDialog({required this.storeId});
+
+  @override
+  State<_DiscountDialog> createState() => _DiscountDialogState();
+}
+
+class _DiscountDialogState extends State<_DiscountDialog> {
+  late final CartState _cart = context.read<CartBloc>().state;
+  late final _controller = TextEditingController(
+    text: _cart.discount > 0 ? moneyInputText(_cart.discount) : '',
+  );
+  late String _type = _cart.discountType;
+  late final _storeDiscounts = _loadStoreDiscounts();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<List<Discount>> _loadStoreDiscounts() async {
+    final storeId = widget.storeId;
+    if (storeId == null || !sl.isRegistered<DiscountRepository>()) return [];
+    return sl<DiscountRepository>()
+        .getApplicable(storeId, total: _cart.subtotal);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return AlertDialog(
+      title: Text(l10n.discount),
+      scrollable: true,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _StoreDiscounts(
+            discounts: _storeDiscounts,
+            onSelected: (discount) {
+              context.read<CartBloc>().add(CartDiscountApplied(
+                    discount: discount.value,
+                    type: discount.isPercentage ? 'PERCENTAGE' : 'FIXED',
+                    minTotal: discount.minTotal,
+                  ));
+              Navigator.pop(context);
+            },
+          ),
+          Row(
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: GestureDetector(
-                      onTap: () => setDialogState(() => discountType = 'FIXED'),
-                      child: Container(
-                        constraints: const BoxConstraints(minHeight: 44),
-                        padding: const EdgeInsets.symmetric(vertical: 10),
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: discountType == 'FIXED'
-                              ? AppColors.primary.withValues(alpha: 0.1)
-                              : Colors.transparent,
-                          border: Border.all(
-                            color: discountType == 'FIXED' ? AppColors.primary : context.border,
-                          ),
-                          borderRadius: BorderRadius.circular(AppConstants.radiusSm),
-                        ),
-                        child: Text('TJS',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w600,
-                            color: discountType == 'FIXED' ? AppColors.primary : context.textSecondary,
-                          )),
+              Expanded(
+                child: GestureDetector(
+                  onTap: () => setState(() => _type = 'FIXED'),
+                  child: Container(
+                    constraints: const BoxConstraints(minHeight: 44),
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: _type == 'FIXED'
+                          ? AppColors.primary.withValues(alpha: 0.1)
+                          : Colors.transparent,
+                      border: Border.all(
+                        color: _type == 'FIXED' ? AppColors.primary : context.border,
                       ),
+                      borderRadius: BorderRadius.circular(AppConstants.radiusSm),
                     ),
+                    child: Text('TJS',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        color: _type == 'FIXED' ? AppColors.primary : context.textSecondary,
+                      )),
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: GestureDetector(
-                      onTap: () => setDialogState(() => discountType = 'PERCENTAGE'),
-                      child: Container(
-                        constraints: const BoxConstraints(minHeight: 44),
-                        padding: const EdgeInsets.symmetric(vertical: 10),
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: discountType == 'PERCENTAGE'
-                              ? AppColors.primary.withValues(alpha: 0.1)
-                              : Colors.transparent,
-                          border: Border.all(
-                            color: discountType == 'PERCENTAGE' ? AppColors.primary : context.border,
-                          ),
-                          borderRadius: BorderRadius.circular(AppConstants.radiusSm),
-                        ),
-                        child: Text('%',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w600,
-                            color: discountType == 'PERCENTAGE' ? AppColors.primary : context.textSecondary,
-                          )),
-                      ),
-                    ),
-                  ),
-                ],
+                ),
               ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: controller,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                decoration: InputDecoration(
-                  hintText: discountType == 'PERCENTAGE' ? l10n.posCheckoutDiscountPercentHint : l10n.posCheckoutDiscountAmountHint,
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppConstants.radiusMd)),
+              const SizedBox(width: 8),
+              Expanded(
+                child: GestureDetector(
+                  onTap: () => setState(() => _type = 'PERCENTAGE'),
+                  child: Container(
+                    constraints: const BoxConstraints(minHeight: 44),
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: _type == 'PERCENTAGE'
+                          ? AppColors.primary.withValues(alpha: 0.1)
+                          : Colors.transparent,
+                      border: Border.all(
+                        color: _type == 'PERCENTAGE' ? AppColors.primary : context.border,
+                      ),
+                      borderRadius: BorderRadius.circular(AppConstants.radiusSm),
+                    ),
+                    child: Text('%',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        color: _type == 'PERCENTAGE' ? AppColors.primary : context.textSecondary,
+                      )),
+                  ),
                 ),
               ),
             ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                context.read<CartBloc>().add(
-                  const CartDiscountApplied(discount: 0, type: 'FIXED'));
-                Navigator.pop(ctx);
-              },
-              child: Text(l10n.reset),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _controller,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: InputDecoration(
+              hintText: _type == 'PERCENTAGE' ? l10n.posCheckoutDiscountPercentHint : l10n.posCheckoutDiscountAmountHint,
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppConstants.radiusMd)),
             ),
-            TextButton(
-              onPressed: () {
-                final value = parseMoneyInput(controller.text);
-                context.read<CartBloc>().add(
-                  CartDiscountApplied(discount: value, type: discountType));
-                Navigator.pop(ctx);
-              },
-              child: Text(l10n.apply),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
-    ).whenComplete(controller.dispose);
+      actions: [
+        TextButton(
+          onPressed: () {
+            context.read<CartBloc>().add(
+              const CartDiscountApplied(discount: 0, type: 'FIXED'));
+            Navigator.pop(context);
+          },
+          child: Text(l10n.reset),
+        ),
+        TextButton(
+          onPressed: () {
+            final value = parseMoneyInput(_controller.text);
+            context.read<CartBloc>().add(
+              CartDiscountApplied(discount: value, type: _type));
+            Navigator.pop(context);
+          },
+          child: Text(l10n.apply),
+        ),
+      ],
+    );
+  }
+}
+
+/// The discounts set up for the store, one tap each. Shown above the field for
+/// a discount typed by hand.
+class _StoreDiscounts extends StatelessWidget {
+  final Future<List<Discount>> discounts;
+  final ValueChanged<Discount> onSelected;
+
+  const _StoreDiscounts({required this.discounts, required this.onSelected});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return FutureBuilder<List<Discount>>(
+      future: discounts,
+      builder: (context, snapshot) {
+        final found = snapshot.data ?? const <Discount>[];
+        if (snapshot.hasError) {
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: Text(l10n.posCheckoutStoreDiscountsFailed,
+                style: TextStyle(fontSize: 13, color: context.textSecondary)),
+          );
+        }
+        if (found.isEmpty) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 16),
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final discount in found)
+                ActionChip(
+                  label: Text(l10n.posCheckoutStoreDiscountLine(
+                    discount.name,
+                    discount.isPercentage
+                        ? '${formatMoney(discount.value)}%'
+                        : '${formatMoney(discount.value)} TJS',
+                  )),
+                  onPressed: () => onSelected(discount),
+                ),
+            ],
+          ),
+        );
+      },
+    );
   }
 }
