@@ -9,7 +9,7 @@ class ExpenseRepositoryImpl implements ExpenseRepository {
       : _remoteDatasource = remoteDatasource;
 
   @override
-  Future<({List<Expense> data, int total, int totalPages})> getExpenses(
+  Future<({List<Expense> data, int total, int totalPages, double? totalAmount})> getExpenses(
     String storeId, {
     int page = 1,
     int limit = 20,

@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show RequestOptions, Response;
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -25,6 +26,76 @@ void main() {
   });
 
   group('DebtBloc offline payment', () {
+    // It read one page of customers and kept those who owe, so anyone further
+    // down the list was missing, from the total too.
+    blocTest<DebtBloc, DebtState>(
+      'should list everyone who owes when the overview is requested',
+      setUp: () {
+        when(() => dioClient.get('/stores/store-1/finances/credits-summary'))
+            .thenAnswer((_) async => Response(
+                  requestOptions: RequestOptions(),
+                  data: {
+                    'receivables': {
+                      'totalAmount': 80.5,
+                      'customers': [
+                        {'id': 'c1', 'name': 'Алишер', 'debt': 80.5},
+                      ],
+                    },
+                    'payables': {
+                      'totalAmount': 70,
+                      'suppliers': [
+                        {'id': 's1', 'name': 'Склад', 'debt': 70},
+                      ],
+                    },
+                  },
+                ));
+      },
+      build: () => DebtBloc(
+        dioClient: dioClient,
+        debtRepository: debtRepository,
+        networkInfo: networkInfo,
+      ),
+      act: (bloc) =>
+          bloc.add(const DebtsOverviewRequested(storeId: 'store-1')),
+      expect: () => [
+        isA<DebtLoading>(),
+        isA<DebtsOverviewLoaded>()
+            .having((s) => s.customers.single['name'], 'customer', 'Алишер')
+            .having((s) => s.totalCustomerDebt, 'customers owe', 80.5)
+            .having((s) => s.suppliers.single['name'], 'supplier', 'Склад')
+            .having((s) => s.totalSupplierDebt, 'we owe', 70),
+      ],
+    );
+
+    blocTest<DebtBloc, DebtState>(
+      'should show what a supplier was already paid',
+      setUp: () {
+        when(() => dioClient.get('/stores/store-1/suppliers/s1/debts'))
+            .thenAnswer((_) async => Response(
+                  requestOptions: RequestOptions(),
+                  data: {
+                    'supplierId': 's1',
+                    'debt': 70,
+                    'recentPayments': [
+                      {'id': 'p1', 'amount': 30, 'method': 'CASH'},
+                    ],
+                  },
+                ));
+      },
+      build: () => DebtBloc(
+        dioClient: dioClient,
+        debtRepository: debtRepository,
+        networkInfo: networkInfo,
+      ),
+      act: (bloc) => bloc.add(const SupplierDebtsRequested(
+          storeId: 'store-1', supplierId: 's1')),
+      expect: () => [
+        isA<DebtLoading>(),
+        isA<SupplierDebtsLoaded>()
+            .having((s) => s.payments.single['amount'], 'paid', 30),
+      ],
+    );
+
     group('DebtPaymentSubmitted (customer payment)', () {
       blocTest<DebtBloc, DebtState>(
         'should emit DebtPaymentQueued when adding customer payment offline',

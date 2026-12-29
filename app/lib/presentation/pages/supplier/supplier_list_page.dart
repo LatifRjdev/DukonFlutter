@@ -17,6 +17,7 @@ import '../../blocs/supplier/supplier_list_state.dart';
 import '../../blocs/store/store_bloc.dart';
 import '../../blocs/store/store_state.dart';
 import '../../l10n/app_message_l10n.dart';
+import '../../widgets/common/list_end.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
 
 class SupplierListPage extends StatefulWidget {
@@ -192,7 +193,9 @@ class _SupplierListPageState extends State<SupplierListPage> {
                 ),
                 child: TextField(
                   controller: _searchController,
-                  onChanged: (_) => _loadSuppliers(),
+                  onChanged: (query) => context
+                      .read<SupplierListBloc>()
+                      .add(SupplierListSearchChanged(query)),
                   decoration: InputDecoration(
                     hintText: l10n.supplierListSearchHint,
                     hintStyle: TextStyle(color: context.textSecondary, fontSize: 14),
@@ -230,7 +233,8 @@ class _SupplierListPageState extends State<SupplierListPage> {
                       );
                     }
 
-                    final totalDebt = suppliers.fold<double>(0, (sum, s) => sum + s.debt);
+                    final totalDebt = state.totalDebt ??
+                        suppliers.fold<double>(0, (sum, s) => sum + s.debt);
 
                     return RefreshIndicator(
                       onRefresh: () async => _loadSuppliers(),
@@ -321,6 +325,13 @@ class _SupplierListPageState extends State<SupplierListPage> {
                               ),
                             ),
                           )),
+                          ListEnd(
+                            hasMore: state.hasMore,
+                            loadMoreFailed: state.loadMoreFailed,
+                            currentPage: state.currentPage,
+                            onLoadMore: () =>
+                                context.read<SupplierListBloc>().add(SupplierListLoadMore()),
+                          ),
                         ],
                       ),
                     );

@@ -1,11 +1,12 @@
 import 'package:dio/dio.dart';
 import '../../../core/constants/api_endpoints.dart';
 import '../../../core/errors/exceptions.dart';
+import '../../../core/network/api_list_response.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../domain/entities/expense.dart';
 
 abstract class ExpenseRemoteDatasource {
-  Future<({List<Expense> data, int total, int totalPages})> getExpenses(
+  Future<({List<Expense> data, int total, int totalPages, double? totalAmount})> getExpenses(
     String storeId, {
     int page = 1,
     int limit = 20,
@@ -28,7 +29,7 @@ class ExpenseRemoteDatasourceImpl implements ExpenseRemoteDatasource {
       : _dioClient = dioClient;
 
   @override
-  Future<({List<Expense> data, int total, int totalPages})> getExpenses(
+  Future<({List<Expense> data, int total, int totalPages, double? totalAmount})> getExpenses(
     String storeId, {
     int page = 1,
     int limit = 20,
@@ -59,6 +60,7 @@ class ExpenseRemoteDatasourceImpl implements ExpenseRemoteDatasource {
             .toList(),
         total: responseData['total'] as int? ?? 0,
         totalPages: responseData['totalPages'] as int? ?? 1,
+        totalAmount: listSummary(responseData, 'amount'),
       );
     } on DioException catch (e) {
       throw _handleDioError(e);

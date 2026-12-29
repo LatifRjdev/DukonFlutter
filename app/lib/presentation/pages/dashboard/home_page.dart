@@ -6,6 +6,7 @@ import '../../blocs/store/store_event.dart';
 import '../../blocs/store/store_permissions.dart';
 import '../../blocs/store/store_state.dart';
 import '../../widgets/common/app_bottom_nav_bar.dart';
+import '../../widgets/common/reload_on_reconnect.dart';
 import '../dashboard/dashboard_page.dart';
 import '../dashboard/more_page.dart';
 import '../product/product_list_page.dart';
@@ -20,7 +21,8 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends State<HomePage> {
+class _HomePageState extends State<HomePage>
+    with ReloadOnReconnect {
   static const _financeTab = 3;
 
   int _currentIndex = 0;
@@ -60,6 +62,9 @@ class _HomePageState extends State<HomePage> {
     });
   }
 
+  @override
+  void onReconnected() => context.read<StoreBloc>().add(StoreLoadRequested());
+
   void _onTabChange(int index) {
     setState(() {
       _currentIndex = index;
@@ -79,7 +84,10 @@ class _HomePageState extends State<HomePage> {
         onTabChange: _onTabChange,
         onSwitchToProducts: _switchToProducts,
       ),
-      ProductListPage(initialFilter: _productsInitialFilter),
+      ProductListPage(
+        initialFilter: _productsInitialFilter,
+        isActive: index == 1,
+      ),
       const PosCheckoutPage(),
       // Every tab is built at once, so a hidden one would still load its data.
       showFinance ? const FinanceDashboardPage() : const SizedBox.shrink(),

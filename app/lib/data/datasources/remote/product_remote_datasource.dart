@@ -2,11 +2,13 @@ import 'package:dio/dio.dart';
 import 'package:path_provider/path_provider.dart';
 import '../../../core/constants/api_endpoints.dart';
 import '../../../core/errors/exceptions.dart';
+import '../../../core/network/api_list_response.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../domain/entities/product.dart';
+import '../../../domain/repositories/product_repository.dart';
 
 abstract class ProductRemoteDatasource {
-  Future<({List<Product> data, int total, int totalPages})> getProducts(
+  Future<({List<Product> data, int total, int totalPages, StockSummary? summary})> getProducts(
     String storeId, {
     int page = 1,
     int limit = 20,
@@ -14,6 +16,7 @@ abstract class ProductRemoteDatasource {
     String? categoryId,
     bool? inStock,
     bool? lowStock,
+    String? stock,
     String? sortBy,
     String? sortOrder,
   });
@@ -39,7 +42,7 @@ class ProductRemoteDatasourceImpl implements ProductRemoteDatasource {
       : _dioClient = dioClient;
 
   @override
-  Future<({List<Product> data, int total, int totalPages})> getProducts(
+  Future<({List<Product> data, int total, int totalPages, StockSummary? summary})> getProducts(
     String storeId, {
     int page = 1,
     int limit = 20,
@@ -47,6 +50,7 @@ class ProductRemoteDatasourceImpl implements ProductRemoteDatasource {
     String? categoryId,
     bool? inStock,
     bool? lowStock,
+    String? stock,
     String? sortBy,
     String? sortOrder,
   }) async {
@@ -60,6 +64,7 @@ class ProductRemoteDatasourceImpl implements ProductRemoteDatasource {
           'categoryId': ?categoryId,
           'inStock': ?inStock,
           'lowStock': ?lowStock,
+          'stock': ?stock,
           'sortBy': ?sortBy,
           'sortOrder': ?sortOrder,
         },
@@ -74,6 +79,7 @@ class ProductRemoteDatasourceImpl implements ProductRemoteDatasource {
             .toList(),
         total: responseData['total'] as int? ?? 0,
         totalPages: responseData['totalPages'] as int? ?? 1,
+        summary: _mapStockSummary(responseData),
       );
     } on DioException catch (e) {
       throw _handleDioError(e);
@@ -199,6 +205,12 @@ class ProductRemoteDatasourceImpl implements ProductRemoteDatasource {
     } on DioException catch (e) {
       throw _handleDioError(e);
     }
+  }
+
+  StockSummary? _mapStockSummary(dynamic response) {
+    final value = listSummary(response, 'stockValue');
+    if (value == null) return null;
+    return (value: value, cost: listSummary(response, 'stockCost'));
   }
 
   Product _mapProduct(Map<String, dynamic> json) {

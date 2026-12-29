@@ -17,9 +17,62 @@ class ExpenseLoaded extends ExpenseState {
   final int totalPages;
   final int currentPage;
   final String? selectedCategory;
-  const ExpenseLoaded({required this.expenses, required this.total, required this.totalPages, this.currentPage = 1, this.selectedCategory});
+
+  /// Counted over the whole list, not just the rows loaded so far.
+  final double? totalAmount;
+  final double? todayAmount;
+  final bool isLoadingMore;
+
+  /// The next page did not arrive. It is not asked for again by itself.
+  final bool loadMoreFailed;
+
+  const ExpenseLoaded({
+    required this.expenses,
+    required this.total,
+    required this.totalPages,
+    this.currentPage = 1,
+    this.selectedCategory,
+    this.totalAmount,
+    this.todayAmount,
+    this.isLoadingMore = false,
+    this.loadMoreFailed = false,
+  });
+
+  bool get hasMore => currentPage < totalPages;
+
+  ExpenseLoaded copyWith({
+    List<Expense>? expenses,
+    int? total,
+    int? totalPages,
+    int? currentPage,
+    bool? isLoadingMore,
+    bool? loadMoreFailed,
+  }) {
+    return ExpenseLoaded(
+      expenses: expenses ?? this.expenses,
+      total: total ?? this.total,
+      totalPages: totalPages ?? this.totalPages,
+      currentPage: currentPage ?? this.currentPage,
+      selectedCategory: selectedCategory,
+      totalAmount: totalAmount,
+      todayAmount: todayAmount,
+      isLoadingMore: isLoadingMore ?? this.isLoadingMore,
+      loadMoreFailed: loadMoreFailed ?? this.loadMoreFailed,
+    );
+  }
+
   @override
-  List<Object?> get props => [expenses, total, totalPages, currentPage, selectedCategory];
+  List<Object?> get props => [
+        expenses,
+        total,
+        totalPages,
+        currentPage,
+        selectedCategory,
+        totalAmount,
+        todayAmount,
+        isLoadingMore,
+        loadMoreFailed,
+      ];
 }
 
 class ExpenseActionSuccess extends ExpenseState {

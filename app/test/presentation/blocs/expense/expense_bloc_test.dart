@@ -49,7 +49,7 @@ void main() {
                 startDate: any(named: 'startDate'),
                 endDate: any(named: 'endDate'),
               )).thenAnswer(
-              (_) async => (data: [expense], total: 1, totalPages: 1));
+              (_) async => (data: [expense], total: 1, totalPages: 1, totalAmount: null));
         },
         build: () => ExpenseBloc(expenseRepository: repository),
         act: (bloc) =>
@@ -74,7 +74,7 @@ void main() {
                 startDate: any(named: 'startDate'),
                 endDate: any(named: 'endDate'),
               )).thenAnswer(
-              (_) async => (data: <Expense>[], total: 0, totalPages: 0));
+              (_) async => (data: <Expense>[], total: 0, totalPages: 0, totalAmount: null));
         },
         build: () => ExpenseBloc(expenseRepository: repository),
         act: (bloc) => bloc.add(const ExpenseListRequested(
@@ -151,7 +151,7 @@ void main() {
                 startDate: any(named: 'startDate'),
                 endDate: any(named: 'endDate'),
               )).thenAnswer(
-              (_) async => (data: [expense], total: 1, totalPages: 1));
+              (_) async => (data: [expense], total: 1, totalPages: 1, totalAmount: null));
         },
         build: () => ExpenseBloc(expenseRepository: repository),
         act: (bloc) => bloc.add(const ExpenseCreateRequested(
@@ -214,7 +214,7 @@ void main() {
                 startDate: any(named: 'startDate'),
                 endDate: any(named: 'endDate'),
               )).thenAnswer(
-              (_) async => (data: [expense], total: 1, totalPages: 1));
+              (_) async => (data: [expense], total: 1, totalPages: 1, totalAmount: null));
         },
         build: () => ExpenseBloc(expenseRepository: repository),
         act: (bloc) => bloc.add(const ExpenseUpdateRequested(
@@ -274,7 +274,7 @@ void main() {
                 startDate: any(named: 'startDate'),
                 endDate: any(named: 'endDate'),
               )).thenAnswer(
-              (_) async => (data: <Expense>[], total: 0, totalPages: 0));
+              (_) async => (data: <Expense>[], total: 0, totalPages: 0, totalAmount: null));
         },
         build: () => ExpenseBloc(expenseRepository: repository),
         act: (bloc) => bloc.add(const ExpenseDeleteRequested(

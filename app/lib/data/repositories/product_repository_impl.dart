@@ -23,7 +23,7 @@ class ProductRepositoryImpl implements ProductRepository {
         _syncQueue = syncQueue;
 
   @override
-  Future<({List<Product> data, int total, int totalPages})> getProducts(
+  Future<({List<Product> data, int total, int totalPages, StockSummary? summary})> getProducts(
     String storeId, {
     int page = 1,
     int limit = 20,
@@ -31,6 +31,7 @@ class ProductRepositoryImpl implements ProductRepository {
     String? categoryId,
     bool? inStock,
     bool? lowStock,
+    String? stock,
     String? sortBy,
     String? sortOrder,
   }) async {
@@ -44,34 +45,65 @@ class ProductRepositoryImpl implements ProductRepository {
           categoryId: categoryId,
           inStock: inStock,
           lowStock: lowStock,
+          stock: stock,
           sortBy: sortBy,
           sortOrder: sortOrder,
         );
 
-        // Cache first page locally for offline access
-        if (page == 1 && search == null && categoryId == null) {
+        // Kept for selling without a network, every page the shop scrolls to.
+        if ((search ?? '').isEmpty && categoryId == null && stock == null) {
           await _localDatasource.saveProducts(result.data);
         }
 
         return result;
       } else {
-        // Offline: return local products
-        final localProducts = await _localDatasource.getProducts(storeId);
-        return (
-          data: localProducts,
-          total: localProducts.length,
-          totalPages: 1,
-        );
+        return _localPage(storeId, search, categoryId, stock);
       }
     } on NetworkException {
-      final localProducts = await _localDatasource.getProducts(storeId);
-      return (
-        data: localProducts,
-        total: localProducts.length,
-        totalPages: 1,
-      );
+      return _localPage(storeId, search, categoryId, stock);
     }
   }
+
+  /// Everything kept on the phone that matches, as a single page.
+  Future<
+      ({
+        List<Product> data,
+        int total,
+        int totalPages,
+        StockSummary? summary
+      })> _localPage(
+    String storeId,
+    String? search,
+    String? categoryId,
+    String? stock,
+  ) async {
+    final query = (search ?? '').trim().toLowerCase();
+    bool found(String? text) => text != null && text.toLowerCase().contains(query);
+    final products = [
+      for (final product in await _localDatasource.getProducts(storeId))
+        if ((query.isEmpty ||
+                found(product.name) ||
+                found(product.sku) ||
+                found(product.barcode)) &&
+            (categoryId == null || product.categoryId == categoryId) &&
+            _isInStock(product, stock))
+          product,
+    ];
+    return (
+      data: products,
+      total: products.length,
+      totalPages: 1,
+      summary: null,
+    );
+  }
+
+  bool _isInStock(Product product, String? stock) => switch (stock) {
+        'in' => product.quantity > 0,
+        'low' => product.isLowStock,
+        'out' => product.isOutOfStock,
+        'attention' => product.isLowStock || product.isOutOfStock,
+        _ => true,
+      };
 
   @override
   Future<Product> getProduct(String storeId, String id) async {

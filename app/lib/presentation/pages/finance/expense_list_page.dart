@@ -15,6 +15,7 @@ import '../../widgets/common/app_empty_state.dart';
 import '../../widgets/common/app_error_widget.dart';
 import '../../widgets/common/app_snackbar.dart';
 import '../../widgets/finance/expense_card.dart';
+import '../../widgets/common/list_end.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
 
 class ExpenseListPage extends StatefulWidget {
@@ -184,10 +185,12 @@ class _ExpenseListPageState extends State<ExpenseListPage> {
                     );
                   }
                   final expenses = state.expenses;
-                  final totalAmount = expenses.fold<double>(0, (sum, e) => sum + e.amount);
+                  final totalAmount = state.totalAmount ??
+                      expenses.fold<double>(0, (sum, e) => sum + e.amount);
                   final now = DateTime.now();
                   final today = DateTime(now.year, now.month, now.day);
-                  final todayAmount = expenses
+                  final todayAmount = state.todayAmount ??
+                      expenses
                       .where((e) => DateTime(e.date.year, e.date.month, e.date.day) == today)
                       .fold<double>(0, (sum, e) => sum + e.amount);
                   final grouped = _groupExpensesByDate(expenses, l10n);
@@ -244,6 +247,13 @@ class _ExpenseListPageState extends State<ExpenseListPage> {
                             const SizedBox(height: AppConstants.spacingSm),
                           ],
                         ],
+                        ListEnd(
+                          hasMore: state.hasMore,
+                          loadMoreFailed: state.loadMoreFailed,
+                          currentPage: state.currentPage,
+                          onLoadMore: () =>
+                              context.read<ExpenseBloc>().add(ExpenseLoadMore()),
+                        ),
                       ],
                     ),
                   );

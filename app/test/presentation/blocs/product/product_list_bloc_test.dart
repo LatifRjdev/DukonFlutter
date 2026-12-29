@@ -54,6 +54,7 @@ void main() {
                 data: [mkProduct(id: 'p1'), mkProduct(id: 'p2')],
                 total: 2,
                 totalPages: 1,
+                summary: null,
               ));
         },
         build: () => ProductListBloc(productRepository: repository),
@@ -88,6 +89,7 @@ void main() {
                 data: [mkProduct()],
                 total: 41,
                 totalPages: 3,
+                summary: null,
               ));
         },
         build: () => ProductListBloc(productRepository: repository),
@@ -175,6 +177,7 @@ void main() {
                 data: <Product>[],
                 total: 0,
                 totalPages: 0,
+                summary: null,
               ));
           when(() => repository.getProducts(
                 'store-1',
@@ -190,6 +193,7 @@ void main() {
                 data: [mkProduct()],
                 total: 1,
                 totalPages: 1,
+                summary: null,
               ));
         },
         build: () => ProductListBloc(productRepository: repository),
@@ -238,6 +242,7 @@ void main() {
                 data: <Product>[],
                 total: 0,
                 totalPages: 0,
+                summary: null,
               ));
         },
         build: () => ProductListBloc(productRepository: repository),
@@ -252,11 +257,11 @@ void main() {
 
     group('typing a search', () {
       late List<String?> asked;
-      late Map<String, Completer<({List<Product> data, int total, int totalPages})>>
+      late Map<String, Completer<({List<Product> data, int total, int totalPages, StockSummary? summary})>>
           answers;
 
-      ({List<Product> data, int total, int totalPages}) found(String id) =>
-          (data: [mkProduct(id: id)], total: 1, totalPages: 1);
+      ({List<Product> data, int total, int totalPages, StockSummary? summary}) found(String id) =>
+          (data: [mkProduct(id: id)], total: 1, totalPages: 1, summary: null);
 
       setUp(() {
         asked = [];
@@ -355,6 +360,7 @@ void main() {
                 data: [mkProduct()],
                 total: 1,
                 totalPages: 1,
+                summary: null,
               ));
           when(() => repository.getProducts(
                 'store-1',
@@ -370,6 +376,7 @@ void main() {
                 data: [mkProduct(), mkProduct(id: 'p2')],
                 total: 2,
                 totalPages: 1,
+                summary: null,
               ));
         },
         build: () => ProductListBloc(productRepository: repository),
@@ -412,6 +419,7 @@ void main() {
                 data: <Product>[],
                 total: 0,
                 totalPages: 0,
+                summary: null,
               ));
         },
         build: () => ProductListBloc(productRepository: repository),
@@ -461,7 +469,7 @@ void main() {
       test('should issue one request when the same load is dispatched twice '
           'before the first completes', () async {
         final gate = Completer<
-            ({List<Product> data, int total, int totalPages})>();
+            ({List<Product> data, int total, int totalPages, StockSummary? summary})>();
         var calls = 0;
         when(() => repository.getProducts(
               any(),
@@ -487,14 +495,14 @@ void main() {
 
         expect(calls, 1);
 
-        gate.complete((data: [mkProduct()], total: 1, totalPages: 1));
+        gate.complete((data: [mkProduct()], total: 1, totalPages: 1, summary: null));
         await bloc.stream.firstWhere((s) => s is ProductListLoaded);
       });
 
       test('should still issue a request when a search differs from the one '
           'in flight', () async {
         final gate = Completer<
-            ({List<Product> data, int total, int totalPages})>();
+            ({List<Product> data, int total, int totalPages, StockSummary? summary})>();
         var calls = 0;
         when(() => repository.getProducts(
               any(),
@@ -520,7 +528,7 @@ void main() {
 
         expect(calls, 2);
 
-        gate.complete((data: [mkProduct()], total: 1, totalPages: 1));
+        gate.complete((data: [mkProduct()], total: 1, totalPages: 1, summary: null));
         await bloc.stream.firstWhere((s) => s is ProductListLoaded);
       });
 
@@ -539,7 +547,7 @@ void main() {
               sortOrder: any(named: 'sortOrder'),
             )).thenAnswer((_) async {
           calls++;
-          return (data: [mkProduct()], total: 1, totalPages: 1);
+          return (data: [mkProduct()], total: 1, totalPages: 1, summary: null);
         });
 
         final bloc = ProductListBloc(productRepository: repository);

@@ -18,15 +18,58 @@ class SupplierListLoaded extends SupplierListState {
   final int totalPages;
   final int currentPage;
   final String? search;
+
+  /// What everyone in the list owes, or is owed, counted by the server.
+  final double? totalDebt;
+  final bool isLoadingMore;
+
+  /// The next page did not arrive. It is not asked for again by itself.
+  final bool loadMoreFailed;
+
   const SupplierListLoaded({
     required this.suppliers,
     required this.total,
     required this.totalPages,
-    required this.currentPage,
+    this.currentPage = 1,
     this.search,
+    this.totalDebt,
+    this.isLoadingMore = false,
+    this.loadMoreFailed = false,
   });
+
+  bool get hasMore => currentPage < totalPages;
+
+  SupplierListLoaded copyWith({
+    List<Supplier>? suppliers,
+    int? total,
+    int? totalPages,
+    int? currentPage,
+    bool? isLoadingMore,
+    bool? loadMoreFailed,
+  }) {
+    return SupplierListLoaded(
+      suppliers: suppliers ?? this.suppliers,
+      total: total ?? this.total,
+      totalPages: totalPages ?? this.totalPages,
+      currentPage: currentPage ?? this.currentPage,
+      search: search,
+      totalDebt: totalDebt,
+      isLoadingMore: isLoadingMore ?? this.isLoadingMore,
+      loadMoreFailed: loadMoreFailed ?? this.loadMoreFailed,
+    );
+  }
+
   @override
-  List<Object?> get props => [suppliers, total, totalPages, currentPage, search];
+  List<Object?> get props => [
+        suppliers,
+        total,
+        totalPages,
+        currentPage,
+        search,
+        totalDebt,
+        isLoadingMore,
+        loadMoreFailed,
+      ];
 }
 
 class SupplierListError extends SupplierListState {
