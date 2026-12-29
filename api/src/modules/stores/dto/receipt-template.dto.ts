@@ -1,5 +1,5 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsOptional, IsString, IsBoolean } from 'class-validator';
+import { IsBoolean, IsIn, IsOptional, IsString } from 'class-validator';
 
 export class ReceiptTemplateDto {
   @ApiPropertyOptional({ description: 'Store name shown on receipt' })
@@ -41,4 +41,29 @@ export class ReceiptTemplateDto {
   @IsOptional()
   @IsString()
   taxId?: string;
+
+  @ApiPropertyOptional({ enum: ['small', 'medium', 'large'] })
+  @IsOptional()
+  @IsIn(['small', 'medium', 'large'])
+  fontSize?: string;
+
+  @ApiPropertyOptional({ enum: ['58mm', '80mm'] })
+  @IsOptional()
+  @IsIn(['58mm', '80mm'])
+  paperWidth?: string;
+
+  @ApiPropertyOptional({ description: 'Show when the sale was made' })
+  @IsOptional()
+  @IsBoolean()
+  showDate?: boolean;
+
+  @ApiPropertyOptional({ description: 'Show who made the sale' })
+  @IsOptional()
+  @IsBoolean()
+  showCashier?: boolean;
+
+  @ApiPropertyOptional({ description: 'Show the discount line' })
+  @IsOptional()
+  @IsBoolean()
+  showDiscount?: boolean;
 }
