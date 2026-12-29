@@ -512,6 +512,9 @@ class AppLocalizationsUz extends AppLocalizations {
   String get invalidFormatError => 'Неверный формат';
 
   @override
+  String get wholeNumberOnlyError => 'Только целое число';
+
+  @override
   String get enterName => 'Введите имя';
 
   @override
@@ -930,6 +933,15 @@ class AppLocalizationsUz extends AppLocalizations {
   String get posCheckoutDiscountAmountHint => 'Сумма';
 
   @override
+  String posCheckoutStoreDiscountLine(String name, String value) {
+    return '$name: $value';
+  }
+
+  @override
+  String get posCheckoutStoreDiscountsFailed =>
+      'Скидки магазина не загрузились';
+
+  @override
   String get transfer => 'Перевод';
 
   @override
@@ -1302,6 +1314,9 @@ class AppLocalizationsUz extends AppLocalizations {
   }
 
   @override
+  String get offlineBannerShowFailed => 'Посмотреть';
+
+  @override
   String get offlineResetSyncStatusButton => 'Сбросить статус синхронизации';
 
   @override
@@ -1353,6 +1368,51 @@ class AppLocalizationsUz extends AppLocalizations {
 
   @override
   String get offlineDataSectionLabel => 'Данные';
+
+  @override
+  String offlineFailedOpsCount(String count) {
+    return 'Не отправлено: $count';
+  }
+
+  @override
+  String get offlineFailedTitle => 'Сервер не принял';
+
+  @override
+  String get offlineFailedBody =>
+      'Эти операции есть только на этом телефоне. Исправьте причину и отправьте их ещё раз.';
+
+  @override
+  String get offlineFailedRetryButton => 'Отправить ещё раз';
+
+  @override
+  String get offlineFailedDiscardTitle => 'Удалить операцию?';
+
+  @override
+  String offlineFailedDiscardBody(String operation) {
+    return '«$operation» пропадёт с этого телефона, а на сервере её нет. Вернуть её будет нельзя.';
+  }
+
+  @override
+  String offlineFailedReasonStock(String product, String available) {
+    return 'Не хватает товара «$product», на складе $available';
+  }
+
+  @override
+  String offlineFailedReasonStockGone(String product) {
+    return 'Товар «$product» уже продан на другой кассе';
+  }
+
+  @override
+  String get offlineOperationShift => 'Открытие смены';
+
+  @override
+  String get offlineOperationStock => 'Движение товара';
+
+  @override
+  String get offlineOperationDebtPayment => 'Оплата долга';
+
+  @override
+  String get offlineOperationSupplierPayment => 'Оплата поставщику';
 
   @override
   String get dashboardGreeting => 'Салом 👋';
@@ -2423,6 +2483,12 @@ class AppLocalizationsUz extends AppLocalizations {
   String get creditSaleConfirmButton => 'Оформить в долг';
 
   @override
+  String get creditSalePaidNowLabel => 'Оплачено сейчас *';
+
+  @override
+  String get creditSaleRemainingDebtLabel => 'Останется в долг';
+
+  @override
   String get creditSaleCustomerListEmpty => 'Список клиентов пуст';
 
   @override
@@ -3158,6 +3224,17 @@ class AppLocalizationsUz extends AppLocalizations {
   String get editEmployee => 'Xodimni tahrirlash';
 
   @override
+  String get staffDeleteAction => 'Удалить сотрудника';
+
+  @override
+  String get staffDeleteTitle => 'Удалить сотрудника?';
+
+  @override
+  String staffDeleteBody(String name) {
+    return '$name больше не сможет работать в этом магазине. Прошлые продажи и смены останутся в отчётах. Добавить снова с тем же номером телефона пока нельзя.';
+  }
+
+  @override
   String get employeeDetail => 'Xodim profili';
 
   @override
@@ -3543,6 +3620,12 @@ class AppLocalizationsUz extends AppLocalizations {
   String get payrollAdjustmentTypeLabel => 'Тип корректировки';
 
   @override
+  String get payrollAdjustmentStaffRequiredError => 'Выберите сотрудника';
+
+  @override
+  String get payrollAdjustmentEveryoneOption => 'Всем сотрудникам';
+
+  @override
   String get payrollDeductionTypeLabel => 'Удержание';
 
   @override
@@ -3729,6 +3812,12 @@ class AppLocalizationsUz extends AppLocalizations {
   @override
   String get discountsMinOrderLabel =>
       'Мин. сумма заказа (условие, необязательно)';
+
+  @override
+  String get discountsValueInvalidError => 'Больше 0 и не больше 100 %';
+
+  @override
+  String get discountsAmountInvalidError => 'Введите сумму больше 0';
 
   @override
   String get a11yEditCategory => 'Kategoriyani tahrirlash';

@@ -12,6 +12,7 @@ import 'core/router/app_router.dart';
 import 'data/datasources/local/auth_local_datasource.dart';
 import 'data/datasources/local/cart_local_datasource.dart';
 import 'data/datasources/local/selected_store_local_datasource.dart';
+import 'data/datasources/local/store_local_datasource.dart';
 import 'data/datasources/local/category_local_datasource.dart';
 import 'data/datasources/local/product_local_datasource.dart';
 import 'data/datasources/local/sale_local_datasource.dart';
@@ -204,6 +205,9 @@ Future<void> initDependencies() async {
   sl.registerLazySingleton<CartLocalDatasource>(
     () => CartLocalDatasource(sl<SharedPreferences>()),
   );
+  sl.registerLazySingleton<StoreLocalDatasource>(
+    () => StoreLocalDatasource(sl<SharedPreferences>()),
+  );
 
   // ---------------------------------------------------------------------------
   // Datasources — Remote
@@ -287,6 +291,9 @@ Future<void> initDependencies() async {
   sl.registerLazySingleton<StoreRepository>(
     () => StoreRepositoryImpl(
       remoteDatasource: sl<StoreRemoteDatasource>(),
+      localDatasource: sl<StoreLocalDatasource>(),
+      currentUserId: () async =>
+          (await sl<AuthLocalDatasource>().getUser())?.id,
     ),
   );
 
@@ -447,7 +454,10 @@ Future<void> initDependencies() async {
     () => RecoveryEmailBloc(authRepository: sl<AuthRepository>()),
   );
   sl.registerFactory<SettingsBloc>(
-    () => SettingsBloc(dioClient: sl<DioClient>()),
+    () => SettingsBloc(
+      dioClient: sl<DioClient>(),
+      savedUser: () => sl<AuthLocalDatasource>().getUser(),
+    ),
   );
 
   sl.registerFactory<CustomerDetailBloc>(
@@ -561,12 +571,15 @@ Future<Database> _initDatabase() async {
 
   return await openDatabase(
     path,
-    version: 1,
+    version: 2,
     onCreate: (db, version) async {
       await ProductLocalDatasourceImpl.createTable(db);
       await SaleLocalDatasourceImpl.createTable(db);
       await CategoryLocalDatasourceImpl.createTable(db);
       await SyncQueue.createTable(db);
+    },
+    onUpgrade: (db, oldVersion, newVersion) async {
+      if (oldVersion < 2) await SyncQueue.upgradeToV2(db);
     },
   );
 }

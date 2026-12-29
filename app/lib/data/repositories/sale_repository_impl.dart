@@ -187,6 +187,8 @@ class SaleRepositoryImpl implements SaleRepository {
       entityId: '$storeId:$tempId',
       operation: 'CREATE',
       payload: apiPayload,
+      amount: total,
+      summary: data['_offlineSummary'] as String?,
     );
 
     return sale;

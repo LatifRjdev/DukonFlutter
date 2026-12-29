@@ -23,8 +23,10 @@ import '../../blocs/subscription/subscription_event.dart';
 import '../../blocs/subscription/subscription_state.dart';
 import '../../l10n/app_message_l10n.dart';
 import '../../../core/network/dio_client.dart';
+import '../../../data/sync/sync_queue.dart';
 import '../../../injection.dart';
 import '../../widgets/common/app_snackbar.dart';
+import '../../widgets/common/reload_on_reconnect.dart';
 import 'plan_gate.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
 
@@ -55,7 +57,8 @@ class SettingsPage extends StatefulWidget {
   State<SettingsPage> createState() => _SettingsPageState();
 }
 
-class _SettingsPageState extends State<SettingsPage> {
+class _SettingsPageState extends State<SettingsPage>
+    with ReloadOnReconnect {
   bool _notificationsEnabled = true;
 
   // SPEC.md #13 step 1 — role badge. Resolved from already-loaded StoreBloc
@@ -74,10 +77,10 @@ class _SettingsPageState extends State<SettingsPage> {
   // ('app_language') language_settings_page.dart reads/writes.
   String _languageCode = 'ru';
 
-  // SPEC.md #13 step 4 — offline/sync status, same GET /sync/status call
-  // offline_mode_page.dart makes. Defaults to 0 (i.e. "synced"), matching
-  // that page's own fallback-on-failure behavior.
+  // SPEC.md #13 step 4 — offline/sync status, read from the same queue as
+  // offline_mode_page.dart. Defaults to 0 (i.e. "synced").
   int _pendingSyncOps = 0;
+  int _failedSyncOps = 0;
 
   @override
   void initState() {
@@ -89,6 +92,15 @@ class _SettingsPageState extends State<SettingsPage> {
       _loadTelegramStatus(storeId);
     }
     _loadLanguagePreference();
+    _loadSyncStatus();
+  }
+
+  @override
+  void onReconnected() {
+    final settings = context.read<SettingsBloc>();
+    if (settings.state is! SettingsLoaded) {
+      settings.add(SettingsProfileRequested());
+    }
     _loadSyncStatus();
   }
 
@@ -177,13 +189,16 @@ class _SettingsPageState extends State<SettingsPage> {
 
   Future<void> _loadSyncStatus() async {
     try {
-      final res = await sl<DioClient>().get('/sync/status');
-      final data = res.data as Map<String, dynamic>? ?? {};
-      final pending = data['pendingOperations'] as int? ?? 0;
-      if (mounted) setState(() => _pendingSyncOps = pending);
+      final pending = await sl<SyncQueue>().pendingCount();
+      final failed = await sl<SyncQueue>().failedCount();
+      if (mounted) {
+        setState(() {
+          _pendingSyncOps = pending;
+          _failedSyncOps = failed;
+        });
+      }
     } catch (_) {
-      // Leave the optimistic default — matches offline_mode_page.dart's
-      // own fallback for this same endpoint.
+      // The queue could not be read; the screen itself says more.
     }
   }
 
@@ -271,6 +286,19 @@ class _SettingsPageState extends State<SettingsPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final (syncColor, syncIcon, syncText) = _failedSyncOps > 0
+        ? (
+            AppColors.error,
+            Icons.sync_problem,
+            l10n.offlineFailedOpsCount(_failedSyncOps.toString())
+          )
+        : _pendingSyncOps > 0
+            ? (
+                AppColors.warning,
+                Icons.cloud_upload_outlined,
+                l10n.settingsPendingSyncOps(_pendingSyncOps.toString())
+              )
+            : (AppColors.success, Icons.check, l10n.settingsSynced);
     return Scaffold(
       backgroundColor: context.bg,
       body: SafeArea(
@@ -471,20 +499,11 @@ class _SettingsPageState extends State<SettingsPage> {
                             trailing: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(
-                                  _pendingSyncOps == 0 ? Icons.check : Icons.cloud_upload_outlined,
-                                  size: 14,
-                                  color: _pendingSyncOps == 0 ? AppColors.success : AppColors.warning,
-                                ),
+                                Icon(syncIcon, size: 14, color: syncColor),
                                 const SizedBox(width: 4),
                                 Text(
-                                  _pendingSyncOps == 0
-                                      ? l10n.settingsSynced
-                                      : l10n.settingsPendingSyncOps(_pendingSyncOps.toString()),
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: _pendingSyncOps == 0 ? AppColors.success : AppColors.warning,
-                                  ),
+                                  syncText,
+                                  style: TextStyle(fontSize: 12, color: syncColor),
                                 ),
                               ],
                             ),

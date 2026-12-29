@@ -1054,6 +1054,12 @@ abstract class AppLocalizations {
   /// **'Неверный формат'**
   String get invalidFormatError;
 
+  /// Generic validation error under a quantity field when something like 10,5 is typed: stock is kept in whole units. Distinct from `invalidFormatError`, which is for text that is not a number at all.
+  ///
+  /// In ru, this message translates to:
+  /// **'Только целое число'**
+  String get wholeNumberOnlyError;
+
   /// Generic 'name is required' validation error, used across multiple forms with a name field
   ///
   /// In ru, this message translates to:
@@ -1780,6 +1786,18 @@ abstract class AppLocalizations {
   /// **'Сумма'**
   String get posCheckoutDiscountAmountHint;
 
+  /// One of the store's own discounts in the till's discount dialog, tapped to apply it. `value` arrives formatted: 10% or 5,50 TJS.
+  ///
+  /// In ru, this message translates to:
+  /// **'{name}: {value}'**
+  String posCheckoutStoreDiscountLine(String name, String value);
+
+  /// Note in the till's discount dialog when the store's own discounts could not be fetched, e.g. without a network. A discount can still be typed by hand below it.
+  ///
+  /// In ru, this message translates to:
+  /// **'Скидки магазина не загрузились'**
+  String get posCheckoutStoreDiscountsFailed;
+
   /// Bank transfer payment method option (distinct from the POS cash/card/debt/mixed payment methods)
   ///
   /// In ru, this message translates to:
@@ -2452,6 +2470,12 @@ abstract class AppLocalizations {
   /// **'{count} операций ожидают синхронизации'**
   String offlineBannerPendingMessage(String count);
 
+  /// Offline banner — opens the list of operations the server refused
+  ///
+  /// In ru, this message translates to:
+  /// **'Посмотреть'**
+  String get offlineBannerShowFailed;
+
   /// Offline mode page — button that clears the locally displayed last-synced timestamp. Does NOT reset the pending-ops count (a live read from the real sync queue as of the 2026-09-23 SyncEngine rewiring — it can't be honestly reset without discarding real queued data) and does NOT delete any cached product/category/sale data (that data doubles as the offline-first read source and may hold unsynced local writes), so the label must not say anything implying data is erased
   ///
   /// In ru, this message translates to:
@@ -2541,6 +2565,78 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Данные'**
   String get offlineDataSectionLabel;
+
+  /// Offline mode page headline and settings tile label when the server refused some operations. They stay on the phone until they are sent again or deleted
+  ///
+  /// In ru, this message translates to:
+  /// **'Не отправлено: {count}'**
+  String offlineFailedOpsCount(String count);
+
+  /// Offline mode page — heading above the list of operations the server refused
+  ///
+  /// In ru, this message translates to:
+  /// **'Сервер не принял'**
+  String get offlineFailedTitle;
+
+  /// Offline mode page — what to do about refused operations
+  ///
+  /// In ru, this message translates to:
+  /// **'Эти операции есть только на этом телефоне. Исправьте причину и отправьте их ещё раз.'**
+  String get offlineFailedBody;
+
+  /// Offline mode page — queues every refused operation again
+  ///
+  /// In ru, this message translates to:
+  /// **'Отправить ещё раз'**
+  String get offlineFailedRetryButton;
+
+  /// Offline mode page — confirmation title before a refused operation is deleted from the phone
+  ///
+  /// In ru, this message translates to:
+  /// **'Удалить операцию?'**
+  String get offlineFailedDiscardTitle;
+
+  /// Offline mode page — confirmation body before a refused operation is deleted
+  ///
+  /// In ru, this message translates to:
+  /// **'«{operation}» пропадёт с этого телефона, а на сервере её нет. Вернуть её будет нельзя.'**
+  String offlineFailedDiscardBody(String operation);
+
+  /// Offline mode page — why a sale was refused: the goods were sold elsewhere first
+  ///
+  /// In ru, this message translates to:
+  /// **'Не хватает товара «{product}», на складе {available}'**
+  String offlineFailedReasonStock(String product, String available);
+
+  /// Offline mode page — why a sale was refused when another till took the last units at the same moment
+  ///
+  /// In ru, this message translates to:
+  /// **'Товар «{product}» уже продан на другой кассе'**
+  String offlineFailedReasonStockGone(String product);
+
+  /// Offline mode page — name of a queued shift opening
+  ///
+  /// In ru, this message translates to:
+  /// **'Открытие смены'**
+  String get offlineOperationShift;
+
+  /// Offline mode page — name of a queued stock movement
+  ///
+  /// In ru, this message translates to:
+  /// **'Движение товара'**
+  String get offlineOperationStock;
+
+  /// Offline mode page — name of a queued customer debt payment
+  ///
+  /// In ru, this message translates to:
+  /// **'Оплата долга'**
+  String get offlineOperationDebtPayment;
+
+  /// Offline mode page — name of a queued supplier payment
+  ///
+  /// In ru, this message translates to:
+  /// **'Оплата поставщику'**
+  String get offlineOperationSupplierPayment;
 
   /// Dashboard header greeting
   ///
@@ -4468,6 +4564,18 @@ abstract class AppLocalizations {
   /// **'Оформить в долг'**
   String get creditSaleConfirmButton;
 
+  /// Label above the amount field of a mixed payment on the credit-sale screen: the part the customer hands over now in cash. The rest becomes a debt.
+  ///
+  /// In ru, this message translates to:
+  /// **'Оплачено сейчас *'**
+  String get creditSalePaidNowLabel;
+
+  /// Header of the amount card on the credit-sale screen when the payment is mixed: the price less what is paid now. Distinct from `debtAmount`, shown when the whole price is a debt.
+  ///
+  /// In ru, this message translates to:
+  /// **'Останется в долг'**
+  String get creditSaleRemainingDebtLabel;
+
   /// Credit-sale screen — shown on the customer picker sheet when the store has no customers yet
   ///
   /// In ru, this message translates to:
@@ -5854,6 +5962,24 @@ abstract class AppLocalizations {
   /// **'Редактировать сотрудника'**
   String get editEmployee;
 
+  /// Staff detail page: tooltip of the bin button in the app bar
+  ///
+  /// In ru, this message translates to:
+  /// **'Удалить сотрудника'**
+  String get staffDeleteAction;
+
+  /// Staff detail page: title of the removal confirmation; the question form of `staffDeleteAction`
+  ///
+  /// In ru, this message translates to:
+  /// **'Удалить сотрудника?'**
+  String get staffDeleteTitle;
+
+  /// Staff detail page: body of the removal confirmation. The last sentence is a server limit: a removed employee cannot be added back with the same phone
+  ///
+  /// In ru, this message translates to:
+  /// **'{name} больше не сможет работать в этом магазине. Прошлые продажи и смены останутся в отчётах. Добавить снова с тем же номером телефона пока нельзя.'**
+  String staffDeleteBody(String name);
+
   /// No description provided for @employeeDetail.
   ///
   /// In ru, this message translates to:
@@ -6567,6 +6693,18 @@ abstract class AppLocalizations {
   /// **'Тип корректировки'**
   String get payrollAdjustmentTypeLabel;
 
+  /// Add-adjustment form: hint of the empty employee dropdown, and its validation error when nobody is chosen.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выберите сотрудника'**
+  String get payrollAdjustmentStaffRequiredError;
+
+  /// Add-adjustment form: the dropdown entry that gives the bonus or deduction to every employee not paid yet. Always an explicit choice, never the default.
+  ///
+  /// In ru, this message translates to:
+  /// **'Всем сотрудникам'**
+  String get payrollAdjustmentEveryoneOption;
+
   /// Add-adjustment form's deduction-type toggle label; distinct from `deduction` ("Вычет"), a different Russian word used elsewhere for the same underlying concept — do not merge, values differ character-for-character
   ///
   /// In ru, this message translates to:
@@ -6938,6 +7076,18 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Мин. сумма заказа (условие, необязательно)'**
   String get discountsMinOrderLabel;
+
+  /// Validation error under the value of a percentage discount in settings.
+  ///
+  /// In ru, this message translates to:
+  /// **'Больше 0 и не больше 100 %'**
+  String get discountsValueInvalidError;
+
+  /// Validation error under the value of a fixed-amount discount in settings.
+  ///
+  /// In ru, this message translates to:
+  /// **'Введите сумму больше 0'**
+  String get discountsAmountInvalidError;
 
   /// Edit category action (tooltip)
   ///

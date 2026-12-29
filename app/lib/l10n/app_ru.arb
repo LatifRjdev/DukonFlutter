@@ -348,6 +348,8 @@
   "@sellPriceRequiredError": { "description": "Validation error shown when a sell price field is left empty" },
   "invalidFormatError": "Неверный формат",
   "@invalidFormatError": { "description": "Generic validation error for a malformed numeric field value" },
+  "wholeNumberOnlyError": "Только целое число",
+  "@wholeNumberOnlyError": { "description": "Generic validation error under a quantity field when something like 10,5 is typed: stock is kept in whole units. Distinct from `invalidFormatError`, which is for text that is not a number at all." },
   "enterName": "Введите имя",
   "@enterName": { "description": "Generic 'name is required' validation error, used across multiple forms with a name field" },
   "enterQuantityHint": "Введите количество",
@@ -624,6 +626,16 @@
   "@posCheckoutDiscountPreview": { "placeholders": { "amount": { "type": "String" } } },
   "posCheckoutDiscountPercentHint": "Процент",
   "posCheckoutDiscountAmountHint": "Сумма",
+  "posCheckoutStoreDiscountLine": "{name}: {value}",
+  "@posCheckoutStoreDiscountLine": {
+    "description": "One of the store's own discounts in the till's discount dialog, tapped to apply it. `value` arrives formatted: 10% or 5,50 TJS.",
+    "placeholders": {
+      "name": { "type": "String" },
+      "value": { "type": "String" }
+    }
+  },
+  "posCheckoutStoreDiscountsFailed": "Скидки магазина не загрузились",
+  "@posCheckoutStoreDiscountsFailed": { "description": "Note in the till's discount dialog when the store's own discounts could not be fetched, e.g. without a network. A discount can still be typed by hand below it." },
   "transfer": "Перевод",
   "@transfer": { "description": "Bank transfer payment method option (distinct from the POS cash/card/debt/mixed payment methods)" },
   "paidAmount": "Оплачено",
@@ -906,6 +918,8 @@
       "count": { "type": "String" }
     }
   },
+  "offlineBannerShowFailed": "Посмотреть",
+  "@offlineBannerShowFailed": { "description": "Offline banner — opens the list of operations the server refused" },
   "offlineResetSyncStatusButton": "Сбросить статус синхронизации",
   "@offlineResetSyncStatusButton": { "description": "Offline mode page — button that clears the locally displayed last-synced timestamp. Does NOT reset the pending-ops count (a live read from the real sync queue as of the 2026-09-23 SyncEngine rewiring — it can't be honestly reset without discarding real queued data) and does NOT delete any cached product/category/sale data (that data doubles as the offline-first read source and may hold unsynced local writes), so the label must not say anything implying data is erased" },
   "offlineResetSyncStatusTitle": "Сбросить статус синхронизации?",
@@ -942,6 +956,51 @@
   "@offlineInfoBody": { "description": "Offline mode page — info banner explaining offline-first behaviour. Distinct from `offline` (\"Нет подключения к интернету. Работаем офлайн.\"), the transient no-connection message" },
   "offlineDataSectionLabel": "Данные",
   "@offlineDataSectionLabel": { "description": "Offline mode page — section header above the reset-sync-status button" },
+  "offlineFailedOpsCount": "Не отправлено: {count}",
+  "@offlineFailedOpsCount": {
+    "description": "Offline mode page headline and settings tile label when the server refused some operations. They stay on the phone until they are sent again or deleted",
+    "placeholders": {
+      "count": { "type": "String" }
+    }
+  },
+  "offlineFailedTitle": "Сервер не принял",
+  "@offlineFailedTitle": { "description": "Offline mode page — heading above the list of operations the server refused" },
+  "offlineFailedBody": "Эти операции есть только на этом телефоне. Исправьте причину и отправьте их ещё раз.",
+  "@offlineFailedBody": { "description": "Offline mode page — what to do about refused operations" },
+  "offlineFailedRetryButton": "Отправить ещё раз",
+  "@offlineFailedRetryButton": { "description": "Offline mode page — queues every refused operation again" },
+  "offlineFailedDiscardTitle": "Удалить операцию?",
+  "@offlineFailedDiscardTitle": { "description": "Offline mode page — confirmation title before a refused operation is deleted from the phone" },
+  "offlineFailedDiscardBody": "«{operation}» пропадёт с этого телефона, а на сервере её нет. Вернуть её будет нельзя.",
+  "@offlineFailedDiscardBody": {
+    "description": "Offline mode page — confirmation body before a refused operation is deleted",
+    "placeholders": {
+      "operation": { "type": "String" }
+    }
+  },
+  "offlineFailedReasonStock": "Не хватает товара «{product}», на складе {available}",
+  "@offlineFailedReasonStock": {
+    "description": "Offline mode page — why a sale was refused: the goods were sold elsewhere first",
+    "placeholders": {
+      "product": { "type": "String" },
+      "available": { "type": "String" }
+    }
+  },
+  "offlineFailedReasonStockGone": "Товар «{product}» уже продан на другой кассе",
+  "@offlineFailedReasonStockGone": {
+    "description": "Offline mode page — why a sale was refused when another till took the last units at the same moment",
+    "placeholders": {
+      "product": { "type": "String" }
+    }
+  },
+  "offlineOperationShift": "Открытие смены",
+  "@offlineOperationShift": { "description": "Offline mode page — name of a queued shift opening" },
+  "offlineOperationStock": "Движение товара",
+  "@offlineOperationStock": { "description": "Offline mode page — name of a queued stock movement" },
+  "offlineOperationDebtPayment": "Оплата долга",
+  "@offlineOperationDebtPayment": { "description": "Offline mode page — name of a queued customer debt payment" },
+  "offlineOperationSupplierPayment": "Оплата поставщику",
+  "@offlineOperationSupplierPayment": { "description": "Offline mode page — name of a queued supplier payment" },
 
   "dashboardGreeting": "Салом 👋",
   "@dashboardGreeting": { "description": "Dashboard header greeting" },
@@ -1554,6 +1613,10 @@
   "@creditSaleCreateCustomerButton": { "description": "Credit-sale screen — button on the customer picker sheet to open the new-customer dialog" },
   "creditSaleConfirmButton": "Оформить в долг",
   "@creditSaleConfirmButton": { "description": "Credit-sale screen — primary button to submit the credit sale (shows `processing` instead while the request is in flight)" },
+  "creditSalePaidNowLabel": "Оплачено сейчас *",
+  "@creditSalePaidNowLabel": { "description": "Label above the amount field of a mixed payment on the credit-sale screen: the part the customer hands over now in cash. The rest becomes a debt." },
+  "creditSaleRemainingDebtLabel": "Останется в долг",
+  "@creditSaleRemainingDebtLabel": { "description": "Header of the amount card on the credit-sale screen when the payment is mixed: the price less what is paid now. Distinct from `debtAmount`, shown when the whole price is a debt." },
   "creditSaleCustomerListEmpty": "Список клиентов пуст",
   "@creditSaleCustomerListEmpty": { "description": "Credit-sale screen — shown on the customer picker sheet when the store has no customers yet" },
   "zakat": "Закят",
@@ -2000,6 +2063,17 @@
   "@unknownStaffLabel": { "description": "Fallback shown in place of a staff member's name when the record has none — the bare noun 'Employee'. Deliberately unprefixed and shared by the current-shift card and the shift history card. Distinct from `shiftsUnknownCashier` (\"Не указан\", literally 'not specified'), the differently-worded fallback used inside `shiftsCashierLine`, and from `employees` (\"Сотрудники\", plural)." },
   "addEmployee": "Добавить сотрудника",
   "editEmployee": "Редактировать сотрудника",
+  "staffDeleteAction": "Удалить сотрудника",
+  "@staffDeleteAction": { "description": "Staff detail page: tooltip of the bin button in the app bar" },
+  "staffDeleteTitle": "Удалить сотрудника?",
+  "@staffDeleteTitle": { "description": "Staff detail page: title of the removal confirmation; the question form of `staffDeleteAction`" },
+  "staffDeleteBody": "{name} больше не сможет работать в этом магазине. Прошлые продажи и смены останутся в отчётах. Добавить снова с тем же номером телефона пока нельзя.",
+  "@staffDeleteBody": {
+    "description": "Staff detail page: body of the removal confirmation. The last sentence is a server limit: a removed employee cannot be added back with the same phone",
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
   "employeeDetail": "Профиль сотрудника",
   "staffFormNameLabel": "Имя сотрудника",
   "@staffFormNameLabel": { "description": "Staff name field label on the add/edit staff form — distinct from bare `name` (\"Имя\")" },
@@ -2199,6 +2273,10 @@
   "@payrollAdjustmentPageTitle": { "description": "AppBar title of the add-payroll-adjustment screen. Do not merge with `adjustment` (\"Корректировка\"), despite the identical Russian: `adjustment` is an enum-member label bound to the ADJUSTMENT stock-movement type, used in product_detail_page.dart's _typeLabel() switch alongside `intakeType`/`outflowType`. Its meaning is tied to that closed {IN, OUT, ADJUSTMENT} classification, so disambiguating or shortening that inventory badge must not silently retitle this payroll screen." },
   "payrollAdjustmentInstructions": "Укажите тип, сумму и описание корректировки",
   "payrollAdjustmentTypeLabel": "Тип корректировки",
+  "payrollAdjustmentStaffRequiredError": "Выберите сотрудника",
+  "@payrollAdjustmentStaffRequiredError": { "description": "Add-adjustment form: hint of the empty employee dropdown, and its validation error when nobody is chosen." },
+  "payrollAdjustmentEveryoneOption": "Всем сотрудникам",
+  "@payrollAdjustmentEveryoneOption": { "description": "Add-adjustment form: the dropdown entry that gives the bonus or deduction to every employee not paid yet. Always an explicit choice, never the default." },
   "payrollDeductionTypeLabel": "Удержание",
   "@payrollDeductionTypeLabel": { "description": "Add-adjustment form's deduction-type toggle label; distinct from `deduction` (\"Вычет\"), a different Russian word used elsewhere for the same underlying concept — do not merge, values differ character-for-character" },
   "payrollAdjustmentStaffIdLabel": "ID сотрудника (необязательно)",
@@ -2294,6 +2372,10 @@
   "discountsValuePercentLabel": "Значение (%)",
   "discountsValueFixedLabel": "Значение (TJS)",
   "discountsMinOrderLabel": "Мин. сумма заказа (условие, необязательно)",
+  "discountsValueInvalidError": "Больше 0 и не больше 100 %",
+  "@discountsValueInvalidError": { "description": "Validation error under the value of a percentage discount in settings." },
+  "discountsAmountInvalidError": "Введите сумму больше 0",
+  "@discountsAmountInvalidError": { "description": "Validation error under the value of a fixed-amount discount in settings." },
   "a11yEditCategory": "Редактировать категорию",
   "@a11yEditCategory": { "description": "Edit category action (tooltip)" },
   "a11yDeleteCategory": "Удалить категорию",
