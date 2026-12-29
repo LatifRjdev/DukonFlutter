@@ -104,8 +104,8 @@ void main() {
       'Test_Cashier_1',
     );
     await tester.enterText(
-      find.widgetWithText(TextFormField, 'Телефон *'),
-      '+992900333555',
+      find.widgetWithText(TextFormField, 'Номер телефона'),
+      '900333555',
     );
     await tester.tap(find.text('Сохранить'));
     await tester.pumpAndSettle();

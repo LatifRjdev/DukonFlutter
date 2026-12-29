@@ -56,25 +56,6 @@ void main() {
     );
 
     blocTest<AuthBloc, AuthState>(
-      'LoginRequested emits Loading -> Failure on 401 (UnauthorizedException)',
-      setUp: () {
-        when(() => repository.login(
-              phone: any(named: 'phone'),
-              password: any(named: 'password'),
-            )).thenThrow(const UnauthorizedException());
-      },
-      build: () => AuthBloc(authRepository: repository),
-      act: (bloc) => bloc.add(const AuthLoginRequested(
-        phone: '+992900000001',
-        password: 'wrong',
-      )),
-      expect: () => [
-        AuthLoading(),
-        const AuthFailure(AppMessage.sessionExpired),
-      ],
-    );
-
-    blocTest<AuthBloc, AuthState>(
       'RegisterRequested emits Loading -> Authenticated on success',
       setUp: () {
         when(() => repository.register(
@@ -111,10 +92,32 @@ void main() {
       )),
       expect: () => [
         AuthLoading(),
-        // 409 maps to "Конфликт — объект уже существует" via mapErrorToAppMessage.
-        const AuthFailure(AppMessage.conflict),
+        const AuthFailure(AppMessage.phoneTaken),
       ],
     );
+
+    for (final (status, message) in [
+      (400, AppMessage.wrongInviteCode),
+      (429, AppMessage.tooManyRequests),
+    ]) {
+      blocTest<AuthBloc, AuthState>(
+        'should fail with $message when the server answers $status to a code',
+        setUp: () {
+          when(() => repository.acceptInvite(
+                phone: any(named: 'phone'),
+                code: any(named: 'code'),
+                password: any(named: 'password'),
+              )).thenThrow(ServerException('no', statusCode: status));
+        },
+        build: () => AuthBloc(authRepository: repository),
+        act: (bloc) => bloc.add(const AuthInviteAccepted(
+          phone: '+992900000003',
+          code: '483920',
+          password: 'Password1',
+        )),
+        expect: () => [AuthLoading(), AuthFailure(message)],
+      );
+    }
 
     blocTest<AuthBloc, AuthState>(
       'LogoutRequested emits Unauthenticated and clears tokens via repository',

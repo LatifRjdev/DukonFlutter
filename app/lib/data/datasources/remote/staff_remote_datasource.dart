@@ -3,6 +3,7 @@ import '../../../core/constants/api_endpoints.dart';
 import '../../../core/errors/exceptions.dart';
 import '../../../core/network/api_list_response.dart';
 import '../../../core/network/dio_client.dart';
+import '../../../domain/entities/staff_invite.dart';
 import '../../../domain/entities/staff_member.dart';
 import '../../../domain/entities/role_permission.dart';
 
@@ -16,6 +17,7 @@ abstract class StaffRemoteDatasource {
   Future<StaffMember> getStaffMember(String storeId, String id);
   Future<StaffMember> createStaff(String storeId, Map<String, dynamic> data);
   Future<StaffMember> updateStaff(String storeId, String id, Map<String, dynamic> data);
+  Future<StaffInvite> createInvite(String storeId, String id);
   Future<void> deleteStaff(String storeId, String id);
   Future<List<RolePermission>> getRoles(String storeId);
   Future<RolePermission> getRolePermissions(String storeId, String role);
@@ -92,6 +94,18 @@ class StaffRemoteDatasourceImpl implements StaffRemoteDatasource {
         data: data,
       );
       return StaffMember.fromJson(response.data as Map<String, dynamic>);
+    } on DioException catch (e) {
+      throw _handleDioError(e);
+    }
+  }
+
+  @override
+  Future<StaffInvite> createInvite(String storeId, String id) async {
+    try {
+      final response = await _dioClient.post(
+        ApiEndpoints.staffInvite(storeId, id),
+      );
+      return StaffInvite.fromJson(response.data as Map<String, dynamic>);
     } on DioException catch (e) {
       throw _handleDioError(e);
     }

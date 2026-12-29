@@ -69,6 +69,42 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
+  Future<({User user, String accessToken, String refreshToken})> acceptInvite({
+    required String phone,
+    required String code,
+    required String password,
+  }) async {
+    final result = await _remoteDatasource.acceptInvite(
+      phone: phone,
+      code: code,
+      password: password,
+    );
+
+    await _localDatasource.saveTokens(
+      accessToken: result.accessToken,
+      refreshToken: result.refreshToken,
+    );
+    await _localDatasource.saveUser(result.user);
+
+    return result;
+  }
+
+  @override
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    final tokens = await _remoteDatasource.changePassword(
+      currentPassword: currentPassword,
+      newPassword: newPassword,
+    );
+    await _localDatasource.saveTokens(
+      accessToken: tokens.accessToken,
+      refreshToken: tokens.refreshToken,
+    );
+  }
+
+  @override
   Future<void> logout() async {
     try {
       await _remoteDatasource.logout();

@@ -92,7 +92,7 @@ void main() {
       );
 
       blocTest<AuthBloc, AuthState>(
-        'emits AuthFailure with session-expired text on UnauthorizedException',
+        'should say the phone or password is wrong when login answers 401',
         setUp: () {
           when(() => repository.login(
                 phone: any(named: 'phone'),
@@ -106,7 +106,26 @@ void main() {
         )),
         expect: () => [
           AuthLoading(),
-          const AuthFailure(AppMessage.sessionExpired),
+          const AuthFailure(AppMessage.wrongCredentials),
+        ],
+      );
+
+      blocTest<AuthBloc, AuthState>(
+        'should say the account is blocked when login answers 403',
+        setUp: () {
+          when(() => repository.login(
+                phone: any(named: 'phone'),
+                password: any(named: 'password'),
+              )).thenThrow(const ServerException('blocked', statusCode: 403));
+        },
+        build: () => AuthBloc(authRepository: repository),
+        act: (bloc) => bloc.add(const AuthLoginRequested(
+          phone: '+992900000000',
+          password: 'StrongPass99',
+        )),
+        expect: () => [
+          AuthLoading(),
+          const AuthFailure(AppMessage.accountBlocked),
         ],
       );
 

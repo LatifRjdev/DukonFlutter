@@ -205,6 +205,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String get wrongPassword => 'Неверный пароль';
 
   @override
+  String get wrongCredentials => 'Неверный номер телефона или пароль';
+
+  @override
+  String get accountBlocked => 'Аккаунт заблокирован. Обратитесь в поддержку.';
+
+  @override
   String get name => 'Имя';
 
   @override
@@ -294,6 +300,28 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get registerEmailHelper => 'Поможет восстановить пароль';
+
+  @override
+  String get registerPhoneTaken =>
+      'Этот номер уже зарегистрирован. Если вас добавил магазин, войдите по коду приглашения.';
+
+  @override
+  String get registerPasswordSameAsContact =>
+      'Пароль не должен совпадать с телефоном или почтой';
+
+  @override
+  String get inviteCode => 'Код приглашения';
+
+  @override
+  String get acceptInviteTitle => 'Войти по коду приглашения';
+
+  @override
+  String get acceptInviteSubtitle =>
+      'Введите номер, на который вас добавил магазин, и код, который вам там дали. Пароль придумайте сами.';
+
+  @override
+  String get acceptInviteWrongCode =>
+      'Код неверный или больше не действует. Попросите в магазине новый.';
 
   @override
   String get onboardingTitle1 => 'Управляйте магазином';
@@ -2706,6 +2734,16 @@ class AppLocalizationsRu extends AppLocalizations {
   String get newPasswordRequired => 'Введите новый пароль';
 
   @override
+  String get newPasswordMinLength => 'Минимум 8 символов';
+
+  @override
+  String get newPasswordTooCommon =>
+      'Этот пароль слишком известный. Придумайте другой';
+
+  @override
+  String get newPasswordSameAsCurrent => 'Новый пароль совпадает с текущим';
+
+  @override
   String get passwordChanged => 'Пароль успешно изменён';
 
   @override
@@ -3194,6 +3232,36 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get staffCardTodayLabel => 'сегодня';
+
+  @override
+  String staffInviteInstructions(String button, String phone) {
+    return 'Сотрудник откроет DukonPro, нажмёт «$button» и введёт свой номер $phone и этот код.';
+  }
+
+  @override
+  String staffInviteExpiry(String date) {
+    return 'Действует до $date';
+  }
+
+  @override
+  String staffInviteShareText(
+    String button,
+    String phone,
+    String code,
+    String date,
+  ) {
+    return 'Вас добавили в DukonPro. Откройте приложение, нажмите «$button» и введите:\nномер $phone\nкод $code\n\nКод действует до $date.';
+  }
+
+  @override
+  String get staffInvitePending => 'Сотрудник ещё не вошёл в приложение';
+
+  @override
+  String get staffInviteNewButton => 'Новый код приглашения';
+
+  @override
+  String get staffInviteUnavailable =>
+      'Код не выдан: сотрудник уже вошёл, или код ему дал другой магазин.';
 
   @override
   String get role => 'Роль';

@@ -17,6 +17,12 @@ abstract class AuthRemoteDatasource {
     required String password,
   });
 
+  Future<({User user, String accessToken, String refreshToken})> acceptInvite({
+    required String phone,
+    required String code,
+    required String password,
+  });
+
   Future<void> logout();
 
   /// `DELETE /users/me` — destroys the account, the stores this user owns and
@@ -28,6 +34,12 @@ abstract class AuthRemoteDatasource {
   /// caller distinguishes the two by status: the exception's `message` is
   /// diagnostic-only and must not be shown (see exceptions.dart).
   Future<void> deleteAccount(String password);
+
+  /// The tokens it returns replace the current ones, which stop working.
+  Future<({String accessToken, String refreshToken})> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  });
 
   /// Hits `GET /users/me` against the backend with the current access token
   /// to confirm the session is still valid. Returns the up-to-date [User]
@@ -116,6 +128,29 @@ class AuthRemoteDatasourceImpl implements AuthRemoteDatasource {
   }
 
   @override
+  Future<({User user, String accessToken, String refreshToken})> acceptInvite({
+    required String phone,
+    required String code,
+    required String password,
+  }) async {
+    try {
+      final response = await _dioClient.post(
+        ApiEndpoints.acceptInvite,
+        data: {'phone': phone, 'code': code, 'password': password},
+      );
+
+      final data = response.data as Map<String, dynamic>;
+      return (
+        user: _mapUser(data['user'] as Map<String, dynamic>),
+        accessToken: data['accessToken'] as String,
+        refreshToken: data['refreshToken'] as String,
+      );
+    } on DioException catch (e) {
+      throw _handleDioError(e);
+    }
+  }
+
+  @override
   Future<void> logout() async {
     try {
       await _dioClient.post(ApiEndpoints.logout);
@@ -130,6 +165,29 @@ class AuthRemoteDatasourceImpl implements AuthRemoteDatasource {
       await _dioClient.delete(
         ApiEndpoints.userMe,
         data: {'password': password},
+      );
+    } on DioException catch (e) {
+      throw _handleDioError(e);
+    }
+  }
+
+  @override
+  Future<({String accessToken, String refreshToken})> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    try {
+      final response = await _dioClient.put(
+        ApiEndpoints.changePassword,
+        data: {
+          'currentPassword': currentPassword,
+          'newPassword': newPassword,
+        },
+      );
+      final data = response.data as Map<String, dynamic>;
+      return (
+        accessToken: data['accessToken'] as String,
+        refreshToken: data['refreshToken'] as String,
       );
     } on DioException catch (e) {
       throw _handleDioError(e);

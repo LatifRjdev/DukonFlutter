@@ -5,6 +5,7 @@ import 'package:dukonpro/l10n/app_localizations.dart';
 import '../../../core/utils/money.dart';
 import '../../../core/theme/theme_extensions.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/errors/app_message.dart';
 import '../../../domain/entities/staff_member.dart';
 import '../../blocs/staff/staff_bloc.dart';
 import '../../blocs/staff/staff_event.dart';
@@ -15,6 +16,8 @@ import '../../l10n/app_message_l10n.dart';
 import '../../widgets/common/app_button.dart';
 import '../../widgets/common/app_snackbar.dart';
 import '../../widgets/common/app_text_field.dart';
+import '../../widgets/common/phone_input_field.dart';
+import '../../widgets/staff/staff_invite_sheet.dart';
 
 class AddStaffPage extends StatefulWidget {
   final String storeId;
@@ -72,7 +75,8 @@ class _AddStaffPageState extends State<AddStaffPage> {
 
     final data = <String, dynamic>{
       'name': _nameController.text.trim(),
-      'phone': _phoneController.text.trim().isEmpty ? null : _phoneController.text.trim(),
+      // They sign in with it, so it cannot be changed from here.
+      if (!_isEditing) 'phone': '+992${_phoneController.text}',
       'role': _role,
       'salary': tryParseAmount(_salaryController.text),
       'commission': tryParseAmount(_commissionController.text),
@@ -82,6 +86,29 @@ class _AddStaffPageState extends State<AddStaffPage> {
       storeId: widget.storeId,
       data: data,
     ));
+  }
+
+  Future<void> _onAdded(StaffMember member) async {
+    final l10n = AppLocalizations.of(context)!;
+    context.read<StaffBloc>().add(LoadStaff(storeId: widget.storeId));
+    final invite = member.invite;
+    if (invite != null) {
+      await StaffInviteSheet.show(
+        context,
+        invite: invite,
+        phone: member.phone ?? '',
+      );
+      if (!mounted) return;
+    }
+    if (member.invitePending && invite == null) {
+      AppSnackbar.info(
+        context,
+        AppMessage.staffInviteUnavailable.resolve(l10n),
+      );
+    } else {
+      AppSnackbar.success(context, l10n.employeeAdded);
+    }
+    context.pop();
   }
 
   @override
@@ -104,18 +131,15 @@ class _AddStaffPageState extends State<AddStaffPage> {
             // returns to the list screen (found during the 2026-09-21
             // manual QA pass — same root cause class as the already-fixed
             // post-plan finding №1 for Debts/Customers/Suppliers).
-            if (_isEditing) {
-              context.read<StaffBloc>().add(LoadStaffDetail(
-                    storeId: widget.storeId,
-                    id: widget.staffMember!.id,
-                  ));
-            } else {
-              context.read<StaffBloc>().add(LoadStaff(storeId: widget.storeId));
+            if (!_isEditing) {
+              _onAdded(state.savedStaffMember!);
+              return;
             }
-            AppSnackbar.success(
-              context,
-              _isEditing ? l10n.employeeUpdated : l10n.employeeAdded,
-            );
+            context.read<StaffBloc>().add(LoadStaffDetail(
+                  storeId: widget.storeId,
+                  id: widget.staffMember!.id,
+                ));
+            AppSnackbar.success(context, l10n.employeeUpdated);
             context.pop();
           } else if (state is StaffFormError) {
             AppSnackbar.error(context, state.errorMessage?.resolve(l10n) ?? l10n.error);
@@ -138,22 +162,21 @@ class _AddStaffPageState extends State<AddStaffPage> {
                   },
                 ),
                 const SizedBox(height: AppConstants.spacingMd),
-                AppTextField(
-                  controller: _phoneController,
-                  label: '${l10n.phoneLabel} *',
-                  prefixIcon: Icons.phone,
-                  keyboardType: TextInputType.phone,
-                  // Backend's CreateStaffDto requires `phone` (@IsString(),
-                  // no @IsOptional()), but this field had no validator and
-                  // _submit() sent `null` when empty, so creating a staff
-                  // member with just a name 400'd with the generic
-                  // "Некорректные данные" — found during the 2026-09-21
-                  // manual QA pass.
-                  validator: (v) {
-                    if (v == null || v.trim().length < 9) return l10n.phoneRequired;
-                    return null;
-                  },
-                ),
+                if (_isEditing)
+                  AppTextField(
+                    controller: _phoneController,
+                    label: l10n.phoneLabel,
+                    prefixIcon: Icons.phone,
+                    enabled: false,
+                  )
+                else
+                  PhoneInputField(
+                    controller: _phoneController,
+                    validator: (v) {
+                      if (v == null || v.length < 9) return l10n.phoneRequired;
+                      return null;
+                    },
+                  ),
                 const SizedBox(height: AppConstants.spacingMd),
                 Text(l10n.role, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
                 const SizedBox(height: AppConstants.spacingSm),

@@ -9,14 +9,23 @@ class CodeField extends StatelessWidget {
   static const length = 6;
 
   final TextEditingController controller;
+  final String? label;
+  final String? Function(String?)? validator;
   final ValueChanged<String>? onChanged;
 
-  const CodeField({super.key, required this.controller, this.onChanged});
+  const CodeField({
+    super.key,
+    required this.controller,
+    this.label,
+    this.validator,
+    this.onChanged,
+  });
 
   @override
   Widget build(BuildContext context) => AppTextField(
         controller: controller,
-        label: AppLocalizations.of(context)!.enterOtp,
+        label: label ?? AppLocalizations.of(context)!.enterOtp,
+        validator: validator,
         keyboardType: TextInputType.number,
         inputFormatters: [
           FilteringTextInputFormatter.digitsOnly,

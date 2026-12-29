@@ -41,6 +41,24 @@ enum AppMessage {
   /// The code from the SMS or the email is wrong or has expired (400).
   wrongCode,
 
+  /// Login refused (401). Not [sessionExpired], which is what a 401 means
+  /// everywhere else.
+  wrongCredentials,
+
+  /// Login refused although the password is right (403).
+  accountBlocked,
+
+  /// The code a shop gave its new staff member is wrong or no longer valid
+  /// (400). Not [wrongCode]: only the shop can issue another one.
+  wrongInviteCode,
+
+  /// Registration refused because the number has an account (409). Its own
+  /// member because people added as staff meet it, and need the way in.
+  phoneTaken,
+
+  /// The server gives no invite code for this person (409).
+  staffInviteUnavailable,
+
   /// Password recovery refused: no confirmed address, and no SMS service to
   /// fall back on (422).
   noRecoveryEmail,
@@ -56,7 +74,6 @@ enum AppMessage {
   // alone carries three.
   profileUpdated,
   recoveryEmailConfirmed,
-  passwordChanged,
   expenseAdded,
   expenseUpdated,
   expenseDeleted,

@@ -46,6 +46,7 @@ import 'domain/repositories/supplier_repository.dart';
 
 import 'presentation/blocs/auth/auth_bloc.dart';
 import 'presentation/blocs/category/category_bloc.dart';
+import 'presentation/blocs/change_password/change_password_cubit.dart';
 import 'presentation/blocs/pos/cart_bloc.dart';
 import 'presentation/blocs/product/product_list_bloc.dart';
 import 'presentation/blocs/store/store_bloc.dart';
@@ -91,6 +92,7 @@ import 'presentation/blocs/roles/roles_bloc.dart';
 import 'presentation/blocs/shift/shift_bloc.dart';
 import 'presentation/blocs/payroll/payroll_bloc.dart';
 import 'presentation/blocs/staff_form/staff_form_bloc.dart';
+import 'presentation/blocs/staff_invite/staff_invite_cubit.dart';
 import 'presentation/blocs/printer/printer_bloc.dart';
 import 'presentation/blocs/subscription/subscription_bloc.dart';
 import 'data/datasources/remote/loyalty_remote_datasource.dart';
@@ -443,6 +445,10 @@ Future<void> initDependencies() async {
     () => ZakatBloc(zakatRepository: sl<ZakatRepository>()),
   );
 
+  sl.registerFactory<ChangePasswordCubit>(
+    () => ChangePasswordCubit(authRepository: sl<AuthRepository>()),
+  );
+
   sl.registerFactory<RecoveryEmailBloc>(
     () => RecoveryEmailBloc(authRepository: sl<AuthRepository>()),
   );
@@ -484,6 +490,10 @@ Future<void> initDependencies() async {
 
   sl.registerFactory<StaffFormBloc>(
     () => StaffFormBloc(staffRepository: sl<StaffRepository>()),
+  );
+
+  sl.registerFactory<StaffInviteCubit>(
+    () => StaffInviteCubit(staffRepository: sl<StaffRepository>()),
   );
 
   sl.registerFactory<CheckoutBloc>(

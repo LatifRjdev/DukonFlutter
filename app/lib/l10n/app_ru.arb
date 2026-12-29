@@ -144,7 +144,11 @@
   "password": "Пароль",
   "@password": { "description": "Password field label" },
   "wrongPassword": "Неверный пароль",
-  "@wrongPassword": { "description": "Error when the current password typed to confirm an action does not match (server returns 403). Distinct from `errorForbidden` (\"Недостаточно прав\"), the generic 403 text, which would be misleading here" },
+  "@wrongPassword": { "description": "Error when the current password typed to confirm an action does not match (server returns 403, or 400 when changing the password). Distinct from `errorForbidden` (\"Недостаточно прав\"), the generic 403 text, which would be misleading here" },
+  "wrongCredentials": "Неверный номер телефона или пароль",
+  "@wrongCredentials": { "description": "Login refused (401). Does not say which of the two is wrong: that would tell strangers who has an account. Distinct from `wrongPassword`, shown to someone already signed in" },
+  "accountBlocked": "Аккаунт заблокирован. Обратитесь в поддержку.",
+  "@accountBlocked": { "description": "Login refused although the password is right: an admin blocked the account (403)" },
   "name": "Имя",
   "@name": { "description": "Name field label" },
   "email": "Электронная почта",
@@ -207,6 +211,18 @@
   "@registerEmailLabel": { "description": "Registration — optional email field label; `email` is the plain label without the note" },
   "registerEmailHelper": "Поможет восстановить пароль",
   "@registerEmailHelper": { "description": "Registration — short hint under the optional email field saying why to fill it in" },
+  "registerPhoneTaken": "Этот номер уже зарегистрирован. Если вас добавил магазин, войдите по коду приглашения.",
+  "@registerPhoneTaken": { "description": "Registration error when the number already has an account (409). A person added as staff meets it when they try to register, so it points to the invite code" },
+  "registerPasswordSameAsContact": "Пароль не должен совпадать с телефоном или почтой",
+  "@registerPasswordSameAsContact": { "description": "Registration form — validation error under the password field" },
+  "inviteCode": "Код приглашения",
+  "@inviteCode": { "description": "Name of the six-digit code a shop gives a new staff member: the title over the code, and the label of the field it is typed into" },
+  "acceptInviteTitle": "Войти по коду приглашения",
+  "@acceptInviteTitle": { "description": "Link on the login screen and heading of the screen it opens. Quoted to the owner and the employee as {button} in `staffInviteInstructions` and `staffInviteShareText`" },
+  "acceptInviteSubtitle": "Введите номер, на который вас добавил магазин, и код, который вам там дали. Пароль придумайте сами.",
+  "@acceptInviteSubtitle": { "description": "Invite code screen — what to type in, under the heading" },
+  "acceptInviteWrongCode": "Код неверный или больше не действует. Попросите в магазине новый.",
+  "@acceptInviteWrongCode": { "description": "Invite code screen — the code is wrong, expired, replaced or used up. Distinct from `wrongCode`, where the person can request a new code themselves" },
 
   "onboardingTitle1": "Управляйте магазином",
   "@onboardingTitle1": { "description": "Onboarding slide 1 title" },
@@ -1709,6 +1725,12 @@
   "@currentPasswordRequired": { "description": "Generic 'current password is required' validation error, used across password-change forms" },
   "newPasswordRequired": "Введите новый пароль",
   "@newPasswordRequired": { "description": "Generic 'new password is required' validation error, used across password-change forms" },
+  "newPasswordMinLength": "Минимум 8 символов",
+  "@newPasswordMinLength": { "description": "Validation error at registration and when changing the password, where the server wants 8 characters. Distinct from `passwordMinLength` (6), used at login, password reset and sign-in by invite code" },
+  "newPasswordTooCommon": "Этот пароль слишком известный. Придумайте другой",
+  "@newPasswordTooCommon": { "description": "Validation error at registration and when changing the password: the password is on the list of well-known ones, like 12345678" },
+  "newPasswordSameAsCurrent": "Новый пароль совпадает с текущим",
+  "@newPasswordSameAsCurrent": { "description": "Change-password form — validation error under the new password field" },
   "passwordChanged": "Пароль успешно изменён",
   "profileUpdated": "Профиль обновлён",
   "noExpenses": "Расходов пока нет",
@@ -2028,6 +2050,37 @@
   },
   "staffCardTodayLabel": "сегодня",
   "@staffCardTodayLabel": { "description": "Staff card widget — lowercase caption under the employee's today-sales amount (\"сегодня\"). Distinct from `today` (\"Сегодня\", capitalised), which is used as a standalone period label/chip" },
+  "staffInviteInstructions": "Сотрудник откроет DukonPro, нажмёт «{button}» и введёт свой номер {phone} и этот код.",
+  "@staffInviteInstructions": {
+    "description": "Shown to the owner under a new invite code. button is `acceptInviteTitle`",
+    "placeholders": {
+      "button": { "type": "String" },
+      "phone": { "type": "String" }
+    }
+  },
+  "staffInviteExpiry": "Действует до {date}",
+  "@staffInviteExpiry": {
+    "description": "Shown to the owner under a new invite code; date is dd.MM.yyyy",
+    "placeholders": {
+      "date": { "type": "String" }
+    }
+  },
+  "staffInviteShareText": "Вас добавили в DukonPro. Откройте приложение, нажмите «{button}» и введите:\nномер {phone}\nкод {code}\n\nКод действует до {date}.",
+  "@staffInviteShareText": {
+    "description": "Message with the invite code that the owner sends to the employee. button is `acceptInviteTitle`",
+    "placeholders": {
+      "button": { "type": "String" },
+      "phone": { "type": "String" },
+      "code": { "type": "String" },
+      "date": { "type": "String" }
+    }
+  },
+  "staffInvitePending": "Сотрудник ещё не вошёл в приложение",
+  "@staffInvitePending": { "description": "Staff detail page — the person was added but has never signed in" },
+  "staffInviteNewButton": "Новый код приглашения",
+  "@staffInviteNewButton": { "description": "Staff detail page — issues a new invite code; the previous one stops working" },
+  "staffInviteUnavailable": "Код не выдан: сотрудник уже вошёл, или код ему дал другой магазин.",
+  "@staffInviteUnavailable": { "description": "Shown when the server gives no invite code: the person has signed in already, or another shop invited them" },
   "role": "Роль",
   "admin": "Администратор",
   "adminRoleShort": "Админ",

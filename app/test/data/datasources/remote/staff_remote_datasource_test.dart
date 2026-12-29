@@ -536,4 +536,21 @@ void main() {
       );
     });
   });
+
+  group('StaffRemoteDatasourceImpl.createInvite', () {
+    test('should ask for the code of this person in this store', () async {
+      when(() => dio.post<dynamic>(any())).thenAnswer((_) async => resp({
+            'code': '483920',
+            'expiresAt': '2027-01-05T10:00:00.000Z',
+          }));
+
+      final invite = await ds.createInvite('store-1', 'staff-1');
+
+      expect(invite.code, '483920');
+      expect(invite.expiresAt.isAtSameMomentAs(DateTime.utc(2027, 1, 5, 10)),
+          isTrue);
+      verify(() => dio.post<dynamic>('/stores/store-1/staff/staff-1/invite'))
+          .called(1);
+    });
+  });
 }

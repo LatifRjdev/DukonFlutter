@@ -133,6 +133,45 @@ void main() {
     });
   });
 
+  test('should stay signed in when an invite was accepted', () async {
+    when(() => remote.acceptInvite(
+          phone: '+992900000000',
+          code: '483920',
+          password: 'StrongPass99',
+        )).thenAnswer((_) async => authResult);
+
+    final result = await repo.acceptInvite(
+      phone: '+992900000000',
+      code: '483920',
+      password: 'StrongPass99',
+    );
+
+    expect(result, authResult);
+    verify(() => local.saveTokens(
+          accessToken: 'access-tok',
+          refreshToken: 'refresh-tok',
+        )).called(1);
+    verify(() => local.saveUser(testUser)).called(1);
+  });
+
+  test('should keep the new tokens when the password was changed', () async {
+    when(() => remote.changePassword(
+          currentPassword: 'old-password',
+          newPassword: 'moy-magazin',
+        )).thenAnswer((_) async =>
+        (accessToken: 'new-access', refreshToken: 'new-refresh'));
+
+    await repo.changePassword(
+      currentPassword: 'old-password',
+      newPassword: 'moy-magazin',
+    );
+
+    verify(() => local.saveTokens(
+          accessToken: 'new-access',
+          refreshToken: 'new-refresh',
+        )).called(1);
+  });
+
   group('login', () {
     test('saves tokens and user locally and returns the remote result',
         () async {

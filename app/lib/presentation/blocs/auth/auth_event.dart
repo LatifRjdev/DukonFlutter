@@ -39,6 +39,20 @@ class AuthRegisterRequested extends AuthEvent {
   List<Object?> get props => [phone, password, name, email];
 }
 
+/// First sign-in of a person whom a shop added as staff.
+class AuthInviteAccepted extends AuthEvent {
+  final String phone;
+  final String code;
+  final String password;
+  const AuthInviteAccepted({
+    required this.phone,
+    required this.code,
+    required this.password,
+  });
+  @override
+  List<Object?> get props => [phone, code, password];
+}
+
 class AuthLogoutRequested extends AuthEvent {}
 
 /// Deletes the account outright, password-confirmed. Not a variant of logout:

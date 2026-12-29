@@ -15,6 +15,7 @@ class ApiEndpoints {
   // Auth
   static const String register = '/auth/register';
   static const String login = '/auth/login';
+  static const String acceptInvite = '/auth/accept-invite';
   static const String refresh = '/auth/refresh';
   static const String logout = '/auth/logout';
   static const String sendOtp = '/auth/send-otp';
@@ -97,6 +98,7 @@ class ApiEndpoints {
   // Staff
   static String staff(String storeId) => '/stores/$storeId/staff';
   static String staffMember(String storeId, String id) => '/stores/$storeId/staff/$id';
+  static String staffInvite(String storeId, String id) => '/stores/$storeId/staff/$id/invite';
 
   // Roles
   static String roles(String storeId) => '/stores/$storeId/roles';

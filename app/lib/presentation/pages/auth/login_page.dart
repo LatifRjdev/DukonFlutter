@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/router/route_names.dart';
 import '../../../core/theme/app_gradients.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../blocs/auth/auth_bloc.dart';
@@ -134,6 +135,12 @@ class _LoginPageState extends State<LoginPage> {
                             child: Text(l10n.register),
                           ),
                         ],
+                      ),
+                      Center(
+                        child: TextButton(
+                          onPressed: () => context.push(RouteNames.acceptInvite),
+                          child: Text(l10n.acceptInviteTitle),
+                        ),
                       ),
                     ],
                   ),

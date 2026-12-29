@@ -29,6 +29,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<AuthVerifyRequested>(_onVerifyRequested);
     on<AuthLoginRequested>(_onLoginRequested);
     on<AuthRegisterRequested>(_onRegisterRequested);
+    on<AuthInviteAccepted>(_onInviteAccepted);
     on<AuthLogoutRequested>(_onLogoutRequested);
     on<AuthAccountDeletionRequested>(_onAccountDeletionRequested);
     on<AuthSendOtpRequested>(_onSendOtpRequested);
@@ -90,6 +91,12 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       final result = await _authRepository.login(phone: event.phone, password: event.password);
       await _bindSentryUser(result.user);
       emit(AuthAuthenticated(result.user));
+    } on UnauthorizedException {
+      emit(const AuthFailure(AppMessage.wrongCredentials));
+    } on ServerException catch (e) {
+      emit(AuthFailure(e.statusCode == 403
+          ? AppMessage.accountBlocked
+          : mapErrorToAppMessage(e)));
     } catch (e) {
       emit(AuthFailure(mapErrorToAppMessage(e)));
     }
@@ -106,6 +113,29 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       );
       await _bindSentryUser(result.user);
       emit(AuthAuthenticated(result.user));
+    } on ServerException catch (e) {
+      emit(AuthFailure(e.statusCode == 409
+          ? AppMessage.phoneTaken
+          : mapErrorToAppMessage(e)));
+    } catch (e) {
+      emit(AuthFailure(mapErrorToAppMessage(e)));
+    }
+  }
+
+  Future<void> _onInviteAccepted(AuthInviteAccepted event, Emitter<AuthState> emit) async {
+    emit(AuthLoading());
+    try {
+      final result = await _authRepository.acceptInvite(
+        phone: event.phone,
+        code: event.code,
+        password: event.password,
+      );
+      await _bindSentryUser(result.user);
+      emit(AuthAuthenticated(result.user));
+    } on ServerException catch (e) {
+      emit(AuthFailure(e.statusCode == 400
+          ? AppMessage.wrongInviteCode
+          : mapErrorToAppMessage(e)));
     } catch (e) {
       emit(AuthFailure(mapErrorToAppMessage(e)));
     }
