@@ -12,6 +12,9 @@ import 'package:dukonpro/core/errors/app_message.dart';
 import 'package:dukonpro/domain/entities/sale.dart';
 import 'package:dukonpro/domain/entities/sale_item.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
+import 'package:dukonpro/presentation/blocs/product/product_list_bloc.dart';
+import 'package:dukonpro/presentation/blocs/product/product_list_event.dart';
+import 'package:dukonpro/presentation/blocs/product/product_list_state.dart';
 import 'package:dukonpro/presentation/blocs/sales/sales_history_bloc.dart';
 import 'package:dukonpro/presentation/blocs/sales/sales_history_event.dart';
 import 'package:dukonpro/presentation/blocs/sales/sales_history_state.dart';
@@ -28,6 +31,9 @@ import '../../../fixtures/mock_blocs.dart';
 class MockSalesHistoryBloc extends MockBloc<SalesHistoryEvent, SalesHistoryState>
     implements SalesHistoryBloc {}
 
+class MockProductListBloc extends MockBloc<ProductListEvent, ProductListState>
+    implements ProductListBloc {}
+
 Sale _fakeSale({String status = 'COMPLETED'}) => Sale(
       id: 'test-sale-id',
       storeId: 'test-store-id',
@@ -43,11 +49,13 @@ Sale _fakeSale({String status = 'COMPLETED'}) => Sale(
 void main() {
   late MockStoreBloc storeBloc;
   late MockSalesHistoryBloc salesHistoryBloc;
+  late MockProductListBloc productListBloc;
   late StreamController<SalesHistoryState> stateController;
 
   setUp(() {
     storeBloc = MockStoreBloc();
     salesHistoryBloc = MockSalesHistoryBloc();
+    productListBloc = MockProductListBloc();
     stateController = StreamController<SalesHistoryState>.broadcast();
     when(() => storeBloc.state).thenReturn(fakeStoreLoaded());
   });
@@ -79,6 +87,7 @@ void main() {
             providers: [
               BlocProvider<StoreBloc>.value(value: storeBloc),
               BlocProvider<SalesHistoryBloc>.value(value: salesHistoryBloc),
+              BlocProvider<ProductListBloc>.value(value: productListBloc),
             ],
             child: RefundPage(sale: sale),
           ),
@@ -128,6 +137,7 @@ void main() {
     // The failure path must NOT pop: RefundPage is still the visible screen.
     expect(find.byType(RefundPage), findsOneWidget);
     expect(find.text('Open refund'), findsNothing);
+    verifyNever(() => productListBloc.add(const ProductListLoadRequested(storeId: 'test-store-id')));
   });
 
   testWidgets(
@@ -166,6 +176,8 @@ void main() {
 
     final l10n = AppLocalizations.of(tester.element(find.text('Open refund')))!;
     expect(find.text(l10n.snackRefundSuccess), findsOneWidget);
+    // The goods are back on the shelf, so the list behind is out of date.
+    verify(() => productListBloc.add(const ProductListLoadRequested(storeId: 'test-store-id'))).called(1);
     // The success path pops back to the previous screen.
     expect(find.byType(RefundPage), findsNothing);
     expect(find.text('Open refund'), findsOneWidget);

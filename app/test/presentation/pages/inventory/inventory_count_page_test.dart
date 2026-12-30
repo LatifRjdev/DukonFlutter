@@ -1,13 +1,22 @@
 // The count never reached the server: the page read the line's own id where
 // the API wants the product's, and names from a field that is not there. The
 // fake answers with the shapes InventoryCountsService really returns.
+import 'package:bloc_test/bloc_test.dart';
 import 'package:dio/dio.dart' show Options, RequestOptions, Response;
 import 'package:dukonpro/core/network/dio_client.dart';
 import 'package:dukonpro/injection.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
+import 'package:dukonpro/presentation/blocs/product/product_list_bloc.dart';
+import 'package:dukonpro/presentation/blocs/product/product_list_event.dart';
+import 'package:dukonpro/presentation/blocs/product/product_list_state.dart';
 import 'package:dukonpro/presentation/pages/inventory/inventory_count_page.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+
+class _MockProductListBloc extends MockBloc<ProductListEvent, ProductListState>
+    implements ProductListBloc {}
 
 class _FakeServer extends Fake implements DioClient {
   /// Stock now. A test lowers it to stand for a sale during the count.
@@ -72,19 +81,24 @@ class _FakeServer extends Fake implements DioClient {
 
 void main() {
   late _FakeServer server;
+  late _MockProductListBloc productList;
 
   setUp(() {
     server = _FakeServer();
+    productList = _MockProductListBloc();
     sl.registerSingleton<DioClient>(server);
   });
   tearDown(() => sl.unregister<DioClient>());
 
   Future<void> startCount(WidgetTester tester) async {
-    await tester.pumpWidget(const MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      locale: Locale('ru'),
-      home: InventoryCountPage(storeId: 's1'),
+    await tester.pumpWidget(BlocProvider<ProductListBloc>.value(
+      value: productList,
+      child: const MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: Locale('ru'),
+        home: InventoryCountPage(storeId: 's1'),
+      ),
     ));
     await tester.tap(find.text('Начать инвентаризацию'));
     await tester.pumpAndSettle();
@@ -178,9 +192,13 @@ void main() {
     expect(find.text('Молоко'), findsNothing);
     expect(server.sent, [('bread', 7)]);
 
+    const reload = ProductListLoadRequested(storeId: 's1');
+    verifyNever(() => productList.add(reload));
     await tester.tap(find.text('Применить'));
     await tester.pumpAndSettle();
     expect(server.applied, 1);
+    // The list behind still has the stock from before the count.
+    verify(() => productList.add(reload)).called(1);
   });
 
   testWidgets('should keep a line that did not get through and send it on save',

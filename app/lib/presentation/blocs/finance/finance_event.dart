@@ -22,3 +22,8 @@ class FinancePeriodChanged extends FinanceEvent {
   @override
   List<Object?> get props => [storeId, period];
 }
+
+/// Asks again for what is shown, and leaves it on screen meanwhile.
+class FinanceRefreshRequested extends FinanceEvent {
+  const FinanceRefreshRequested();
+}

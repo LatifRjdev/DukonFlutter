@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'package:dukonpro/core/errors/exceptions.dart';
 import 'package:dukonpro/core/network/dio_client.dart';
 import 'package:dukonpro/core/network/network_info.dart';
 import 'package:dukonpro/data/repositories/stock_repository_impl.dart';
@@ -90,6 +91,36 @@ void main() {
             ));
         verify(() => dioClient.post(any(), data: any(named: 'data')))
             .called(1);
+      });
+
+      // The server sends its words as a list. Read as one string, they threw
+      // and the reason was lost.
+      test('should keep the reason when the server refuses', () async {
+        when(() => networkInfo.isConnected).thenAnswer((_) async => true);
+        when(() => dioClient.post(any(), data: any(named: 'data')))
+            .thenThrow(DioException(
+          requestOptions: RequestOptions(path: '/x'),
+          type: DioExceptionType.badResponse,
+          response: Response(
+            data: {
+              'statusCode': 400,
+              'message': ['Lamp is sold in whole units only: 1.5 PCS'],
+              'code': 'QUANTITY_NOT_WHOLE',
+            },
+            statusCode: 400,
+            requestOptions: RequestOptions(path: '/x'),
+          ),
+        ));
+
+        await expectLater(
+          repo.createStockMovement(
+              'store-1', 'prod-1', {'type': 'PURCHASE', 'quantity': 1.5}),
+          throwsA(isA<ServerException>()
+              .having((e) => e.statusCode, 'statusCode', 400)
+              .having((e) => e.code, 'code', 'QUANTITY_NOT_WHOLE')
+              .having((e) => e.message, 'message',
+                  'Lamp is sold in whole units only: 1.5 PCS')),
+        );
       });
 
       test('should include localId in payload when not provided', () async {

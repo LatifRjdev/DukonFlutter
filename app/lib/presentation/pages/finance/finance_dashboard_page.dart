@@ -15,6 +15,7 @@ import '../../blocs/store/store_state.dart';
 import '../../l10n/app_message_l10n.dart';
 import '../../widgets/common/app_chip.dart';
 import '../../widgets/common/app_error_widget.dart';
+import '../../widgets/common/app_snackbar.dart';
 import '../../widgets/common/header_back_button.dart';
 import '../../widgets/common/glass_card.dart';
 import '../../../core/router/route_names.dart';
@@ -35,7 +36,11 @@ double clampRevenueCard(double value) => value < 0 ? 0 : value;
 
 class FinanceDashboardPage extends StatefulWidget {
   final String? storeId;
-  const FinanceDashboardPage({super.key, this.storeId});
+
+  /// Whether this tab is the one on screen.
+  final bool isActive;
+
+  const FinanceDashboardPage({super.key, this.storeId, this.isActive = true});
   @override
   State<FinanceDashboardPage> createState() => _FinanceDashboardPageState();
 }
@@ -57,6 +62,16 @@ class _FinanceDashboardPageState extends State<FinanceDashboardPage> {
   void initState() {
     super.initState();
     _loadFinance();
+  }
+
+  /// The tab is kept while others are used, and what is done there, such as a
+  /// refund or a stock count, changes the figures here.
+  @override
+  void didUpdateWidget(covariant FinanceDashboardPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isActive && !oldWidget.isActive) {
+      context.read<FinanceBloc>().add(const FinanceRefreshRequested());
+    }
   }
 
   void _loadFinance() {
@@ -129,7 +144,12 @@ class _FinanceDashboardPageState extends State<FinanceDashboardPage> {
               ),
 
               Expanded(
-                child: BlocBuilder<FinanceBloc, FinanceState>(
+                child: BlocConsumer<FinanceBloc, FinanceState>(
+                  listener: (context, state) {
+                    if (state is FinanceLoaded && state.refreshError != null) {
+                      AppSnackbar.error(context, state.refreshError!.resolve(l10n));
+                    }
+                  },
                   builder: (context, state) {
                     if (state is FinanceLoading) {
                       return const Center(child: CircularProgressIndicator());

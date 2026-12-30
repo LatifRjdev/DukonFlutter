@@ -4,6 +4,8 @@ import 'dart:async';
 
 import 'package:bloc_test/bloc_test.dart';
 import 'package:dukonpro/core/network/network_info.dart';
+import 'package:dukonpro/core/errors/app_message.dart';
+import 'package:dukonpro/domain/entities/finance_summary.dart';
 import 'package:dukonpro/domain/entities/store.dart';
 import 'package:dukonpro/domain/entities/product.dart';
 import 'package:dukonpro/presentation/blocs/store/store_state.dart';
@@ -289,6 +291,45 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Зарплата'), findsOneWidget);
     expect(find.text('Роли и права'), findsOneWidget);
+  });
+
+  // The tab is built once and kept, so a refund made elsewhere passed it by.
+  testWidgets('should bring the finance figures up to date on opening the tab',
+      (tester) async {
+    signInWith(null);
+    await pumpHome(tester);
+    verifyNever(() => financeBloc.add(const FinanceRefreshRequested()));
+
+    await tester.tap(tab('Финансы'));
+    await tester.pumpAndSettle();
+    verify(() => financeBloc.add(const FinanceRefreshRequested())).called(1);
+
+    // Something opened over the tab may have changed them as well.
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator).first);
+    navigator.push(MaterialPageRoute<void>(builder: (_) => const SizedBox()));
+    await tester.pumpAndSettle();
+    navigator.pop();
+    await tester.pumpAndSettle();
+    verify(() => financeBloc.add(const FinanceRefreshRequested())).called(1);
+  });
+
+  testWidgets('should say why the finance figures are not up to date',
+      (tester) async {
+    signInWith(null);
+    const summary = FinanceSummary(
+        totalIncome: 100, totalExpenses: 40, salesCount: 5, avgCheck: 20);
+    whenListen(
+      financeBloc,
+      Stream<FinanceState>.value(const FinanceLoaded(
+          summary: summary, refreshError: AppMessage.offline)),
+      initialState: const FinanceLoaded(summary: summary),
+    );
+    await pumpHome(tester);
+    await tester.tap(tab('Финансы'));
+    await tester.pump();
+    expect(find.text('Нет подключения к интернету'), findsOneWidget);
+    expect(find.text('100 TJS'), findsWidgets);
+    await tester.pumpAndSettle();
   });
 
   testWidgets('should leave the finance tab when the permission goes away',

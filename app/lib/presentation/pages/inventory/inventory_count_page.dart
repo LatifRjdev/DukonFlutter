@@ -12,6 +12,8 @@ import '../../../core/network/dio_client.dart';
 import '../../../core/errors/error_messages.dart';
 import '../../l10n/app_message_l10n.dart';
 import '../../../injection.dart';
+import '../../blocs/product/product_list_bloc.dart';
+import '../../blocs/product/product_list_event.dart';
 import '../../widgets/common/barcode_scanner_sheet.dart';
 import '../../widgets/common/app_snackbar.dart';
 
@@ -204,6 +206,11 @@ class _InventoryView extends StatelessWidget {
           ScaffoldMessenger.of(context).showSnackBar(SnackBar(
               content: Text(
                   state.message.resolve(AppLocalizations.of(context)!))));
+        }
+        if (state is _InvDone) {
+          // The list behind still has the stock from before the count.
+          context.read<ProductListBloc>().add(ProductListLoadRequested(
+              storeId: context.read<_InvCubit>().storeId));
         }
       },
       builder: (context, state) {

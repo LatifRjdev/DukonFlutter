@@ -14,9 +14,16 @@ class FinanceLoading extends FinanceState {}
 class FinanceLoaded extends FinanceState {
   final FinanceSummary summary;
   final String period;
-  const FinanceLoaded({required this.summary, this.period = 'month'});
+
+  /// Why these figures could not be brought up to date.
+  final AppMessage? refreshError;
+  const FinanceLoaded({
+    required this.summary,
+    this.period = 'month',
+    this.refreshError,
+  });
   @override
-  List<Object?> get props => [summary, period];
+  List<Object?> get props => [summary, period, refreshError];
 }
 
 class FinanceError extends FinanceState {

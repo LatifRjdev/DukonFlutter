@@ -12,6 +12,8 @@ import '../../../core/utils/quantity.dart';
 import '../../../core/utils/quantity_l10n.dart';
 import '../../../domain/entities/sale.dart';
 import '../../../domain/entities/sale_item.dart';
+import '../../blocs/product/product_list_bloc.dart';
+import '../../blocs/product/product_list_event.dart';
 import '../../blocs/sales/sales_history_bloc.dart';
 import '../../blocs/sales/sales_history_event.dart';
 import '../../blocs/sales/sales_history_state.dart';
@@ -60,6 +62,13 @@ class _RefundPageState extends State<RefundPage> {
         _quantities[item.id] = item.refundableQuantity;
       }
     });
+  }
+
+  String get _storeId {
+    final storeState = context.read<StoreBloc>().state;
+    return storeState is StoreLoaded
+        ? (storeState.selectedStore?.id ?? '')
+        : '';
   }
 
   /// A step down from less than two leaves the smaller part, not nothing:
@@ -132,11 +141,6 @@ class _RefundPageState extends State<RefundPage> {
   }
 
   void _processRefund() {
-    final storeState = context.read<StoreBloc>().state;
-    final storeId = storeState is StoreLoaded
-        ? storeState.selectedStore?.id ?? ''
-        : '';
-
     final refundData = <String, dynamic>{
       'items': [
         for (final MapEntry(:key, :value) in _quantities.entries)
@@ -147,7 +151,7 @@ class _RefundPageState extends State<RefundPage> {
 
     context.read<SalesHistoryBloc>().add(
           SalesHistoryRefundSale(
-            storeId: storeId,
+            storeId: _storeId,
             saleId: widget.sale.id,
             refundData: refundData,
           ),
@@ -202,6 +206,10 @@ class _RefundPageState extends State<RefundPage> {
             return;
           }
           AppSnackbar.success(context, l10n.snackRefundSuccess);
+          // The goods are back in stock; the list behind does not know it.
+          context
+              .read<ProductListBloc>()
+              .add(ProductListLoadRequested(storeId: _storeId));
           context.pop(true);
         }
       },
