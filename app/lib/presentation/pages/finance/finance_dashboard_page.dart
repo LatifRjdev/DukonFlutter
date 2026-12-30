@@ -74,10 +74,14 @@ class _FinanceDashboardPageState extends State<FinanceDashboardPage> {
     }
   }
 
+  /// Loads the period the chips show. The month has a request of its own, which
+  /// brings the best sellers too.
   void _loadFinance() {
     final id = _storeId;
     if (id != null) {
-      context.read<FinanceBloc>().add(FinanceDashboardRequested(storeId: id));
+      context.read<FinanceBloc>().add(_period == 'month'
+          ? FinanceDashboardRequested(storeId: id)
+          : FinancePeriodChanged(storeId: id, period: _period));
     }
   }
 
@@ -415,10 +419,7 @@ class _FinanceDashboardPageState extends State<FinanceDashboardPage> {
 
   void _setPeriod(String period) {
     setState(() => _period = period);
-    final id = _storeId;
-    if (id != null) {
-      context.read<FinanceBloc>().add(FinancePeriodChanged(storeId: id, period: period));
-    }
+    _loadFinance();
   }
 
   Widget _buildSectionsGrid() {
