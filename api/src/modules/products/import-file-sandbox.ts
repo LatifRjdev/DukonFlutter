@@ -11,15 +11,25 @@ const PROCESS_FILE = require.resolve('./import-file.process');
 const MEMORY_MB = 192;
 const TIMEOUT_MS = 10_000;
 
-const TOO_COMPLEX =
-  'Не удалось прочитать таблицу: в ней слишком сложное оформление. Скопируйте товары в наш шаблон и загрузите его';
+/** The code is for the app, which has its own text for each reason. */
+const TOO_COMPLEX = {
+  code: 'IMPORT_TOO_COMPLEX',
+  message:
+    'Не удалось прочитать таблицу: в ней слишком сложное оформление. Скопируйте товары в наш шаблон и загрузите его',
+};
 
-const MESSAGES: Record<ImportFileProblem, string> = {
-  'not-xlsx':
-    'Не удалось открыть файл. Сохраните таблицу в формате Excel (.xlsx) и загрузите её снова',
-  'no-sheets': 'Файл не содержит листов',
-  'too-much-data':
-    'В файле слишком много данных. Оставьте только список товаров (до 1000 строк) и загрузите файл снова',
+const REFUSALS: Record<ImportFileProblem, { code: string; message: string }> = {
+  'not-xlsx': {
+    code: 'IMPORT_NOT_EXCEL',
+    message:
+      'Не удалось открыть файл. Сохраните таблицу в формате Excel (.xlsx) и загрузите её снова',
+  },
+  'no-sheets': { code: 'IMPORT_EMPTY', message: 'Файл не содержит листов' },
+  'too-much-data': {
+    code: 'IMPORT_TOO_MUCH',
+    message:
+      'В файле слишком много данных. Оставьте только список товаров (до 1000 строк) и загрузите файл снова',
+  },
 };
 
 const logger = new Logger('ImportFileSandbox');
@@ -68,7 +78,7 @@ function runChild(file: Buffer, timeoutMs: number): Promise<ParsedFile> {
       if (outcome.detail) {
         logger.warn(`Import file is not readable: ${outcome.detail}`);
       }
-      reject(new BadRequestException(MESSAGES[outcome.problem]));
+      reject(new BadRequestException(REFUSALS[outcome.problem]));
     });
     // The process could not be started: our fault, not the file's.
     child.once('error', (e) => {

@@ -14,6 +14,9 @@ RUN npm ci --omit=dev && npm cache clean --force
 COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/prisma ./prisma
 COPY --from=builder /app/node_modules/.prisma/client ./node_modules/.prisma/client
+# A new volume takes its owner from this folder. Without it the volume belongs
+# to root, and no photo or payment receipt can be saved.
+RUN mkdir uploads && chown app:app uploads
 USER app
 EXPOSE 4455
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \

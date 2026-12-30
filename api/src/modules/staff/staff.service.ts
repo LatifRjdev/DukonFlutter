@@ -64,9 +64,27 @@ export class StaffService {
       where: { storeId_userId: { storeId, userId: user.id } },
     });
     if (existing) {
-      throw new ConflictException(
-        'This user is already a staff member of this store',
-      );
+      if (existing.isActive) {
+        throw new ConflictException(
+          'This user is already a staff member of this store',
+        );
+      }
+      // Removing somebody only hides the record, which their sales and pay
+      // hang on. Taken back, they get it again on the terms given now.
+      return this.prisma.staff.update({
+        where: { id: existing.id },
+        data: {
+          role: dto.role,
+          salary: dto.salary ?? null,
+          commission: dto.commission ?? null,
+          isActive: true,
+        },
+        include: {
+          user: {
+            select: { id: true, name: true, phone: true, avatar: true },
+          },
+        },
+      });
     }
 
     // Create staff record

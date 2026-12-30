@@ -53,4 +53,11 @@ export class CreateExpenseDto {
   @IsOptional()
   @IsString()
   date?: string;
+
+  @ApiPropertyOptional({
+    description: 'Client-generated UUID for idempotent replay',
+  })
+  @IsOptional()
+  @IsString()
+  localId?: string;
 }

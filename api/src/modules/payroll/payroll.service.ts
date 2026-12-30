@@ -287,6 +287,7 @@ export class PayrollService {
         where: { id: payrollId },
         data: { isPaid: true, paidAt: new Date() },
       });
+      await this.recordExpense(tx, period, [payrollId]);
 
       await this.recalculatePeriod(tx, periodId);
 
@@ -303,14 +304,48 @@ export class PayrollService {
     return this.prisma.$transaction(async (tx) => {
       await this.lockPeriod(tx, periodId);
 
-      await tx.payroll.updateMany({
+      const unpaid = await tx.payroll.findMany({
         where: { payrollPeriodId: periodId, isPaid: false },
+        select: { id: true },
+      });
+      const ids = unpaid.map((p) => p.id);
+      await tx.payroll.updateMany({
+        where: { id: { in: ids } },
         data: { isPaid: true, paidAt: new Date() },
       });
+      await this.recordExpense(tx, period, ids);
 
       await this.recalculatePeriod(tx, periodId);
 
       return this.findOneWithClient(tx, storeId, periodId);
+    });
+  }
+
+  /**
+   * A salary handed over is money spent. Left out of the expenses, it made the
+   * profit look higher by the whole payroll until somebody typed it in.
+   *
+   * One sum with no names: whoever may enter expenses is not always allowed to
+   * see who is paid what.
+   */
+  private async recordExpense(
+    tx: Prisma.TransactionClient,
+    period: { storeId: string; month: number; year: number },
+    payrollIds: string[],
+  ) {
+    const { _sum } = await tx.payroll.aggregate({
+      where: { id: { in: payrollIds } },
+      _sum: { totalAmount: true },
+    });
+    if (!_sum.totalAmount?.gt(0)) return;
+    const month = String(period.month).padStart(2, '0');
+    await tx.expense.create({
+      data: {
+        storeId: period.storeId,
+        category: 'SALARY',
+        amount: _sum.totalAmount,
+        description: `Зарплата за ${month}.${period.year}`,
+      },
     });
   }
 

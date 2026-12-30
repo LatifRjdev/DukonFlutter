@@ -105,6 +105,29 @@ function forgeDeclaredSize(file: Buffer, name: string, size: number) {
   return forged;
 }
 
+// The app shows a refusal in its own words and in the shop's language, so it
+// has to be told which one it is.
+describe('ImportProductsService — why a file was refused', () => {
+  const service = new ImportProductsService({} as PrismaService);
+  const codeOf = (work: Promise<unknown>) =>
+    work.then(
+      () => null,
+      (e: BadRequestException) => (e.getResponse() as { code?: string }).code,
+    );
+
+  it('should name the reason', async () => {
+    const text = Buffer.from('name;price');
+
+    expect(await codeOf(service.parseFile(Buffer.alloc(0)))).toBe(
+      'IMPORT_EMPTY',
+    );
+    expect(await codeOf(service.parseFile(text))).toBe('IMPORT_NOT_EXCEL');
+    expect(
+      await codeOf(service.importProducts('s', await productFile(0))),
+    ).toBe('IMPORT_EMPTY');
+  });
+});
+
 describe('ImportProductsService — unpacked size of the uploaded file', () => {
   const MB = 1024 * 1024;
   const service = new ImportProductsService({} as PrismaService);

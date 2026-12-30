@@ -9,7 +9,10 @@ export class ImportProductsService {
 
   async parseFile(buffer: Buffer): Promise<ParsedFile> {
     if (!buffer || buffer.length === 0) {
-      throw new BadRequestException('Файл пустой или повреждён');
+      throw new BadRequestException({
+        code: 'IMPORT_EMPTY',
+        message: 'Файл пустой или повреждён',
+      });
     }
     return readImportFile(buffer);
   }
@@ -34,11 +37,17 @@ export class ImportProductsService {
     const { rows, errors } = await this.parseFile(buffer);
 
     if (rows.length === 0) {
-      throw new BadRequestException('Файл не содержит данных для импорта');
+      throw new BadRequestException({
+        code: 'IMPORT_EMPTY',
+        message: 'Файл не содержит данных для импорта',
+      });
     }
 
     if (rows.length > 1000) {
-      throw new BadRequestException('Максимум 1000 товаров за один импорт');
+      throw new BadRequestException({
+        code: 'IMPORT_TOO_MUCH',
+        message: 'Максимум 1000 товаров за один импорт',
+      });
     }
 
     let created = 0;
@@ -74,6 +83,19 @@ export class ImportProductsService {
       });
       for (const c of created) categoryMap.set(c.name, c.id);
     }
+
+    // A deleted product keeps its row, but not its barcode once the same goods
+    // are entered again.
+    await this.prisma.product.updateMany({
+      where: {
+        storeId,
+        isActive: false,
+        barcode: {
+          in: rows.map((r) => r.barcode).filter((b): b is string => !!b),
+        },
+      },
+      data: { barcode: null },
+    });
 
     // Fetch existing barcodes for this store
     const existingBarcodes = new Set(

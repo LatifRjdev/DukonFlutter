@@ -20,6 +20,8 @@ const EMAIL_LIFETIME = 10 * MINUTE;
 /** A code lives long enough to be guessed, so guesses are counted. */
 const MAX_ATTEMPTS = 5;
 
+const wrongCode = () => new BadRequestException('Неверный или истёкший код');
+
 @Injectable()
 export class OtpService {
   constructor(
@@ -62,6 +64,18 @@ export class OtpService {
   ): Promise<boolean> {
     await this.consume(phone, code, type);
     return true;
+  }
+
+  /**
+   * Tells whether the code is right without using it up. A wrong one counts as
+   * a guess; the right one must leave an attempt for when it is really used.
+   */
+  async checkOtp(phone: string, code: string, type: OtpType): Promise<void> {
+    const { id } = await this.match(phone, code, type);
+    await this.prisma.otpCode.updateMany({
+      where: { id, attempts: { gt: 0 } },
+      data: { attempts: { decrement: 1 } },
+    });
   }
 
   /** Returns the address the code was sent to. */
@@ -107,28 +121,31 @@ export class OtpService {
   }
 
   /** Only the latest code counts, and only for a few attempts. */
-  private async consume(phone: string, code: string, type: OtpType) {
-    const wrong = () => new BadRequestException('Неверный или истёкший код');
+  private async match(phone: string, code: string, type: OtpType) {
     const otp = await this.prisma.otpCode.findFirst({
       where: { phone, type },
       orderBy: { createdAt: 'desc' },
     });
-    if (!otp || otp.expiresAt < new Date()) throw wrong();
+    if (!otp || otp.expiresAt < new Date()) throw wrongCode();
 
     // Counted before comparing, so parallel guesses cannot share an attempt.
     const attempt = await this.prisma.otpCode.updateMany({
       where: { id: otp.id, used: false, attempts: { lt: MAX_ATTEMPTS } },
       data: { attempts: { increment: 1 } },
     });
-    if (attempt.count === 0 || otp.code !== code) throw wrong();
+    if (attempt.count === 0 || otp.code !== code) throw wrongCode();
+    return otp;
+  }
 
+  private async consume(phone: string, code: string, type: OtpType) {
+    const otp = await this.match(phone, code, type);
     // Whoever marks it used gets in; a second attempt that found the same
     // code a moment earlier does not.
     const { count } = await this.prisma.otpCode.updateMany({
       where: { id: otp.id, used: false },
       data: { used: true },
     });
-    if (count === 0) throw wrong();
+    if (count === 0) throw wrongCode();
     return otp;
   }
 }

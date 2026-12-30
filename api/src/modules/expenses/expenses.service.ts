@@ -26,6 +26,14 @@ export class ExpensesService {
   constructor(private prisma: PrismaService) {}
 
   async create(storeId: string, dto: CreateExpenseDto) {
+    // Entered without a network and sent again after a lost reply.
+    if (dto.localId) {
+      const existing = await this.prisma.expense.findUnique({
+        where: { storeId_localId: { storeId, localId: dto.localId } },
+      });
+      if (existing) return existing;
+    }
+
     return this.prisma.expense.create({
       data: {
         storeId,
@@ -37,6 +45,7 @@ export class ExpensesService {
         isRecurring: dto.isRecurring,
         recurringDay: dto.recurringDay,
         date: dto.date ? new Date(dto.date) : undefined,
+        localId: dto.localId,
       },
     });
   }

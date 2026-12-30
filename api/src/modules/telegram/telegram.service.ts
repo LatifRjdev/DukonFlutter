@@ -3,6 +3,10 @@ import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../prisma/prisma.service';
 import { TelegramBotClient, TelegramUpdate } from './telegram-bot.client';
 
+export type ReceiptDelivery =
+  | { sent: true }
+  | { sent: false; reason: 'BOT_DISABLED' | 'CUSTOMER_NOT_LINKED' | 'FAILED' };
+
 @Injectable()
 export class TelegramService {
   private readonly logger = new Logger(TelegramService.name);
@@ -115,11 +119,11 @@ export class TelegramService {
   }
 
   /**
-   * Format and send a sale receipt to the customer's Telegram chat.
-   * No-op if bot is not configured or customer has no chatId.
+   * Format and send a sale receipt to the customer's Telegram chat, and say
+   * whether it went: the cashier used to be told so either way.
    */
-  async sendReceipt(saleId: string, storeId: string): Promise<void> {
-    if (!this.bot) return;
+  async sendReceipt(saleId: string, storeId: string): Promise<ReceiptDelivery> {
+    if (!this.bot) return { sent: false, reason: 'BOT_DISABLED' };
 
     const sale = await this.prisma.sale.findFirst({
       where: { id: saleId, storeId },
@@ -137,7 +141,7 @@ export class TelegramService {
       this.logger.debug(
         `Customer for sale ${saleId} has no telegramChatId — skipping`,
       );
-      return;
+      return { sent: false, reason: 'CUSTOMER_NOT_LINKED' };
     }
 
     const date = new Date(sale.createdAt);
@@ -187,11 +191,13 @@ export class TelegramService {
       this.logger.log(
         `Receipt sent to chatId ${customer.telegramChatId} for sale ${saleId}`,
       );
+      return { sent: true };
     } catch (err) {
       this.logger.error(
         `Failed to send receipt to Telegram for sale ${saleId}`,
         err,
       );
+      return { sent: false, reason: 'FAILED' };
     }
   }
 

@@ -211,6 +211,15 @@ export class AuthService {
     return { message, channel: 'sms', sentTo: phone };
   }
 
+  /**
+   * Before the person is asked for a new password. The code stays good, and
+   * resetPassword still checks it.
+   */
+  async verifyResetCode(phone: string, code: string) {
+    await this.otpService.checkOtp(phone, code, OtpType.RESET);
+    return { valid: true };
+  }
+
   async resetPassword(phone: string, code: string, newPassword: string) {
     await this.otpService.verifyOtp(phone, code, OtpType.RESET);
     const hashed = await bcrypt.hash(newPassword, 12);

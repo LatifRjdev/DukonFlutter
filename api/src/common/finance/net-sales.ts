@@ -42,7 +42,13 @@ export interface TopProduct {
   totalRevenue: number;
 }
 
-/** Best sellers by units or money the customers did not bring back. */
+/**
+ * Best sellers by units or money the customers did not bring back.
+ *
+ * A discount on the receipt is not written on its lines, so each line gives up
+ * its share here, as it does in a refund. Goods given away for nothing brought
+ * in nothing.
+ */
 export async function topProducts(
   prisma: PrismaService,
   opts: {
@@ -61,6 +67,8 @@ export async function topProducts(
       SUM(si."quantity" - si."refundedQuantity")::int AS "totalQuantity",
       ROUND(SUM(
         si."total" * (si."quantity" - si."refundedQuantity") / si."quantity"
+        * CASE WHEN s."subtotal" > 0
+            THEN 1 - s."discount" / s."subtotal" ELSE 1 END
       ), 2)::float AS "totalRevenue"
     FROM sale_items si
     JOIN sales s ON s.id = si."saleId"

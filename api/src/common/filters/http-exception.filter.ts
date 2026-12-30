@@ -21,6 +21,9 @@ export class AllExceptionsFilter implements ExceptionFilter {
 
     let status = HttpStatus.INTERNAL_SERVER_ERROR;
     let message: string | string[] = 'Internal server error';
+    // Names the reason where one status has several, so that the app can put it
+    // in its own words and language.
+    let code: string | undefined;
 
     if (exception instanceof HttpException) {
       status = exception.getStatus();
@@ -28,8 +31,12 @@ export class AllExceptionsFilter implements ExceptionFilter {
       if (typeof exceptionResponse === 'string') {
         message = exceptionResponse;
       } else if (exceptionResponse && typeof exceptionResponse === 'object') {
-        const body = exceptionResponse as { message?: string | string[] };
+        const body = exceptionResponse as {
+          message?: string | string[];
+          code?: string;
+        };
         message = body.message ?? message;
+        code = body.code;
       }
     }
 
@@ -72,6 +79,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
     response.status(status).json({
       statusCode: status,
       message: responseMessage,
+      ...(code && { code }),
       timestamp: new Date().toISOString(),
       path: request.url,
     });

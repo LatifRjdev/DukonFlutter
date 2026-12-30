@@ -59,6 +59,9 @@ const UNIT_MAP: Record<string, string> = {
   уп: 'PACK',
   упаковка: 'PACK',
   pack: 'PACK',
+  кор: 'BOX',
+  коробка: 'BOX',
+  box: 'BOX',
 };
 
 export async function parseImportFile(

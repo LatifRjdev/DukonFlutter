@@ -5,6 +5,7 @@ import { PrismaService } from '../src/prisma/prisma.service';
 import { ProductsService } from '../src/modules/products/products.service';
 import { CustomersService } from '../src/modules/customers/customers.service';
 import { SuppliersService } from '../src/modules/suppliers/suppliers.service';
+import { FinancesService } from '../src/modules/finances/finances.service';
 import { ExpensesService } from '../src/modules/expenses/expenses.service';
 import { ProductQueryDto } from '../src/modules/products/dto/product-query.dto';
 import { ExpenseQueryDto } from '../src/modules/expenses/dto/expense-query.dto';
@@ -83,6 +84,14 @@ describe('List totals (e2e)', () => {
           { ...product('Удалён', 100, 0), isActive: false },
         ],
       });
+    });
+
+    it('should count sold-out products among those to restock on the home page', async () => {
+      const home = await app.get(FinancesService).getOverview(storeId);
+
+      expect(home.lowStockProducts).toBe(2);
+      // The tile opens this very list.
+      expect((await list({ stock: 'attention' })).total).toBe(2);
     });
 
     it('should value the whole catalogue when only a page is returned', async () => {
@@ -204,5 +213,18 @@ describe('List totals (e2e)', () => {
         (await list({ startDate: '2026-06-24T00:00:00.000Z' })).summary.amount,
       ),
     ).toBe(20.3);
+  });
+
+  it('should enter an expense once when the phone sends it again', async () => {
+    const expenses = app.get(ExpensesService);
+    const dto = { category: 'RENT', amount: 100, localId: 'phone-1' } as any;
+
+    const [first, again] = [
+      await expenses.create(storeId, dto),
+      await expenses.create(storeId, dto),
+    ];
+
+    expect(again.id).toBe(first.id);
+    expect(await prisma.expense.count({ where: { storeId } })).toBe(1);
   });
 });

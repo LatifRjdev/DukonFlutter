@@ -29,21 +29,7 @@ export class ProductsService {
       activeCount,
     );
 
-    if (dto.sku) {
-      const existing = await this.prisma.product.findUnique({
-        where: { storeId_sku: { storeId, sku: dto.sku } },
-      });
-      if (existing)
-        throw new ConflictException('Product with this SKU already exists');
-    }
-
-    if (dto.barcode) {
-      const existing = await this.prisma.product.findUnique({
-        where: { storeId_barcode: { storeId, barcode: dto.barcode } },
-      });
-      if (existing)
-        throw new ConflictException('Product with this barcode already exists');
-    }
+    await this.claimCodes(storeId, dto);
 
     return this.prisma.product.create({
       data: {
@@ -64,6 +50,49 @@ export class ProductsService {
       },
       include: { category: true, supplier: true },
     });
+  }
+
+  /**
+   * Makes sure the codes can be used, or says which one cannot.
+   *
+   * Deleting a product only hides it, and its row keeps the codes. Whoever
+   * needs one next takes it over: the same goods may be entered again.
+   */
+  private async claimCodes(
+    storeId: string,
+    { barcode, sku }: Pick<Partial<CreateProductDto>, 'barcode' | 'sku'>,
+    productId?: string,
+  ) {
+    const taken = async (code: Prisma.ProductWhereInput) =>
+      (await this.prisma.product.count({
+        where: {
+          storeId,
+          isActive: true,
+          ...code,
+          ...(productId && { id: { not: productId } }),
+        },
+      })) > 0;
+
+    if (sku && (await taken({ sku }))) {
+      throw new ConflictException({
+        message: 'Товар с таким артикулом уже есть',
+        code: 'SKU_TAKEN',
+      });
+    }
+    if (barcode && (await taken({ barcode }))) {
+      throw new ConflictException({
+        message: 'Товар с таким штрихкодом уже есть',
+        code: 'BARCODE_TAKEN',
+      });
+    }
+
+    const release = (code: Prisma.ProductUpdateManyArgs) =>
+      this.prisma.product.updateMany({
+        where: { storeId, isActive: false, ...code.where },
+        data: code.data,
+      });
+    if (sku) await release({ where: { sku }, data: { sku: null } });
+    if (barcode) await release({ where: { barcode }, data: { barcode: null } });
   }
 
   async findAll(
@@ -245,12 +274,13 @@ export class ProductsService {
       where: { storeId_barcode: { storeId, barcode } },
       include: { category: true },
     });
-    if (!product) throw new NotFoundException('Product not found');
+    if (!product?.isActive) throw new NotFoundException('Product not found');
     return product;
   }
 
   async update(storeId: string, id: string, dto: UpdateProductDto) {
     await this.findOne(storeId, id);
+    await this.claimCodes(storeId, dto, id);
     return this.prisma.product.update({
       where: { id },
       data: dto as any,

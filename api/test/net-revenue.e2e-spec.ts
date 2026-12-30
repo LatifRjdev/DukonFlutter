@@ -131,9 +131,14 @@ describe('Revenue net of returns (e2e)', () => {
       expect.objectContaining({
         productId: bread,
         totalQuantity: 2,
-        totalRevenue: 20,
+        // Two loaves at 10 on a receipt with 10% off.
+        totalRevenue: 18,
       }),
     ]);
+    // What the products brought in is what the shop took: no more, no less.
+    expect(
+      dashboard.topProducts.reduce((sum, p) => sum + p.totalRevenue, 0),
+    ).toBe(REVENUE);
 
     const summary = (await finances.getSummary(storeId, {})) as any;
     expect(summary.salesByDay).toEqual([
@@ -204,8 +209,8 @@ describe('Revenue net of returns (e2e)', () => {
 
     const products = await reports.getProductsReport(storeId, {});
     expect(products.topByRevenue).toEqual([
-      expect.objectContaining({ productId: milk, totalRevenue: 60 }),
-      expect.objectContaining({ productId: bread, totalRevenue: 20 }),
+      expect.objectContaining({ productId: milk, totalRevenue: 58 }),
+      expect.objectContaining({ productId: bread, totalRevenue: 18 }),
     ]);
     expect(products.deadStock).toEqual([]);
 
