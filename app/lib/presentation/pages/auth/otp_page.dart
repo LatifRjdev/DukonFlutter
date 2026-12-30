@@ -19,9 +19,9 @@ class OtpPage extends StatefulWidget {
   static const String purposeLogin = 'login';
 
   /// Forgot-password flow — OTP confirmation must NOT log the user into
-  /// their old account. It only proves the code is valid client-side
-  /// enough to proceed to [CreatePasswordPage], which performs the real
-  /// server-side validation via `resetPassword(phone, code, newPassword)`.
+  /// their old account. The server only says whether the code is right; it
+  /// is used up by [CreatePasswordPage], via
+  /// `resetPassword(phone, code, newPassword)`.
   static const String purposePasswordReset = 'passwordReset';
 
   final String phone;
@@ -85,14 +85,9 @@ class _OtpPageState extends State<OtpPage> {
     if (widget.purpose == OtpPage.purposePasswordReset) {
       // Don't dispatch AuthVerifyOtpRequested here — that event logs the
       // user in (persists tokens for whatever account owns `phone`), which
-      // is exactly the bug this purpose exists to avoid. Client-side we
-      // only know the code is 6 digits; the real validation happens when
-      // CreatePasswordPage submits AuthResetPasswordRequested, which passes
-      // this same code to resetPassword(phone, code, newPassword).
-      context.push('/create-password', extra: {
-        'phone': widget.phone,
-        'otp': _otp,
-      });
+      // is exactly the bug this purpose exists to avoid.
+      context.read<AuthBloc>().add(
+          AuthResetCodeCheckRequested(phone: widget.phone, code: _otp));
       return;
     }
 
@@ -132,6 +127,11 @@ class _OtpPageState extends State<OtpPage> {
         listener: (context, state) {
           if (state is AuthAuthenticated) {
             context.go('/home');
+          } else if (state is AuthResetCodeAccepted) {
+            context.push('/create-password', extra: {
+              'phone': widget.phone,
+              'otp': _otp,
+            });
           } else if (state is AuthFailure) {
             AppSnackbar.error(context, state.message.resolve(l10n));
           }

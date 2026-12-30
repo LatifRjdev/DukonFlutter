@@ -101,11 +101,10 @@ void main() {
           status: status,
         );
 
-    test('two shifts with the same id/storeId/staffId/status are equal '
-        'even if other fields differ', () {
+    test('shifts with different sums are not equal', () {
       final a = build(openingCash: 500);
       final b = build(openingCash: 999);
-      expect(a, equals(b));
+      expect(a, isNot(equals(b)));
     });
 
     test('shifts with different status are not equal', () {

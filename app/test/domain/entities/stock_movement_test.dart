@@ -93,15 +93,12 @@ void main() {
   });
 
   group('StockMovement equality (props)', () {
-    test('two movements are equal when id/productId/type/quantity/createdAt match',
+    test('movements differ when cost, notes or author differ',
         () {
       final a = mkMovement(unitCost: 1, notes: 'a', createdBy: 'u1');
       final b = mkMovement(unitCost: 999, notes: 'different', createdBy: 'u2');
 
-      // props intentionally excludes unitCost/notes/createdBy — equality is
-      // keyed on identity-ish fields only.
-      expect(a, equals(b));
-      expect(a.hashCode, equals(b.hashCode));
+      expect(a, isNot(equals(b)));
     });
 
     test('movements differ when id differs', () {

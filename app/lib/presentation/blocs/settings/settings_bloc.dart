@@ -1,4 +1,4 @@
-import 'package:dio/dio.dart' show DioException;
+import 'package:dio/dio.dart' show DioException, FormData, MultipartFile, Options;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/errors/app_message.dart';
 import '../../../core/errors/error_messages.dart';
@@ -23,6 +23,7 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
   })  : _dioClient = dioClient,
         _savedUser = savedUser,
         super(SettingsInitial()) {
+    on<SettingsPhotoPicked>(_onPhotoPicked);
     on<SettingsProfileRequested>(_onProfileRequested);
     on<SettingsProfileUpdated>(_onProfileUpdated);
     on<SettingsPasswordChanged>(_onPasswordChanged);
@@ -39,13 +40,32 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
     emit(SettingsLoading());
     try {
       final user = await _loadUser();
-      final prefs = await SharedPreferences.getInstance();
-      final themeModeIndex = prefs.getInt('theme_mode') ?? ThemeMode.system.index;
-      final themeMode = ThemeMode.values[themeModeIndex];
-      emit(SettingsLoaded(user, themeMode: themeMode));
+      emit(SettingsLoaded(user, themeMode: await _savedTheme()));
     } catch (e) {
       emit(SettingsError(mapErrorToAppMessage(e)));
     }
+  }
+
+  Future<void> _onPhotoPicked(SettingsPhotoPicked event, Emitter<SettingsState> emit) async {
+    final before = state;
+    if (before is! SettingsLoaded) return;
+    try {
+      final response = await _dioClient.post(
+        ApiEndpoints.userMePhoto,
+        data: FormData.fromMap({'file': await MultipartFile.fromFile(event.path)}),
+        options: Options(contentType: 'multipart/form-data'),
+      );
+      final avatar = (response.data as Map<String, dynamic>)['avatar'] as String?;
+      emit(before.copyWith(user: before.user.withAvatar(avatar)));
+    } catch (e) {
+      emit(SettingsError(mapErrorToAppMessage(e)));
+      emit(before);
+    }
+  }
+
+  Future<ThemeMode> _savedTheme() async {
+    final prefs = await SharedPreferences.getInstance();
+    return ThemeMode.values[prefs.getInt('theme_mode') ?? ThemeMode.system.index];
   }
 
   Future<User> _loadUser() async {
@@ -70,7 +90,7 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
       );
       final data = response.data as Map<String, dynamic>;
       emit(const SettingsActionSuccess(AppMessage.profileUpdated));
-      emit(SettingsLoaded(_mapUser(data)));
+      emit(SettingsLoaded(_mapUser(data), themeMode: await _savedTheme()));
     } catch (e) {
       emit(SettingsError(mapErrorToAppMessage(e)));
     }

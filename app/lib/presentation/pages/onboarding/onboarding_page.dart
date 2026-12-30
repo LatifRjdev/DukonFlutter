@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/theme_extensions.dart';
@@ -8,6 +9,15 @@ import '../../widgets/common/app_button.dart';
 
 class OnboardingPage extends StatefulWidget {
   const OnboardingPage({super.key});
+
+  static const _seenKey = 'onboarding_seen';
+
+  /// Whether this phone has shown it, or somebody has been signed in on it.
+  static Future<bool> wasSeen() async =>
+      (await SharedPreferences.getInstance()).getBool(_seenKey) ?? false;
+
+  static Future<void> markSeen() async =>
+      (await SharedPreferences.getInstance()).setBool(_seenKey, true);
 
   @override
   State<OnboardingPage> createState() => _OnboardingPageState();
@@ -39,6 +49,11 @@ class _OnboardingPageState extends State<OnboardingPage> {
           description: l10n.onboardingOfflineDesc,
         ),
       ];
+
+  void _leave() {
+    OnboardingPage.markSeen();
+    context.go('/login');
+  }
 
   @override
   void dispose() {
@@ -87,7 +102,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                     text: _currentPage == slides.length - 1 ? l10n.getStarted : l10n.next,
                     onPressed: () {
                       if (_currentPage == slides.length - 1) {
-                        context.go('/login');
+                        _leave();
                       } else {
                         _pageController.nextPage(
                           duration: AppConstants.animationNormal,
@@ -99,7 +114,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                   const SizedBox(height: 12),
                   if (_currentPage < slides.length - 1)
                     TextButton(
-                      onPressed: () => context.go('/login'),
+                      onPressed: _leave,
                       child: Text(l10n.skip),
                     ),
                 ],

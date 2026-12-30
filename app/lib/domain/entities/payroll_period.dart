@@ -24,6 +24,10 @@ class PayrollPeriod extends Equatable {
   });
 
   factory PayrollPeriod.fromJson(Map<String, dynamic> json) {
+    final payrolls = (json['payrolls'] as List?)
+            ?.map((e) => PayrollEntry.fromJson(e as Map<String, dynamic>))
+            .toList() ??
+        const <PayrollEntry>[];
     return PayrollPeriod(
       id: json['id'] as String,
       month: json['month'] as int,
@@ -31,14 +35,22 @@ class PayrollPeriod extends Equatable {
       status: json['status'] as String,
       totalAmount: (json['totalAmount'] as num?)?.toDouble() ?? 0,
       paidAmount: (json['paidAmount'] as num?)?.toDouble() ?? 0,
-      staffCount: json['staffCount'] as int? ?? 0,
-      payrolls: (json['payrolls'] as List?)
-              ?.map((e) => PayrollEntry.fromJson(e as Map<String, dynamic>))
-              .toList() ??
-          const [],
+      staffCount: json['staffCount'] as int? ??
+          (json['_count'] as Map<String, dynamic>?)?['payrolls'] as int? ??
+          payrolls.length,
+      payrolls: payrolls,
     );
   }
 
   @override
-  List<Object?> get props => [id, month, year, status, totalAmount];
+  List<Object?> get props => [
+        id,
+        month,
+        year,
+        status,
+        totalAmount,
+        paidAmount,
+        staffCount,
+        payrolls,
+      ];
 }

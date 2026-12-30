@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'package:dukonpro/core/errors/exceptions.dart';
 import 'package:dukonpro/core/network/network_info.dart';
 import 'package:dukonpro/data/datasources/local/product_local_datasource.dart';
 import 'package:dukonpro/data/datasources/remote/product_remote_datasource.dart';
@@ -184,6 +185,31 @@ void main() {
             payload: any(named: 'payload'),
           )).captured;
       expect(captured.single, startsWith('store-1:temp_'));
+    });
+
+    test('should mark what waits for the network, new or edited', () async {
+      when(() => network.isConnected).thenAnswer((_) async => false);
+      when(() => local.getProduct('p1')).thenAnswer((_) async => mkProduct());
+
+      final created = await repo.createProduct('store-1', {'name': 'Чай'});
+      final edited =
+          await repo.updateProduct('store-1', 'p1', {'sellPrice': 20});
+
+      expect([created.isPending, edited.isPending], [true, true]);
+      // Seen at once, and nothing else of it is lost.
+      expect([edited.name, edited.sellPrice], ['Apple', 20.0]);
+      verify(() => local.saveProduct(edited)).called(1);
+    });
+
+    test('should keep every field when the network fails half-way', () async {
+      when(() => network.isConnected).thenAnswer((_) async => true);
+      when(() => remote.createProduct(any(), any()))
+          .thenThrow(const NetworkException());
+
+      final created = await repo.createProduct(
+          'store-1', {'name': 'Чай', 'barcode': '111', 'quantity': 4});
+
+      expect([created.barcode, created.quantity], ['111', 4]);
     });
 
     test('createProduct posts to remote when online and caches result', () async {

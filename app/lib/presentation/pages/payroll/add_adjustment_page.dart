@@ -207,7 +207,7 @@ class _AddAdjustmentPageState extends State<AddAdjustmentPage> {
                   validator: (v) {
                     if (v == null || v.isEmpty) return l10n.amountRequired;
                     if (tryParseAmount(v) == null) return l10n.invalidAmount;
-                    if (tryParseAmount(v)! <= 0) return l10n.payrollAdjustmentAmountMustBePositiveError;
+                    if (tryParseAmount(v)! <= 0) return l10n.amountMustBePositive;
                     return null;
                   },
                 ),

@@ -26,8 +26,14 @@ class FinanceSummary extends Equatable {
   double get netProfit => grossProfit - totalExpenses;
 
   @override
-  List<Object?> get props =>
-      [totalIncome, totalCost, totalExpenses, salesCount];
+  List<Object?> get props => [
+        totalIncome,
+        totalCost,
+        totalExpenses,
+        salesCount,
+        avgCheck,
+        topProducts,
+      ];
 }
 
 class TopProduct extends Equatable {

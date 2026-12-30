@@ -144,6 +144,7 @@ class _ZReportPageState extends State<ZReportPage> {
                 const SizedBox(height: AppConstants.spacingSm),
                 _ReportRow(label: l10n.zReportOpeningAmount, value: '${report.openingCash.toStringAsFixed(2)} TJS'),
                 _ReportRow(label: l10n.zReportCashSalesLabel, value: '+${report.cashSalesAmount.toStringAsFixed(2)} TJS', valueColor: AppColors.success),
+                _ReportRow(label: l10n.zReportDebtCollectedLabel, value: '+${report.debtCollected.toStringAsFixed(2)} TJS', valueColor: AppColors.success),
                 _ReportRow(label: l10n.zReportCashReturnsLabel, value: '-${report.cashReturns.toStringAsFixed(2)} TJS', valueColor: AppColors.error),
                 _ReportRow(label: l10n.withdrawals, value: '-${report.withdrawals.toStringAsFixed(2)} TJS', valueColor: AppColors.error),
                 Divider(color: context.border),

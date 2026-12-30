@@ -3,6 +3,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/services/scanner_settings.dart';
 import '../../../core/theme/theme_extensions.dart';
 
 class BarcodeScannerSheet extends StatefulWidget {
@@ -31,11 +32,32 @@ class BarcodeScannerSheet extends StatefulWidget {
 
 class _BarcodeScannerSheetState extends State<BarcodeScannerSheet> {
   bool _scanned = false;
-  final MobileScannerController _controller = MobileScannerController();
+  ScannerSettings _settings = const ScannerSettings();
+
+  /// Null until the settings, which say which camera to use, are read.
+  MobileScannerController? _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _openCamera();
+  }
+
+  Future<void> _openCamera() async {
+    final settings = await ScannerSettings.load();
+    if (!mounted) return;
+    setState(() {
+      _settings = settings;
+      _controller = MobileScannerController(
+        facing: settings.facing,
+        formats: settings.barcodeFormats,
+      );
+    });
+  }
 
   @override
   void dispose() {
-    _controller.dispose();
+    _controller?.dispose();
     super.dispose();
   }
 
@@ -47,6 +69,7 @@ class _BarcodeScannerSheetState extends State<BarcodeScannerSheet> {
     if (value == null || value.isEmpty) return;
 
     _scanned = true;
+    _settings.confirmScan();
     Navigator.of(context).pop();
     widget.onScanned(value);
   }
@@ -123,10 +146,11 @@ class _BarcodeScannerSheetState extends State<BarcodeScannerSheet> {
             child: Stack(
               alignment: Alignment.center,
               children: [
-                MobileScanner(
-                  controller: _controller,
-                  onDetect: _onDetect,
-                ),
+                if (_controller != null)
+                  MobileScanner(
+                    controller: _controller,
+                    onDetect: _onDetect,
+                  ),
                 // Scan frame overlay
                 Container(
                   width: 250,

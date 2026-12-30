@@ -137,7 +137,7 @@ class _ZakatCalculatorPageState extends State<ZakatCalculatorPage> {
                     );
                   }
                   if (calc != null) {
-                    final totalAssets = calc.stockValue + calc.receivables;
+                    final totalAssets = calc.stockValue + calc.cashOnHand + calc.receivables;
 
                     return ListView(
                       padding: const EdgeInsets.all(16),
@@ -179,6 +179,17 @@ class _ZakatCalculatorPageState extends State<ZakatCalculatorPage> {
                           badge: l10n.zakatCalculatorAutoBadge,
                         ),
                         const SizedBox(height: 8),
+
+                        if (calc.cashOnHand > 0) ...[
+                          _buildAssetCard(
+                            icon: Icons.payments_outlined,
+                            title: l10n.zakatSettingsCashOnHandLabel,
+                            amount: calc.cashOnHand,
+                            currency: currency,
+                            subtitle: l10n.zakatSettings,
+                          ),
+                          const SizedBox(height: 8),
+                        ],
 
                         // Receivables card
                         _buildAssetCard(

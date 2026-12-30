@@ -76,7 +76,7 @@ void main() {
       await pumpLoaded(tester);
 
       await tester.enterText(
-        find.widgetWithText(TextFormField, 'За каждые __ сом'),
+        find.widgetWithText(TextFormField, 'За каждые __ TJS'),
         'abc',
       );
       await tester.tap(find.text('Сохранить'));

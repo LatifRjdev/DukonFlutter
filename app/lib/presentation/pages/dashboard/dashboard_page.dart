@@ -31,15 +31,20 @@ import '../../widgets/home/active_banner.dart';
 import '../../widgets/home/impersonation_banner.dart';
 import '../../../core/theme/app_gradients.dart';
 import '../../../core/theme/app_shadows.dart';
+import '../../l10n/count_words_l10n.dart';
 
 class DashboardPage extends StatefulWidget {
   final ValueChanged<int>? onTabChange;
   final void Function({String? initialFilter})? onSwitchToProducts;
 
+  /// Whether this tab is the one on screen.
+  final bool isActive;
+
   const DashboardPage({
     super.key,
     this.onTabChange,
     this.onSwitchToProducts,
+    this.isActive = true,
   });
 
   @override
@@ -65,6 +70,26 @@ class _DashboardPageState extends State<DashboardPage>
 
   @override
   void onReconnected() => _loadDashboard();
+
+  /// The tab is kept while others are used, and what is done there, such as an
+  /// import or a stock intake, changes the figures here.
+  @override
+  void didUpdateWidget(covariant DashboardPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isActive && !oldWidget.isActive) _refresh();
+  }
+
+  void _refresh() {
+    final storeId = _getStoreId();
+    if (storeId == null) return;
+    final range = _selectedPeriod == 'custom' ? _customDateRange : null;
+    context.read<DashboardBloc>().add(DashboardRefreshRequested(
+          storeId,
+          period: _selectedPeriod,
+          startDate: range?.start,
+          endDate: range?.end,
+        ));
+  }
 
   String? _getStoreId() {
     final storeState = context.read<StoreBloc>().state;
@@ -178,14 +203,7 @@ class _DashboardPageState extends State<DashboardPage>
 
                   return RefreshIndicator(
                     color: AppColors.primary,
-                    onRefresh: () async {
-                      final storeId = _getStoreId();
-                      if (storeId != null) {
-                        context.read<DashboardBloc>().add(
-                          DashboardRefreshRequested(storeId, period: _selectedPeriod),
-                        );
-                      }
-                    },
+                    onRefresh: () async => _refresh(),
                     child: SingleChildScrollView(
                       physics: const AlwaysScrollableScrollPhysics(),
                       child: Column(
@@ -411,7 +429,7 @@ class _DashboardPageState extends State<DashboardPage>
     );
   }
 
-  /// 3-up metric row: Прибыль (green) · Себестоимость (neutral) · Расходы (red).
+  /// 3-up metric row: Прибыль (green, red for a loss) · Себестоимость (neutral) · Расходы (red).
   /// Revenue lives in the hero card above; avg check is shown inside the hero.
   Widget _build3UpMetrics(DashboardStats stats) {
     final l10n = AppLocalizations.of(context)!;
@@ -423,7 +441,7 @@ class _DashboardPageState extends State<DashboardPage>
           child: _MetricTile(
             label: l10n.profit,
             value: _formatPrice(stats.todayProfit),
-            accent: AppColors.success,
+            accent: stats.todayProfit < 0 ? AppColors.error : AppColors.success,
           ),
         ),
         const SizedBox(width: 10),
@@ -471,8 +489,11 @@ class _DashboardPageState extends State<DashboardPage>
           title: l10n.dashboardStockTitle,
           subtitle: stats.lowStockProducts > 0
               ? l10n.dashboardStockSubtitleLow(
-                  '${stats.totalProducts}', '${stats.lowStockProducts}')
-              : l10n.dashboardStockSubtitle('${stats.totalProducts}'),
+                  '${stats.totalProducts}',
+                  productWord(l10n, stats.totalProducts),
+                  '${stats.lowStockProducts}')
+              : l10n.dashboardStockSubtitle('${stats.totalProducts}',
+                  productWord(l10n, stats.totalProducts)),
           subtitleColor: stats.lowStockProducts > 0
               ? AppColors.warning
               : context.textSecondary,
@@ -671,7 +692,9 @@ class _HeroRevenueCard extends StatelessWidget {
                 children: [
                   _HeroMeta(
                     icon: Icons.receipt_long_outlined,
-                    label: l10n.dashboardSalesCountLabel('${stats.todaySalesCount}'),
+                    label: l10n.dashboardSalesCountLabel(
+                        '${stats.todaySalesCount}',
+                        saleWord(l10n, stats.todaySalesCount)),
                   ),
                   const SizedBox(width: 16),
                   _HeroMeta(

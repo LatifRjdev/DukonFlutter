@@ -139,7 +139,7 @@ void main() {
   testWidgets('should head the list with the whole period, not the loaded rows',
       (tester) async {
     await open(tester);
-    expect(find.text('43 продаж  |  426,50 TJS'), findsOneWidget);
+    expect(find.text('43 продажи  |  426,50 TJS'), findsOneWidget);
   });
 
   testWidgets('should add up the loaded rows when the API is older',

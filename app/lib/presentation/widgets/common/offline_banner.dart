@@ -98,13 +98,18 @@ class _OfflineBannerState extends State<OfflineBanner> {
     final banner = _buildBanner(context);
     return Column(
       children: [
-        banner ?? const SizedBox.shrink(),
+        if (banner == null)
+          const SizedBox.shrink()
+        else
+          Semantics(container: true, explicitChildNodes: true, child: banner),
         Expanded(
           // The banner already keeps clear of the clock.
           child: MediaQuery.removePadding(
             context: context,
             removeTop: banner != null,
-            child: widget.child,
+            // A page hides from a screen reader what was drawn before it. Its own
+            // container keeps that to the pages.
+            child: Semantics(container: true, child: widget.child),
           ),
         ),
       ],
@@ -178,7 +183,7 @@ class _OfflineBannerState extends State<OfflineBanner> {
                     _pendingCount + _failedCount > 0 &&
                     _syncStatus != SyncStatus.syncing) ...[
                   const SizedBox(width: 8),
-                  GestureDetector(
+                  Semantics(button: true, child: GestureDetector(
                     // Refused ones need a person: the screen says why.
                     onTap: () => _failedCount > 0
                         ? widget.onShowFailed()
@@ -197,7 +202,7 @@ class _OfflineBannerState extends State<OfflineBanner> {
                         ),
                       ),
                     ),
-                  ),
+                  )),
                 ],
               ],
             ),

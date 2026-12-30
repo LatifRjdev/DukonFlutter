@@ -27,6 +27,7 @@ import '../../blocs/subscription/subscription_bloc.dart';
 import '../../blocs/subscription/subscription_state.dart';
 import '../../l10n/app_message_l10n.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
+import '../../l10n/count_words_l10n.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Data models (local to this file)
@@ -44,11 +45,18 @@ class _SalesRow {
     required this.avgCheck,
   });
   factory _SalesRow.fromJson(Map<String, dynamic> j) => _SalesRow(
-    date: j['date'] as String? ?? '',
+    date: _day(j['date'] as String? ?? ''),
     count: (j['count'] as num?)?.toInt() ?? 0,
     revenue: (j['revenue'] as num?)?.toDouble() ?? 0,
     avgCheck: (j['avgCheck'] as num?)?.toDouble() ?? 0,
   );
+
+  /// The server names a day by its midnight in UTC. That is a calendar day,
+  /// not a moment, so it is not moved to the time zone of the phone.
+  static String _day(String iso) {
+    final day = DateTime.tryParse(iso);
+    return day == null ? iso : DateFormat('dd.MM.yyyy').format(day);
+  }
 }
 
 class _TopProduct {
@@ -122,13 +130,18 @@ class _ProductItem {
     required this.revenue,
     required this.isDead,
   });
-  factory _ProductItem.fromJson(Map<String, dynamic> j, {bool dead = false}) =>
-      _ProductItem(
-        name: j['name'] as String? ?? '',
-        qty: (j['qty'] as num?)?.toInt() ?? 0,
-        revenue: (j['revenue'] as num?)?.toDouble() ?? 0,
-        isDead: dead,
-      );
+  factory _ProductItem.sold(Map<String, dynamic> j) => _ProductItem(
+    name: j['productName'] as String? ?? '',
+    qty: (j['totalQty'] as num?)?.toInt() ?? 0,
+    revenue: (j['totalRevenue'] as num?)?.toDouble() ?? 0,
+    isDead: false,
+  );
+  factory _ProductItem.unsold(Map<String, dynamic> j) => _ProductItem(
+    name: j['name'] as String? ?? '',
+    qty: (j['quantity'] as num?)?.toInt() ?? 0,
+    revenue: 0,
+    isDead: true,
+  );
 }
 
 class _ProductsData {
@@ -154,7 +167,7 @@ class _StaffRow {
     required this.avgCheck,
   });
   factory _StaffRow.fromJson(Map<String, dynamic> j) => _StaffRow(
-    name: j['name'] as String? ?? '',
+    name: j['staffName'] as String? ?? '',
     salesCount: (j['salesCount'] as num?)?.toInt() ?? 0,
     totalRevenue: (j['totalRevenue'] as num?)?.toDouble() ?? 0,
     avgCheck: (j['avgCheck'] as num?)?.toDouble() ?? 0,
@@ -386,16 +399,14 @@ class _ReportsPageState extends State<ReportsPage>
       );
       final body = resp.data ?? {};
       final topJson =
-          (body['topSellers'] as List?)?.cast<Map<String, dynamic>>() ?? [];
+          (body['topByRevenue'] as List?)?.cast<Map<String, dynamic>>() ?? [];
       final deadJson =
           (body['deadStock'] as List?)?.cast<Map<String, dynamic>>() ?? [];
-      final stockValue = (body['stockValue'] as num?)?.toDouble() ?? 0;
+      final stockValue = (body['totalStockValue'] as num?)?.toDouble() ?? 0;
       setState(() {
         _productsData = _ProductsData(
-          topSellers: topJson.map((j) => _ProductItem.fromJson(j)).toList(),
-          deadStock: deadJson
-              .map((j) => _ProductItem.fromJson(j, dead: true))
-              .toList(),
+          topSellers: topJson.map(_ProductItem.sold).toList(),
+          deadStock: deadJson.map(_ProductItem.unsold).toList(),
           stockValue: stockValue,
         );
       });
@@ -419,7 +430,7 @@ class _ReportsPageState extends State<ReportsPage>
         queryParameters: {'from': _fmt(_from), 'to': _fmt(_to)},
       );
       final body = resp.data ?? {};
-      final rows = (body['staff'] as List?)?.cast<Map<String, dynamic>>() ?? [];
+      final rows = (body['byStaff'] as List?)?.cast<Map<String, dynamic>>() ?? [];
       setState(() => _staffRows = rows.map(_StaffRow.fromJson).toList());
     } catch (e) {
       setState(() => _staffError = _errMsg(e));
@@ -2033,7 +2044,8 @@ class _StaffTab extends StatelessWidget {
                   touchTooltipData: BarTouchTooltipData(
                     getTooltipItem: (group, groupIndex, rod, rodIndex) =>
                         BarTooltipItem(
-                          l10n.reportsSalesCountTooltip('${rod.toY.toInt()}'),
+                          l10n.reportsSalesCountTooltip('${rod.toY.toInt()}',
+                              saleWord(l10n, rod.toY.toInt())),
                           TextStyle(
                             color: context.onPrimary,
                             fontFamily: 'Inter',

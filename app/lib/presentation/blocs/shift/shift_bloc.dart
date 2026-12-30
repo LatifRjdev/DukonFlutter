@@ -59,7 +59,11 @@ class ShiftBloc extends Bloc<ShiftEvent, ShiftState> {
       final shift = await _shiftRepository.closeShift(
         event.storeId,
         event.shiftId,
-        {'closingCash': event.closingCash},
+        {
+          'closingCash': event.closingCash,
+          if (event.cashWithdrawals > 0)
+            'cashWithdrawals': event.cashWithdrawals,
+        },
       );
       emit(ShiftClosed(shift));
     } catch (e) {

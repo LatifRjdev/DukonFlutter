@@ -5,6 +5,7 @@ import 'core/theme/app_theme.dart';
 import 'core/router/app_router.dart';
 import 'core/router/route_names.dart';
 import 'injection.dart';
+import 'presentation/l10n/app_localizations_delegates.dart';
 import 'presentation/widgets/common/offline_banner.dart';
 import 'presentation/widgets/common/status_bar_style.dart';
 import 'presentation/widgets/common/store_scope.dart';
@@ -90,7 +91,7 @@ class DukonProApp extends StatelessWidget {
             darkTheme: AppTheme.dark,
             themeMode: themeMode,
             routerConfig: AppRouter.router,
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            localizationsDelegates: appLocalizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
             locale: locale,
             // Stack the offline banner above every route so sub-pages

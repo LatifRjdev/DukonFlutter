@@ -9,6 +9,7 @@
 import 'dart:async';
 
 import 'package:bloc_test/bloc_test.dart';
+import 'package:dukonpro/core/constants/app_colors.dart';
 import 'package:dukonpro/core/errors/app_message.dart';
 import 'package:dukonpro/presentation/blocs/dashboard/dashboard_bloc.dart';
 import 'package:dukonpro/presentation/blocs/dashboard/dashboard_event.dart';
@@ -79,5 +80,32 @@ void main() {
     expect(find.text('Нет подключения к интернету'), findsOneWidget);
     // The failure must not have wiped the stats off screen.
     expect(find.textContaining(RegExp('12.345')), findsOneWidget);
+  });
+
+  testWidgets('should show a loss in the colour of a loss', (tester) async {
+    Future<Color?> colourOf(double profit, String shown) async {
+      final bloc = MockDashboardBloc();
+      addTearDown(bloc.close);
+      when(() => bloc.state).thenReturn(DashboardLoaded(
+          DashboardStats(todayProfit: profit),
+          period: 'today'));
+      await pumpPageWithTheme(
+        tester,
+        DashboardPage(key: ValueKey(profit), onTabChange: (_) {}),
+        brightness: Brightness.light,
+        wrap: (child) => MultiBlocProvider(
+          key: ValueKey(profit),
+          providers: [
+            BlocProvider<StoreBloc>.value(value: storeBloc),
+            BlocProvider<DashboardBloc>.value(value: bloc),
+          ],
+          child: child,
+        ),
+      );
+      return tester.widget<Text>(find.text(shown)).style?.color;
+    }
+
+    expect(await colourOf(227.3, '227,30 TJS'), AppColors.success);
+    expect(await colourOf(-227.3, '-227,30 TJS'), AppColors.error);
   });
 }

@@ -63,10 +63,7 @@ void main() {
       expect(a, equals(b));
     });
 
-    test(
-        'stores with different createdAt/settings are still equal — '
-        'those fields are excluded from props (documents current entity '
-        'equality behavior)', () {
+    test('stores with different settings are not equal', () {
       final a = Store(
         id: 's1',
         ownerId: 'owner-1',
@@ -84,7 +81,7 @@ void main() {
         createdAt: DateTime(2026, 6, 1),
       );
 
-      expect(a, equals(b));
+      expect(a, isNot(equals(b)));
     });
 
     test('stores with different id are not equal', () {

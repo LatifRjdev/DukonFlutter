@@ -19,6 +19,7 @@ import 'package:dukonpro/presentation/widgets/finance/expense_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 
 class _MockExpenseBloc extends MockBloc<ExpenseEvent, ExpenseState>
@@ -134,5 +135,67 @@ void main() {
     // The failure must not have wiped the list off screen: the expense
     // that failed to delete is still visible.
     expect(find.byType(ExpenseCard), findsOneWidget);
+  });
+
+  testWidgets('should write the amount the way the total is written',
+      (tester) async {
+    whenListen(
+      expenseBloc,
+      stateController.stream,
+      initialState: ExpenseLoaded(
+        expenses: [
+          Expense(
+            id: 'exp-2',
+            storeId: 'test-store-id',
+            category: 'RENT',
+            amount: 1250.75,
+            date: DateTime(2026, 1, 1),
+            createdAt: DateTime(2026, 1, 1),
+          ),
+        ],
+        total: 1,
+        totalPages: 1,
+      ),
+    );
+    await pumpApp(tester);
+
+    expect(find.text('-1\u00a0250,75 TJS'), findsNWidgets(2));
+    expect(find.text('01.01.2026'), findsNWidgets(2)); // day and card
+  });
+
+  testWidgets('should open an expense to change it', (tester) async {
+    Object? opened;
+    final router = GoRouter(
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (_, _) => const ExpenseListPage(storeId: 'test-store-id'),
+        ),
+        GoRoute(
+          path: '/finance/expenses/add',
+          builder: (_, state) {
+            opened = state.extra;
+            return const SizedBox();
+          },
+        ),
+      ],
+    );
+    await tester.pumpWidget(
+      BlocProvider<ExpenseBloc>.value(
+        value: expenseBloc,
+        child: MaterialApp.router(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: const Locale('ru'),
+          routerConfig: router,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(ExpenseCard));
+    await tester.pumpAndSettle();
+
+    expect(opened, expense);
   });
 }

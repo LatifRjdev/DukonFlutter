@@ -135,4 +135,25 @@ void main() {
           adjustmentId: 'adj-1',
         ))).called(1);
   });
+
+  testWidgets('should ask before one employee is paid', (tester) async {
+    await pumpApp(tester);
+
+    await tester.tap(find.text('Выплатить'));
+    await tester.pumpAndSettle();
+    expect(find.text('Выплатить зарплату?'), findsOneWidget);
+    expect(find.text('Ali Valiev — 1\u00a0200 TJS'), findsOneWidget);
+    verifyNever(() => payrollBloc.add(any(that: isA<PayIndividual>())));
+
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Выплатить').last);
+    await tester.pumpAndSettle();
+
+    final paid = verify(
+            () => payrollBloc.add(captureAny(that: isA<PayIndividual>())))
+        .captured
+        .single as PayIndividual;
+    expect(paid.periodId, 'period-1');
+    expect(paid.payrollId, 'e1');
+    expect(find.byType(AlertDialog), findsNothing);
+  });
 }

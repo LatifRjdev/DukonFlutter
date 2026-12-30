@@ -32,8 +32,7 @@ void main() {
       expect(a, equals(b));
     });
 
-    test('instances differing only by avgCheck or topProducts still compare '
-        'equal (both fields excluded from props)', () {
+    test('instances differing by avgCheck or topProducts are not equal', () {
       const a = FinanceSummary(
         totalIncome: 100,
         totalExpenses: 40,
@@ -50,10 +49,7 @@ void main() {
         ],
       );
 
-      // NOTE: FinanceSummary.props omits avgCheck and topProducts, so this
-      // equality holds even though the two instances are visibly different.
-      // Flagged in report as a possible bug — not fixed per task scope.
-      expect(a, equals(b));
+      expect(a, isNot(equals(b)));
     });
 
     test('instances differing by totalIncome are not equal', () {

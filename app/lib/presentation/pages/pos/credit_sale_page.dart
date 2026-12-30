@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
+import '../../../core/utils/phone_number.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/theme_extensions.dart';
 import '../../../core/utils/money.dart';
@@ -20,6 +21,7 @@ import '../../blocs/customer/customer_list_state.dart';
 import '../../blocs/store/store_bloc.dart';
 import '../../blocs/store/store_state.dart';
 import '../../l10n/app_message_l10n.dart';
+import '../../l10n/phone_l10n.dart';
 import '../../widgets/common/app_button.dart';
 import '../../widgets/common/app_card.dart';
 import '../../widgets/common/app_text_field.dart';
@@ -472,6 +474,7 @@ class _CreateCustomerDialogContent extends StatefulWidget {
 
 class _CreateCustomerDialogContentState
     extends State<_CreateCustomerDialogContent> {
+  final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _phoneController = TextEditingController();
 
@@ -489,13 +492,17 @@ class _CreateCustomerDialogContentState
         context.watch<CustomerListBloc>().state is CustomerFormLoading;
     return AlertDialog(
       title: Text(l10n.newCustomer),
-      content: Column(
+      content: Form(
+        key: _formKey,
+        child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           AppTextField(
             controller: _nameController,
             label: l10n.name,
             prefixIcon: Icons.person_outline,
+            validator: (v) =>
+                (v ?? '').trim().isEmpty ? l10n.enterName : null,
           ),
           const SizedBox(height: 12),
           AppTextField(
@@ -503,8 +510,10 @@ class _CreateCustomerDialogContentState
             label: l10n.phoneLabel,
             prefixIcon: Icons.phone_outlined,
             keyboardType: TextInputType.phone,
+            validator: (v) => phoneFieldError(l10n, v),
           ),
         ],
+        ),
       ),
       actions: [
         TextButton(
@@ -515,15 +524,15 @@ class _CreateCustomerDialogContentState
           onPressed: isSaving
               ? null
               : () {
+                  if (!_formKey.currentState!.validate()) return;
                   final name = _nameController.text.trim();
-                  if (name.isEmpty) return;
-                  final phone = _phoneController.text.trim();
+                  final phone = normalizePhone(_phoneController.text);
                   context.read<CustomerListBloc>().add(
                         CustomerCreateRequested(
                           storeId: widget.storeId,
                           data: {
                             'name': name,
-                            if (phone.isNotEmpty) 'phone': phone,
+                            'phone': ?phone,
                           },
                         ),
                       );

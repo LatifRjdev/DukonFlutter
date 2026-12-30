@@ -34,5 +34,18 @@ class Store extends Equatable {
   bool can(String permission) => permissions?.contains(permission) ?? true;
 
   @override
-  List<Object?> get props => [id, ownerId, name, category, currency, address, phone, logoUrl, isActive, permissions];
+  List<Object?> get props => [
+        id,
+        ownerId,
+        name,
+        category,
+        currency,
+        address,
+        phone,
+        logoUrl,
+        settings,
+        isActive,
+        createdAt,
+        permissions,
+      ];
 }

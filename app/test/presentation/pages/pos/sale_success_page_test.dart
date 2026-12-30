@@ -10,6 +10,7 @@ import 'package:dio/dio.dart' show Options, RequestOptions, Response;
 import 'package:dukonpro/core/network/dio_client.dart';
 import 'package:dukonpro/core/services/thermal_printer_service.dart';
 import 'package:dukonpro/core/theme/app_theme.dart';
+import 'package:dukonpro/core/router/home_tab.dart';
 import 'package:dukonpro/domain/entities/product.dart';
 import 'package:dukonpro/domain/entities/sale.dart';
 import 'package:dukonpro/injection.dart';
@@ -22,6 +23,7 @@ import 'package:dukonpro/presentation/pages/pos/sale_success_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../../fixtures/mock_blocs.dart';
@@ -34,6 +36,8 @@ class _FakeThermalPrinterService extends Fake implements ThermalPrinterService {
 }
 
 class _FakeDioClient extends Fake implements DioClient {
+  Object? answer;
+
   @override
   Future<Response<T>> post<T>(
     String path, {
@@ -41,7 +45,11 @@ class _FakeDioClient extends Fake implements DioClient {
     Map<String, dynamic>? queryParameters,
     Options? options,
   }) async =>
-      Response<T>(requestOptions: RequestOptions(path: path), statusCode: 200);
+      Response<T>(
+        requestOptions: RequestOptions(path: path),
+        statusCode: 200,
+        data: answer as T?,
+      );
 }
 
 Sale _fakeSale() => Sale(
@@ -133,6 +141,83 @@ void main() {
       // dispatch happened once (in initState), not on every rebuild.
       verify(() => cartBloc.add(any(that: isA<CartCleared>()))).called(1);
     });
+  });
+
+  group('after a sale', () {
+    Object? opened;
+
+    Future<void> pump(WidgetTester tester) async {
+      final storeBloc = MockStoreBloc();
+      final cartBloc = MockCartBloc();
+      when(() => storeBloc.state).thenReturn(fakeStoreLoaded());
+      when(() => cartBloc.state).thenReturn(const CartState());
+      final router = GoRouter(
+        initialLocation: '/done',
+        routes: [
+          GoRoute(
+            path: '/done',
+            builder: (_, _) => SaleSuccessPage(sale: _fakeSale()),
+          ),
+          GoRoute(
+            path: '/home',
+            builder: (_, state) {
+              opened = state.extra;
+              return const Scaffold(body: Text('home'));
+            },
+          ),
+        ],
+      );
+      await tester.pumpWidget(MultiBlocProvider(
+        providers: [
+          BlocProvider<StoreBloc>.value(value: storeBloc),
+          BlocProvider<CartBloc>.value(value: cartBloc),
+        ],
+        child: MaterialApp.router(
+          routerConfig: router,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: const Locale('ru'),
+        ),
+      ));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('should go back to the till for a new sale', (tester) async {
+      await pump(tester);
+      await tester.ensureVisible(find.text('Новая продажа'));
+      await tester.tap(find.text('Новая продажа'));
+      await tester.pumpAndSettle();
+
+      expect((opened as HomeTab).index, 2);
+    });
+
+    for (final (answer, message) in [
+      ({'sent': true}, 'Чек отправлен в Telegram'),
+      ({'sent': false, 'reason': 'BOT_DISABLED'}, 'Бот магазина не подключён'),
+      (
+        {'sent': false, 'reason': 'CUSTOMER_NOT_LINKED'},
+        'Покупатель не подключён к боту магазина'
+      ),
+      ({'sent': false, 'reason': 'FAILED'}, 'Не удалось отправить чек'),
+      // A server that does not yet say.
+      (null, 'Чек отправлен в Telegram'),
+    ]) {
+      testWidgets('should say "$message" when the answer is $answer',
+          (tester) async {
+        (sl<DioClient>() as _FakeDioClient).answer = answer;
+        await pump(tester);
+        final button = find.byIcon(Icons.send_outlined);
+        await tester.ensureVisible(button);
+        await tester.tap(button);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Telegram'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
+
+        expect(find.textContaining(message), findsOneWidget);
+        await tester.pumpAndSettle();
+      });
+    }
   });
 
   group('SaleSuccessPage empties a populated cart end-to-end (real bloc) '

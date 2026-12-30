@@ -215,6 +215,19 @@ void main() {
       tester.takeException();
     }
 
+    testWidgets('should add the country code to the phone', (tester) async {
+      await tester.pumpWidget(buildTestWidget(
+        customerListBloc: customerListBloc,
+        customerDetailBloc: customerDetailBloc,
+        customerId: 'cust-1',
+        existingCustomer: existingCustomer,
+      ));
+      await tester.enterText(find.byType(TextField).at(1), '927001122');
+      await save(tester);
+
+      expect(fakeRepository.sent?['phone'], '+992927001122');
+    });
+
     testWidgets('should show the birthday and send it back as a plain date',
         (tester) async {
       await tester.pumpWidget(buildTestWidget(

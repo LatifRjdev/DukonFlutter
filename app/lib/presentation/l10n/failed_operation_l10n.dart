@@ -14,6 +14,7 @@ extension FailedOperationL10n on SyncQueueItem {
         'customer' => l10n.customer,
         'supplier' => l10n.supplier,
         'shift' => l10n.offlineOperationShift,
+        'expense' => l10n.expense,
         'stock_movement' => l10n.offlineOperationStock,
         'debt_payment' => l10n.offlineOperationDebtPayment,
         'supplier_debt_payment' => l10n.offlineOperationSupplierPayment,

@@ -2,13 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/utils/money.dart';
+import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/theme_extensions.dart';
+import '../../../core/utils/phone_number.dart';
+import '../../../domain/entities/investment.dart';
 import '../../../injection.dart';
 import '../../blocs/investment/investment_bloc.dart';
 import '../../blocs/investment/investment_event.dart';
 import '../../blocs/investment/investment_state.dart';
 import '../../l10n/app_message_l10n.dart';
+import '../../l10n/phone_l10n.dart';
 import '../../widgets/common/app_button.dart';
 import '../../widgets/common/app_text_field.dart';
 import '../../widgets/common/app_snackbar.dart';
@@ -16,9 +20,12 @@ import 'package:dukonpro/l10n/app_localizations.dart';
 
 class AddInvestmentPage extends StatefulWidget {
   final String storeId;
+
+  /// The investment to change, or null to add one.
+  final Investment? investment;
   /// Optional clock for deterministic golden tests. Defaults to [DateTime.now].
   final DateTime Function()? now;
-  const AddInvestmentPage({super.key, required this.storeId, this.now});
+  const AddInvestmentPage({super.key, required this.storeId, this.investment, this.now});
   @override
   State<AddInvestmentPage> createState() => _AddInvestmentPageState();
 }
@@ -33,13 +40,27 @@ class _AddInvestmentPageState extends State<AddInvestmentPage> {
   final _investorPhoneController = TextEditingController();
   late DateTime _startDate;
   DateTime? _endDate;
+  String _status = 'ACTIVE';
 
   DateTime _now() => (widget.now ?? DateTime.now)();
 
   @override
   void initState() {
     super.initState();
-    _startDate = _now();
+    final investment = widget.investment;
+    _startDate = investment?.startDate ?? _now();
+    if (investment == null) return;
+    _endDate = investment.endDate;
+    _status = investment.status;
+    _nameController.text = investment.name;
+    _descriptionController.text = investment.description ?? '';
+    _amountController.text = moneyInputText(investment.amount);
+    final returnAmount = investment.returnAmount;
+    if (returnAmount != null) {
+      _returnAmountController.text = moneyInputText(returnAmount);
+    }
+    _investorNameController.text = investment.investorName;
+    _investorPhoneController.text = investment.investorPhone ?? '';
   }
 
   @override
@@ -92,23 +113,51 @@ class _AddInvestmentPageState extends State<AddInvestmentPage> {
 
     final returnAmount = tryParseAmount(_returnAmountController.text);
 
-    ctx.read<InvestmentBloc>().add(InvestmentCreateRequested(
-      storeId: widget.storeId,
-      data: {
-        'name': _nameController.text,
-        'description': _descriptionController.text.isEmpty
-            ? null
-            : _descriptionController.text,
-        'amount': amount,
-        'returnAmount': ?returnAmount,
-        'investorName': _investorNameController.text,
-        'investorPhone': _investorPhoneController.text.isEmpty
-            ? null
-            : _investorPhoneController.text,
-        'startDate': _startDate.toIso8601String(),
-        if (_endDate != null) 'endDate': _endDate!.toIso8601String(),
-      },
-    ));
+    final investment = widget.investment;
+    final data = {
+      'name': _nameController.text,
+      'description': _descriptionController.text.isEmpty
+          ? null
+          : _descriptionController.text,
+      'amount': amount,
+      // Emptied in an investment that had one: null takes it away.
+      if (returnAmount != null || investment != null)
+        'returnAmount': returnAmount,
+      'investorName': _investorNameController.text,
+      'investorPhone': normalizePhone(_investorPhoneController.text),
+      'startDate': _startDate.toUtc().toIso8601String(),
+      if (_endDate != null) 'endDate': _endDate!.toUtc().toIso8601String(),
+      if (investment != null) 'status': _status,
+    };
+    ctx.read<InvestmentBloc>().add(investment == null
+        ? InvestmentCreateRequested(storeId: widget.storeId, data: data)
+        : InvestmentUpdateRequested(
+            storeId: widget.storeId, id: investment.id, data: data));
+  }
+
+  Future<void> _confirmDelete(BuildContext ctx, Investment investment) async {
+    final l10n = AppLocalizations.of(ctx)!;
+    final confirmed = await showDialog<bool>(
+      context: ctx,
+      builder: (dialog) => AlertDialog(
+        title: Text(l10n.investmentDeleteTitle),
+        content: Text(l10n.actionCannotBeUndone),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog),
+            child: Text(l10n.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, true),
+            child: Text(l10n.delete,
+                style: const TextStyle(color: AppColors.error)),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !ctx.mounted) return;
+    ctx.read<InvestmentBloc>().add(InvestmentDeleteRequested(
+        storeId: widget.storeId, id: investment.id));
   }
 
   String _formatDate(DateTime date) {
@@ -123,7 +172,19 @@ class _AddInvestmentPageState extends State<AddInvestmentPage> {
       child: Builder(
         builder: (context) {
           return Scaffold(
-            appBar: AppBar(title: Text(l10n.investmentAddPageTitle)),
+            appBar: AppBar(
+              title: Text(widget.investment == null
+                  ? l10n.investmentAddPageTitle
+                  : l10n.investmentEditPageTitle),
+              actions: [
+                if (widget.investment case final investment?)
+                  IconButton(
+                    icon: const Icon(Icons.delete_outline),
+                    tooltip: l10n.delete,
+                    onPressed: () => _confirmDelete(context, investment),
+                  ),
+              ],
+            ),
             body: BlocListener<InvestmentBloc, InvestmentState>(
               listener: (context, state) {
                 if (state is InvestmentActionSuccess) {
@@ -164,9 +225,9 @@ class _AddInvestmentPageState extends State<AddInvestmentPage> {
                         prefixIcon: Icons.attach_money,
                         validator: (v) {
                           if (v == null || v.isEmpty) return l10n.amountRequired;
-                          if (tryParseAmount(v) == null) {
-                            return l10n.invalidAmount;
-                          }
+                          final amount = tryParseAmount(v);
+                          if (amount == null) return l10n.invalidAmount;
+                          if (amount <= 0) return l10n.amountMustBePositive;
                           return null;
                         },
                       ),
@@ -176,6 +237,10 @@ class _AddInvestmentPageState extends State<AddInvestmentPage> {
                         label: l10n.investmentReturnAmountLabel,
                         keyboardType: TextInputType.number,
                         prefixIcon: Icons.money,
+                        validator: (v) =>
+                            v == null || v.isEmpty || tryParseAmount(v) != null
+                                ? null
+                                : l10n.invalidAmount,
                       ),
                       const SizedBox(height: AppConstants.spacingMd),
                       AppTextField(
@@ -195,6 +260,7 @@ class _AddInvestmentPageState extends State<AddInvestmentPage> {
                         label: l10n.investmentInvestorPhoneLabel,
                         keyboardType: TextInputType.phone,
                         prefixIcon: Icons.phone_outlined,
+                        validator: (v) => phoneFieldError(l10n, v),
                       ),
                       const SizedBox(height: AppConstants.spacingMd),
                       Text(l10n.investmentStartDateLabel,
@@ -264,6 +330,29 @@ class _AddInvestmentPageState extends State<AddInvestmentPage> {
                           ),
                         ),
                       ),
+                      if (widget.investment != null) ...[
+                        const SizedBox(height: AppConstants.spacingMd),
+                        Text(l10n.investmentStatusLabel,
+                            style: const TextStyle(
+                                fontWeight: FontWeight.w600, fontSize: 14)),
+                        const SizedBox(height: AppConstants.spacingSm),
+                        Wrap(
+                          spacing: AppConstants.spacingSm,
+                          children: [
+                            for (final (value, label) in [
+                              ('ACTIVE', l10n.investmentStatusActive),
+                              ('COMPLETED', l10n.investmentStatusCompleted),
+                              ('CANCELLED', l10n.investmentStatusCancelled),
+                            ])
+                              ChoiceChip(
+                                label: Text(label),
+                                selected: _status == value,
+                                onSelected: (_) =>
+                                    setState(() => _status = value),
+                              ),
+                          ],
+                        ),
+                      ],
                       const SizedBox(height: AppConstants.spacingXl),
                       BlocBuilder<InvestmentBloc, InvestmentState>(
                         builder: (context, state) {

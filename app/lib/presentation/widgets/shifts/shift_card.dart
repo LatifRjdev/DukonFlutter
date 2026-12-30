@@ -6,6 +6,7 @@ import '../../../core/constants/app_constants.dart';
 import '../../../domain/entities/shift.dart';
 import '../common/app_card.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
+import '../../l10n/count_words_l10n.dart';
 
 class ShiftCard extends StatelessWidget {
   final ShiftModel shift;
@@ -108,7 +109,8 @@ class ShiftCard extends StatelessWidget {
                     style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
                   ),
                   Text(
-                    l10n.shiftCardSalesCountLine('${shift.salesCount}'),
+                    l10n.shiftCardSalesCountLine('${shift.salesCount}',
+                        saleWord(l10n, shift.salesCount)),
                     style: TextStyle(fontSize: 12, color: context.textSecondary),
                   ),
                 ],

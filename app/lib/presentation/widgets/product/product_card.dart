@@ -3,6 +3,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/theme_extensions.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/utils/photo_url.dart';
 import '../../../domain/entities/product.dart';
 
 class ProductCard extends StatelessWidget {
@@ -45,7 +46,7 @@ class ProductCard extends StatelessWidget {
                           top: Radius.circular(AppConstants.radiusLg),
                         ),
                         child: Image.network(
-                          product.imageUrl!,
+                          photoUrl(product.imageUrl!),
                           fit: BoxFit.cover,
                           errorBuilder: (_, _, _) => _buildImagePlaceholder(context),
                         ),

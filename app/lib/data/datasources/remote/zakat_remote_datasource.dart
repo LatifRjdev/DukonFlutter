@@ -124,6 +124,7 @@ class ZakatRemoteDatasourceImpl implements ZakatRemoteDatasource {
     final breakdown = json['breakdown'] as Map<String, dynamic>? ?? {};
     return ZakatCalculation(
       stockValue: (breakdown['inventoryValue'] as num?)?.toDouble() ?? 0,
+      cashOnHand: (breakdown['cashOnHand'] as num?)?.toDouble() ?? 0,
       receivables: (breakdown['receivables'] as num?)?.toDouble() ?? 0,
       payables: (breakdown['payables'] as num?)?.toDouble() ?? 0,
       netAssets: (json['netAssets'] as num?)?.toDouble() ?? 0,

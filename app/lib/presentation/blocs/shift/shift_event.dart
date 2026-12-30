@@ -25,9 +25,17 @@ class CloseShift extends ShiftEvent {
   final String storeId;
   final String shiftId;
   final double closingCash;
-  const CloseShift({required this.storeId, required this.shiftId, required this.closingCash});
+
+  /// Cash taken out of the drawer during the shift.
+  final double cashWithdrawals;
+  const CloseShift({
+    required this.storeId,
+    required this.shiftId,
+    required this.closingCash,
+    this.cashWithdrawals = 0,
+  });
   @override
-  List<Object?> get props => [storeId, shiftId, closingCash];
+  List<Object?> get props => [storeId, shiftId, closingCash, cashWithdrawals];
 }
 
 class LoadShifts extends ShiftEvent {

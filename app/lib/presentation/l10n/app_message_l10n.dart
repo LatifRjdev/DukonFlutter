@@ -27,6 +27,13 @@ extension AppMessageL10n on AppMessage {
     AppMessage.wrongPassword => l10n.wrongPassword,
     AppMessage.wrongCode => l10n.wrongCode,
     AppMessage.noRecoveryEmail => l10n.forgotPasswordNoEmail,
+    AppMessage.barcodeTaken => l10n.errorBarcodeTaken,
+    AppMessage.skuTaken => l10n.errorSkuTaken,
+    AppMessage.fileTooLarge => l10n.errorFileTooLarge,
+    AppMessage.importNotExcel => l10n.importProductsNotExcelError,
+    AppMessage.importEmpty => l10n.importProductsEmptyError,
+    AppMessage.importTooMuch => l10n.importProductsTooMuchError,
+    AppMessage.importTooComplex => l10n.importProductsTooComplexError,
     AppMessage.accountDeletionStaffRemain => l10n.deleteAccountStaffRemain,
 
     // Successes. Six of these keys already existed; `passwordChanged`
@@ -37,6 +44,7 @@ extension AppMessageL10n on AppMessage {
     AppMessage.recoveryEmailConfirmed => l10n.recoveryEmailConfirmed,
     AppMessage.passwordChanged => l10n.passwordChanged,
     AppMessage.expenseAdded => l10n.expenseAdded,
+    AppMessage.expenseSavedOffline => l10n.expenseSavedOffline,
     AppMessage.expenseUpdated => l10n.expenseUpdated,
     AppMessage.expenseDeleted => l10n.expenseDeleted,
     AppMessage.paymentRecorded => l10n.paymentRecorded,

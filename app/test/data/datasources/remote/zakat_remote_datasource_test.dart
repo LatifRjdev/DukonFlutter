@@ -35,6 +35,7 @@ void main() {
         (_) async => resp({
           'breakdown': {
             'inventoryValue': 5000,
+            'cashOnHand': 500,
             'receivables': 300,
             'payables': 100,
           },
@@ -49,6 +50,7 @@ void main() {
       final calc = await ds.calculate('store-1');
 
       expect(calc.stockValue, 5000);
+      expect(calc.cashOnHand, 500);
       expect(calc.receivables, 300);
       expect(calc.payables, 100);
       expect(calc.netAssets, 5200);

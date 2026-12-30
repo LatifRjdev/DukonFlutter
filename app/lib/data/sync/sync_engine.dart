@@ -246,6 +246,14 @@ class SyncEngine {
         }
         return ApiEndpoints.supplier(storeId, supplierId);
 
+      case 'expense':
+        if (parts.length < 2) return null;
+        final storeId = parts[0];
+        if (item.operation == 'CREATE') {
+          return ApiEndpoints.expenses(storeId);
+        }
+        return ApiEndpoints.expense(storeId, parts[1]);
+
       case 'store':
         if (item.operation == 'CREATE') {
           return ApiEndpoints.stores;

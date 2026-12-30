@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/theme_extensions.dart';
 import '../../../core/constants/app_constants.dart';
@@ -8,10 +7,12 @@ import '../../blocs/debt/debt_bloc.dart';
 import '../../blocs/debt/debt_event.dart';
 import '../../blocs/debt/debt_state.dart';
 import '../../l10n/app_message_l10n.dart';
+import '../../utils/launch_contact.dart';
 import '../../widgets/common/app_snackbar.dart';
 import '../../widgets/common/app_card.dart';
 import '../../widgets/debt/payment_form.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
+import '../../../core/utils/formatters.dart';
 
 class CustomerDebtsPage extends StatefulWidget {
   final String storeId;
@@ -43,10 +44,7 @@ class _CustomerDebtsPageState extends State<CustomerDebtsPage> {
       AppSnackbar.info(context, AppLocalizations.of(context)!.snackNoPhoneNumber);
       return;
     }
-    final uri = Uri(scheme: 'tel', path: widget.customerPhone);
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(uri);
-    }
+    await launchCall(context, widget.customerPhone!);
   }
 
   bool _isOverdue(String? dateStr) {
@@ -192,7 +190,7 @@ class _CustomerDebtsPageState extends State<CustomerDebtsPage> {
                               children: [
                                 Text(l10n.totalTjsLine(total.toStringAsFixed(2)), style: TextStyle(fontSize: 13, color: context.textSecondary)),
                                 if (date.isNotEmpty)
-                                  Text(date.substring(0, 10), style: TextStyle(fontSize: 12, color: context.textSecondary)),
+                                  Text(Formatters.date(DateTime.parse(date).toLocal()), style: TextStyle(fontSize: 12, color: context.textSecondary)),
                               ],
                             ),
                             const SizedBox(height: AppConstants.spacingSm),

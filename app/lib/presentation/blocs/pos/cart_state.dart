@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:equatable/equatable.dart';
 
 import '../../../core/utils/money.dart';
@@ -78,10 +80,10 @@ class CartState extends Equatable {
 
   double get discountAmount {
     if (subtotal < discountMinTotal) return 0;
-    if (discountType == 'PERCENTAGE') {
-      return roundMoney(subtotal * discount / 100);
-    }
-    return roundMoney(discount);
+    final amount =
+        discountType == 'PERCENTAGE' ? subtotal * discount / 100 : discount;
+    // A line may be taken out after the discount was given.
+    return roundMoney(min(amount, subtotal));
   }
 
   // The server works the price out in this order too: the cashier's discount,
@@ -149,6 +151,7 @@ class CartState extends Equatable {
         discountType,
         discountMinTotal,
         customerId,
+        customerName,
         customerLoyaltyPoints,
         loyaltyPointValue,
         redemptionPoints,

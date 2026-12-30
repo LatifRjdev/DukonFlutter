@@ -14,6 +14,7 @@ import '../../blocs/store/store_state.dart';
 import '../../l10n/app_message_l10n.dart';
 import '../../widgets/common/app_chip.dart';
 import '../../widgets/common/app_error_widget.dart';
+import '../../widgets/common/header_back_button.dart';
 import '../../widgets/common/glass_card.dart';
 import '../../../core/router/route_names.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
@@ -107,12 +108,13 @@ class _FinanceDashboardPageState extends State<FinanceDashboardPage> {
                 padding: const EdgeInsets.fromLTRB(16, 8, 8, 0),
                 child: Row(
                   children: [
+                    const HeaderBackButton(),
                     Text(l10n.finances,
                       style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
                     const Spacer(),
                     IconButton(
                       tooltip: l10n.a11yOpenReports,
-                      icon: const Icon(Icons.file_download_outlined),
+                      icon: const Icon(Icons.bar_chart),
                       onPressed: () {
                         final storeState = context.read<StoreBloc>().state;
                         final storeId = storeState is StoreLoaded

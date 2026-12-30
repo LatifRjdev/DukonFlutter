@@ -2,6 +2,9 @@ import 'package:equatable/equatable.dart';
 
 class ZakatCalculation extends Equatable {
   final double stockValue;
+
+  /// Typed in the zakat settings; the server counts it among the assets.
+  final double cashOnHand;
   final double receivables;
   final double payables;
   final double netAssets;
@@ -12,6 +15,7 @@ class ZakatCalculation extends Equatable {
 
   const ZakatCalculation({
     required this.stockValue,
+    this.cashOnHand = 0,
     required this.receivables,
     required this.payables,
     required this.netAssets,
@@ -22,5 +26,15 @@ class ZakatCalculation extends Equatable {
   });
 
   @override
-  List<Object?> get props => [stockValue, netAssets, zakatDue, isAboveNisab, zakatRate];
+  List<Object?> get props => [
+        stockValue,
+        cashOnHand,
+        receivables,
+        payables,
+        netAssets,
+        nisabAmount,
+        zakatDue,
+        isAboveNisab,
+        zakatRate,
+      ];
 }

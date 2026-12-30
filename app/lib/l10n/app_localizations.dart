@@ -340,6 +340,24 @@ abstract class AppLocalizations {
   /// **'Конфликт — объект уже существует'**
   String get errorConflict;
 
+  /// No description provided for @errorBarcodeTaken.
+  ///
+  /// In ru, this message translates to:
+  /// **'Товар с таким штрихкодом уже есть'**
+  String get errorBarcodeTaken;
+
+  /// No description provided for @errorSkuTaken.
+  ///
+  /// In ru, this message translates to:
+  /// **'Товар с таким артикулом уже есть'**
+  String get errorSkuTaken;
+
+  /// No description provided for @errorFileTooLarge.
+  ///
+  /// In ru, this message translates to:
+  /// **'Файл слишком большой: можно до 5 МБ'**
+  String get errorFileTooLarge;
+
   /// Error for a 429 — the client is rate limited. AppMessage vocabulary
   ///
   /// In ru, this message translates to:
@@ -375,6 +393,12 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Сохранено'**
   String get saved;
+
+  /// Shown where a customer would be named and there is none — the till's customer picker and a delivery. Generic, unprefixed
+  ///
+  /// In ru, this message translates to:
+  /// **'Без клиента'**
+  String get noCustomer;
 
   /// No data available
   ///
@@ -850,6 +874,24 @@ abstract class AppLocalizations {
   /// **'Активный'**
   String get myStoresActiveStatus;
 
+  /// My-stores edit sheet: the button only the owner sees; opens the confirmation titled `myStoresDeleteTitle`
+  ///
+  /// In ru, this message translates to:
+  /// **'Удалить магазин'**
+  String get myStoresDeleteAction;
+
+  /// My-stores: title of the delete confirmation; the question form of `myStoresDeleteAction`
+  ///
+  /// In ru, this message translates to:
+  /// **'Удалить магазин?'**
+  String get myStoresDeleteTitle;
+
+  /// My-stores: body of the delete confirmation, naming the store
+  ///
+  /// In ru, this message translates to:
+  /// **'Магазин «{name}» пропадёт у вас и у сотрудников вместе с товарами, продажами и отчётами. Вернуть его в приложении нельзя.'**
+  String myStoresDeleteBody(String name);
+
   /// Products section title
   ///
   /// In ru, this message translates to:
@@ -946,6 +988,18 @@ abstract class AppLocalizations {
   /// **'Товар сохранён. Синхронизация в фоне.'**
   String get addProductSavedSyncingMessage;
 
+  /// No description provided for @addProductSavedMessage.
+  ///
+  /// In ru, this message translates to:
+  /// **'Товар сохранён'**
+  String get addProductSavedMessage;
+
+  /// No description provided for @addProductSavedWithoutPhotoMessage.
+  ///
+  /// In ru, this message translates to:
+  /// **'Товар сохранён, но без фото: оно загружается только через интернет. Добавьте его позже'**
+  String get addProductSavedWithoutPhotoMessage;
+
   /// Generic 'Add photo' call-to-action inside an empty image upload zone (add-product step 1) — distinct from `a11yUploadPhoto` ("Загрузить фото", the screen-reader label on that same zone) and `editProfileChangePhotoLabel` ("Изменить фото", replacing an existing photo)
   ///
   /// In ru, this message translates to:
@@ -975,6 +1029,24 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'товаров'**
   String get productCountMany;
+
+  /// The word after a number of sales, see saleWord()
+  ///
+  /// In ru, this message translates to:
+  /// **'продажа'**
+  String get saleCountOne;
+
+  /// The word after a number of sales, see saleWord()
+  ///
+  /// In ru, this message translates to:
+  /// **'продажи'**
+  String get saleCountFew;
+
+  /// The word after a number of sales, see saleWord()
+  ///
+  /// In ru, this message translates to:
+  /// **'продаж'**
+  String get saleCountMany;
 
   /// Generic bare 'Name' field/column label (e.g. table column header, form field for a category/supplier/investment/discount name) — distinct from `name` ("Имя", a person's name) and `productName` ("Название товара", the fuller product-specific label)
   ///
@@ -1101,6 +1173,12 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Некорректная сумма'**
   String get invalidAmount;
+
+  /// Generic validation error for an amount field holding zero or less — unprefixed and shared across forms (add-expense, payroll adjustment)
+  ///
+  /// In ru, this message translates to:
+  /// **'Сумма должна быть больше 0'**
+  String get amountMustBePositive;
 
   /// Generic validation error shown when an entered amount exceeds the allowed maximum for the field (e.g. debt payment can't exceed the remaining debt); placeholder is a pre-formatted String
   ///
@@ -1297,7 +1375,7 @@ abstract class AppLocalizations {
   /// Import products screen — instructions shown before a file is picked
   ///
   /// In ru, this message translates to:
-  /// **'Загрузите список товаров из Excel или CSV файла.\nСкачайте шаблон для правильного формата.'**
+  /// **'Загрузите список товаров из файла Excel (.xlsx).\nСкачайте шаблон для правильного формата.'**
   String get importProductsSubtitle;
 
   /// Import products screen — button to open the file picker
@@ -1365,6 +1443,36 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'...и ещё {count}'**
   String importProductsMoreErrorsCount(String count);
+
+  /// No description provided for @importProductsNotExcelError.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось открыть файл. Сохраните таблицу в формате Excel (.xlsx) и загрузите её снова'**
+  String get importProductsNotExcelError;
+
+  /// No description provided for @importProductsEmptyError.
+  ///
+  /// In ru, this message translates to:
+  /// **'В файле нет товаров. Заполните шаблон и загрузите его снова'**
+  String get importProductsEmptyError;
+
+  /// No description provided for @importProductsTooMuchError.
+  ///
+  /// In ru, this message translates to:
+  /// **'В файле слишком много данных. Оставьте только список товаров, до 1000 строк'**
+  String get importProductsTooMuchError;
+
+  /// No description provided for @importProductsTooComplexError.
+  ///
+  /// In ru, this message translates to:
+  /// **'Таблицу не удалось прочитать из-за сложного оформления. Скопируйте товары в наш шаблон и загрузите его'**
+  String get importProductsTooComplexError;
+
+  /// Shown when no app on the phone can open the downloaded xlsx template; the share sheet opens next
+  ///
+  /// In ru, this message translates to:
+  /// **'Шаблон скачан, но на телефоне нет программы для таблиц. Перешлите файл туда, где есть Excel'**
+  String get importProductsTemplateSaved;
 
   /// Scan barcode action
   ///
@@ -1708,12 +1816,6 @@ abstract class AppLocalizations {
   /// **'Смешанная'**
   String get paymentMixedShort;
 
-  /// No description provided for @posCheckoutNoCustomerOption.
-  ///
-  /// In ru, this message translates to:
-  /// **'Без клиента'**
-  String get posCheckoutNoCustomerOption;
-
   /// No description provided for @posCheckoutSearchHint.
   ///
   /// In ru, this message translates to:
@@ -1747,7 +1849,7 @@ abstract class AppLocalizations {
   /// No description provided for @posCheckoutPointsRedeemPreview.
   ///
   /// In ru, this message translates to:
-  /// **'{points} баллов = -{value} сом'**
+  /// **'{points} баллов = -{value} TJS'**
   String posCheckoutPointsRedeemPreview(String points, String value);
 
   /// No description provided for @posCheckoutPointsAvailableInline.
@@ -1771,8 +1873,26 @@ abstract class AppLocalizations {
   /// No description provided for @posCheckoutDiscountPreview.
   ///
   /// In ru, this message translates to:
-  /// **'Скидка: -{amount} сом'**
+  /// **'Скидка: -{amount} TJS'**
   String posCheckoutDiscountPreview(String amount);
+
+  /// Error under the amount in the till's discount dialog, for more than 100 % or more than the receipt comes to
+  ///
+  /// In ru, this message translates to:
+  /// **'Скидка не может быть больше суммы чека'**
+  String get posCheckoutDiscountTooBig;
+
+  /// Asked at the till before a sale whose discount leaves nothing to pay
+  ///
+  /// In ru, this message translates to:
+  /// **'Отдать бесплатно?'**
+  String get posCheckoutFreeSaleTitle;
+
+  /// Body of the dialog titled posCheckoutFreeSaleTitle
+  ///
+  /// In ru, this message translates to:
+  /// **'Скидка равна сумме чека: покупатель ничего не заплатит.'**
+  String get posCheckoutFreeSaleBody;
 
   /// No description provided for @posCheckoutDiscountPercentHint.
   ///
@@ -1885,13 +2005,13 @@ abstract class AppLocalizations {
   /// Sale-success screen — receipt body shared via the WhatsApp option of the share sheet. Newline-separated (receipt number on the first line, total on the second), because WhatsApp preserves line breaks. Distinct from `saleSuccessReceiptShareTextSms`, which carries the same information comma-separated on a single line for SMS. {receiptNo} is the receipt number, {total} the total formatted to two decimals.
   ///
   /// In ru, this message translates to:
-  /// **'Чек #{receiptNo}\nИтого: {total} сом.'**
+  /// **'Чек #{receiptNo}\nИтого: {total} TJS'**
   String saleSuccessReceiptShareTextWhatsapp(String receiptNo, String total);
 
   /// Sale-success screen — receipt body shared via the SMS option of the share sheet. Single line, comma-separated, to stay compact in an SMS. Distinct from `saleSuccessReceiptShareTextWhatsapp`, which is the same information split across two lines with a newline. {receiptNo} is the receipt number, {total} the total formatted to two decimals.
   ///
   /// In ru, this message translates to:
-  /// **'Чек #{receiptNo}, Итого: {total} сом.'**
+  /// **'Чек #{receiptNo}, Итого: {total} TJS'**
   String saleSuccessReceiptShareTextSms(String receiptNo, String total);
 
   /// Receipt number label
@@ -2035,8 +2155,8 @@ abstract class AppLocalizations {
   /// Stats banner above the sales list — sale count and total amount, both pre-formatted strings
   ///
   /// In ru, this message translates to:
-  /// **'{count} продаж  |  {amount}'**
-  String salesHistoryStatsLine(String count, String amount);
+  /// **'{count} {word}  |  {amount}'**
+  String salesHistoryStatsLine(String count, String word, String amount);
 
   /// Shown when the sales import parser skipped rows (BUG #28 warning banner); `word` is the already-pluralized Russian noun form (записей/запись/записи), pre-formatted at the call site via _pluralRecord
   ///
@@ -2047,8 +2167,12 @@ abstract class AppLocalizations {
   /// Sales-history list row's second line — customer name (or the retail-customer fallback, reusing `transactionDetailRetailCustomerFallback`) bullet-separated from the item count
   ///
   /// In ru, this message translates to:
-  /// **'{customer}  •  {itemsCount} товаров'**
-  String salesHistorySaleSummaryLine(String customer, String itemsCount);
+  /// **'{customer}  •  {itemsCount} {word}'**
+  String salesHistorySaleSummaryLine(
+    String customer,
+    String itemsCount,
+    String word,
+  );
 
   /// Russian singular form of 'record(s)', used in the skipped-rows warning on the sales-history import screen
   ///
@@ -2085,6 +2209,12 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'{quantity} шт × {price}'**
   String transactionDetailItemQtyLine(String quantity, String price);
+
+  /// Receipt card: the sum handed back so far. Distinct from `returned`, the status of a whole sale
+  ///
+  /// In ru, this message translates to:
+  /// **'Возвращено'**
+  String get transactionDetailRefundedLabel;
 
   /// Sale status badge — 'Returned' (masculine form, agrees with 'чек'). Distinct from `returned` ("Возвращена", feminine form used elsewhere) — different grammatical gender, do not merge.
   ///
@@ -2314,11 +2444,23 @@ abstract class AppLocalizations {
   /// **'Приход'**
   String get intakeType;
 
-  /// Stock movement type — goods leaving (OUT/sold), bare short form. Distinct from `expense` ("Расход", a financial-ledger transaction-type fallback label used in balance_page.dart) — identical Russian spelling, different domain; do not merge.
+  /// Row title in a product's stock history: units sold. Differs from `sale`, the name of the document
   ///
   /// In ru, this message translates to:
-  /// **'Расход'**
-  String get outflowType;
+  /// **'Продано'**
+  String get movementSale;
+
+  /// No description provided for @movementReturn.
+  ///
+  /// In ru, this message translates to:
+  /// **'Возврат от покупателя'**
+  String get movementReturn;
+
+  /// No description provided for @movementTransfer.
+  ///
+  /// In ru, this message translates to:
+  /// **'Перемещение'**
+  String get movementTransfer;
 
   /// Supplier label
   ///
@@ -2671,14 +2813,14 @@ abstract class AppLocalizations {
   /// Stock levels action tile subtitle (no low-stock items)
   ///
   /// In ru, this message translates to:
-  /// **'{count} товаров'**
-  String dashboardStockSubtitle(String count);
+  /// **'{count} {word}'**
+  String dashboardStockSubtitle(String count, String word);
 
   /// Stock levels action tile subtitle (with low-stock items)
   ///
   /// In ru, this message translates to:
-  /// **'{count} товаров · {lowCount} мало'**
-  String dashboardStockSubtitleLow(String count, String lowCount);
+  /// **'{count} {word} · {lowCount} мало'**
+  String dashboardStockSubtitleLow(String count, String word, String lowCount);
 
   /// Customer debts action tile title
   ///
@@ -2749,8 +2891,8 @@ abstract class AppLocalizations {
   /// Hero revenue card sales count meta
   ///
   /// In ru, this message translates to:
-  /// **'{count} продаж'**
-  String dashboardSalesCountLabel(String count);
+  /// **'{count} {word}'**
+  String dashboardSalesCountLabel(String count, String word);
 
   /// Hero revenue card average check meta
   ///
@@ -2923,7 +3065,7 @@ abstract class AppLocalizations {
   /// Validation error shown on the customer form's phone field when the entered number doesn't start with the +992/992 country code — distinct from `phoneRequired` ("Введите номер телефона"), which just checks the field isn't empty
   ///
   /// In ru, this message translates to:
-  /// **'Введите номер с кодом +992'**
+  /// **'Введите 9 цифр номера, например 92 700 11 22'**
   String get customerFormPhoneCodeError;
 
   /// No description provided for @customerListSearchHint.
@@ -3001,7 +3143,7 @@ abstract class AppLocalizations {
   /// No description provided for @customerListStatsLine.
   ///
   /// In ru, this message translates to:
-  /// **'{count} клиентов  |  Долг: {debt}'**
+  /// **'Клиентов: {count}  |  Долг: {debt}'**
   String customerListStatsLine(String count, String debt);
 
   /// Shown in place of a debt amount on a customer card when the customer owes nothing
@@ -3241,7 +3383,7 @@ abstract class AppLocalizations {
   /// Push notification body sent the day before a debt is due. amount is the bare number from debtAmount.toStringAsFixed(2); the currency abbreviation is part of this value, not the argument. Deliberately NOT Formatters.price, which uses NumberFormat(ru_RU) and would render "500,00" with a comma decimal separator plus thousands grouping — a visible change from the literal this replaces. The matching title reuses `notificationSettingsDebtReminderTitle` ("Напоминание о долге") — there is deliberately no due-tomorrow title key.
   ///
   /// In ru, this message translates to:
-  /// **'{customer} должен {amount} сом. Срок оплаты завтра.'**
+  /// **'{customer} должен {amount} TJS. Срок оплаты завтра.'**
   String debtReminderDueTomorrowBody(String customer, String amount);
 
   /// Push notification title sent on the day a debt falls due — distinct from `notificationSettingsDebtReminderTitle` ("Напоминание о долге"), the generic debt-reminder wording reused as the due-tomorrow notification title and as the settings switch label
@@ -3253,7 +3395,7 @@ abstract class AppLocalizations {
   /// Push notification body sent on the day a debt falls due.
   ///
   /// In ru, this message translates to:
-  /// **'{customer} должен {amount} сом. Срок оплаты сегодня!'**
+  /// **'{customer} должен {amount} TJS. Срок оплаты сегодня!'**
   String debtReminderDueTodayBody(String customer, String amount);
 
   /// Push notification title sent once a debt is past due — distinct from `debtReminderDueTodayTitle` ("Срок оплаты долга", fired on the due date itself) and from `notificationSettingsDebtReminderTitle` ("Напоминание о долге", the generic wording)
@@ -3265,7 +3407,7 @@ abstract class AppLocalizations {
   /// Push notification body sent once a debt is past due.
   ///
   /// In ru, this message translates to:
-  /// **'{customer}: просрочен долг {amount} сом.'**
+  /// **'{customer}: просрочен долг {amount} TJS'**
   String debtReminderOverdueBody(String customer, String amount);
 
   /// Push notification title for the low-stock alert — distinct from `lowStock` ("Мало на складе"), the shorter stock-status badge on the product list, and from `notificationSettingsLowStockTitle` ("Низкий остаток"), the settings switch label for this same alert
@@ -3949,8 +4091,8 @@ abstract class AppLocalizations {
   /// No description provided for @reportsSalesCountTooltip.
   ///
   /// In ru, this message translates to:
-  /// **'{count} продаж'**
-  String reportsSalesCountTooltip(String count);
+  /// **'{count} {word}'**
+  String reportsSalesCountTooltip(String count, String word);
 
   /// No description provided for @finances.
   ///
@@ -4215,6 +4357,12 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Добавить расход'**
   String get addExpense;
+
+  /// Title of the expense form opened for an existing expense
+  ///
+  /// In ru, this message translates to:
+  /// **'Изменить расход'**
+  String get editExpense;
 
   /// No description provided for @expenseCategory.
   ///
@@ -4513,7 +4661,7 @@ abstract class AppLocalizations {
   /// Credit-sale screen — the formatted debt total with currency suffix, shown below the `debtAmount` ("Сумма долга") heading label
   ///
   /// In ru, this message translates to:
-  /// **'{amount} сом.'**
+  /// **'{amount} TJS'**
   String creditSaleAmountLabel(String amount);
 
   /// Credit-sale screen — required-field section label above the customer picker
@@ -4663,7 +4811,7 @@ abstract class AppLocalizations {
   /// Full multi-line text passed to the OS share sheet — combines what were three separate concatenated string literals into one full-sentence key per the label+separator+value composite convention
   ///
   /// In ru, this message translates to:
-  /// **'Закят: {due} сом.\nНисаб: {nisab} сом.\nЧистые активы: {netAssets} сом.'**
+  /// **'Закят: {due} TJS\nНисаб: {nisab} TJS\nЧистые активы: {netAssets} TJS'**
   String zakatCalculatorShareText(String due, String nisab, String netAssets);
 
   /// No description provided for @zakatCalculatorShareButton.
@@ -5116,6 +5264,12 @@ abstract class AppLocalizations {
   /// **'Расход добавлен'**
   String get expenseAdded;
 
+  /// Snackbar after an expense is entered without a connection: it waits in the sync queue. Distinct from `expenseAdded`, which means the server has it
+  ///
+  /// In ru, this message translates to:
+  /// **'Сохранено на телефоне. Отправим, когда появится интернет'**
+  String get expenseSavedOffline;
+
   /// No description provided for @expenseDeleted.
   ///
   /// In ru, this message translates to:
@@ -5353,7 +5507,7 @@ abstract class AppLocalizations {
   /// Loyalty settings screen — field label for the spend amount that earns points
   ///
   /// In ru, this message translates to:
-  /// **'За каждые __ сом'**
+  /// **'За каждые __ TJS'**
   String get loyaltySettingsAmountForPointsLabel;
 
   /// Loyalty settings screen — field label for how many points are awarded per the configured amount
@@ -5365,7 +5519,7 @@ abstract class AppLocalizations {
   /// Loyalty settings screen — field label for the monetary value of one point
   ///
   /// In ru, this message translates to:
-  /// **'1 балл = __ сом'**
+  /// **'1 балл = __ TJS'**
   String get loyaltySettingsPointValueLabel;
 
   /// Loyalty settings screen — section header for the bonus fields (welcome points, birthday discount, points expiry)
@@ -5443,7 +5597,7 @@ abstract class AppLocalizations {
   /// Loyalty analytics screen — the savings stat card value, a monetary amount in somoni
   ///
   /// In ru, this message translates to:
-  /// **'{value} сом'**
+  /// **'{value} TJS'**
   String loyaltyAnalyticsSavingsValue(String value);
 
   /// Loyalty analytics screen — count of customers with loyalty activity in the selected period
@@ -5505,6 +5659,12 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Найденные устройства'**
   String get printerSettingsFoundDevicesTitle;
+
+  /// Printer settings: shown when a search has ended and found nothing
+  ///
+  /// In ru, this message translates to:
+  /// **'Принтеры не найдены. Включите принтер и Bluetooth на телефоне и попробуйте ещё раз.'**
+  String get printerSettingsNothingFound;
 
   /// Printer settings screen — button to send a test print to the connected printer
   ///
@@ -5812,6 +5972,18 @@ abstract class AppLocalizations {
   /// **'Перегенерировать ключ'**
   String get ecommerceSettingsRegenerateKeyButton;
 
+  /// Online shop settings: title of the confirmation before the API key is replaced; the question form of `ecommerceSettingsRegenerateKeyButton`
+  ///
+  /// In ru, this message translates to:
+  /// **'Перегенерировать ключ?'**
+  String get ecommerceSettingsRegenerateKeyTitle;
+
+  /// Online shop settings: what replacing the API key does
+  ///
+  /// In ru, this message translates to:
+  /// **'Старый ключ сразу перестанет работать. Пока вы не впишете новый на сайте, заказы с сайта приходить не будут.'**
+  String get ecommerceSettingsRegenerateKeyBody;
+
   /// Ecommerce settings screen — field label above the outbound webhook URL text field, where the store owner enters their storefront's webhook endpoint
   ///
   /// In ru, this message translates to:
@@ -5956,10 +6128,10 @@ abstract class AppLocalizations {
   /// **'Удалить сотрудника?'**
   String get staffDeleteTitle;
 
-  /// Staff detail page: body of the removal confirmation. The last sentence is a server limit: a removed employee cannot be added back with the same phone
+  /// Staff detail page: body of the removal confirmation. The last sentence: adding the same phone again brings the person back
   ///
   /// In ru, this message translates to:
-  /// **'{name} больше не сможет работать в этом магазине. Прошлые продажи и смены останутся в отчётах. Добавить снова с тем же номером телефона пока нельзя.'**
+  /// **'{name} больше не сможет работать в этом магазине. Прошлые продажи и смены останутся в отчётах. Его можно добавить снова с тем же номером телефона.'**
   String staffDeleteBody(String name);
 
   /// No description provided for @employeeDetail.
@@ -6232,6 +6404,12 @@ abstract class AppLocalizations {
   /// **'Сумма не может быть отрицательной'**
   String get shiftsCashAmountNegative;
 
+  /// Close-shift dialog — cash taken out of the drawer during the shift. `withdrawals` is the row of the Z-report
+  ///
+  /// In ru, this message translates to:
+  /// **'Изъято из кассы'**
+  String get shiftsWithdrawalsLabel;
+
   /// Elapsed shift duration, e.g. '3ч 15м'
   ///
   /// In ru, this message translates to:
@@ -6277,11 +6455,12 @@ abstract class AppLocalizations {
   /// Shift history list row — opened/closed time range, sales count, and total amount
   ///
   /// In ru, this message translates to:
-  /// **'{openedTime}–{closedTime}  •  {count} продаж  •  {amount}'**
+  /// **'{openedTime}–{closedTime}  •  {count} {word}  •  {amount}'**
   String shiftsHistoryRowLine(
     String openedTime,
     String closedTime,
     String count,
+    String word,
     String amount,
   );
 
@@ -6306,8 +6485,8 @@ abstract class AppLocalizations {
   /// Shift history card — trailing sales-count caption, e.g. '12 продаж'. Shares its value with `dashboardSalesCountLabel` and `reportsSalesCountTooltip`, but those prefixes are scoped to the dashboard and the reports page respectively, so neither can be reused here; a generic promotion would have to repoint all three at once. Distinct from `salesCountAbbrev` ("Продаж"), the bare noun with no numeral. Placeholder is a pre-formatted String.
   ///
   /// In ru, this message translates to:
-  /// **'{count} продаж'**
-  String shiftCardSalesCountLine(String count);
+  /// **'{count} {word}'**
+  String shiftCardSalesCountLine(String count, String word);
 
   /// No description provided for @zReport.
   ///
@@ -6411,6 +6590,12 @@ abstract class AppLocalizations {
   /// **'Возвраты (нал.)'**
   String get zReportCashReturnsLabel;
 
+  /// Z-report, drawer section — debts customers paid in cash during the shift
+  ///
+  /// In ru, this message translates to:
+  /// **'Погашение долгов (нал.)'**
+  String get zReportDebtCollectedLabel;
+
   /// No description provided for @zReportExpectedAmount.
   ///
   /// In ru, this message translates to:
@@ -6444,7 +6629,7 @@ abstract class AppLocalizations {
   /// Z-report PDF receipt: grand total line
   ///
   /// In ru, this message translates to:
-  /// **'ИТОГО: {total} сом.'**
+  /// **'ИТОГО: {total} TJS'**
   String zReportPdfTotalLine(String total);
 
   /// No description provided for @payroll.
@@ -6585,6 +6770,18 @@ abstract class AppLocalizations {
   /// **'Выплатить'**
   String get payrollPayAllConfirm;
 
+  /// Confirmation dialog title before one employee is marked as paid. The body is `payrollPayOneBody`
+  ///
+  /// In ru, this message translates to:
+  /// **'Выплатить зарплату?'**
+  String get payrollPayOneTitle;
+
+  /// Confirmation dialog body before one employee is marked as paid: who, and how much
+  ///
+  /// In ru, this message translates to:
+  /// **'{name} — {amount} TJS'**
+  String payrollPayOneBody(String name, String amount);
+
   /// Pay button on an individual staff member's payroll card — same word as `payrollPayAllConfirm` but pays only this one employee's entry, not all staff, so kept as a separate key
   ///
   /// In ru, this message translates to:
@@ -6657,7 +6854,7 @@ abstract class AppLocalizations {
   /// **'Выплачено'**
   String get payrollPaidLabel;
 
-  /// AppBar title of the add-payroll-adjustment screen. Do not merge with `adjustment` ("Корректировка"), despite the identical Russian: `adjustment` is an enum-member label bound to the ADJUSTMENT stock-movement type, used in product_detail_page.dart's _typeLabel() switch alongside `intakeType`/`outflowType`. Its meaning is tied to that closed {IN, OUT, ADJUSTMENT} classification, so disambiguating or shortening that inventory badge must not silently retitle this payroll screen.
+  /// AppBar title of the add-payroll-adjustment screen. Do not merge with `adjustment` ("Корректировка"), despite the identical Russian: `adjustment` is an enum-member label bound to the ADJUSTMENT stock-movement type, used in product_detail_page.dart's _typeLabel() switch alongside the other movement types. Its meaning is tied to that closed classification, so disambiguating or shortening that inventory badge must not silently retitle this payroll screen.
   ///
   /// In ru, this message translates to:
   /// **'Корректировка'**
@@ -6698,12 +6895,6 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Введите описание'**
   String get payrollAdjustmentDescriptionRequiredError;
-
-  /// No description provided for @payrollAdjustmentAmountMustBePositiveError.
-  ///
-  /// In ru, this message translates to:
-  /// **'Сумма должна быть больше 0'**
-  String get payrollAdjustmentAmountMustBePositiveError;
 
   /// Add-adjustment form's bare submit button label; same bare verb as `customerListAddConfirm` ("Добавить"), which is scoped to the add-customer dialog — no unprefixed generic `add` key exists in this ARB, so each bare-"Добавить" confirm button stays feature-scoped
   ///
@@ -7077,12 +7268,6 @@ abstract class AppLocalizations {
   /// **'Открыть отчёты'**
   String get a11yOpenReports;
 
-  /// Download report action (tooltip)
-  ///
-  /// In ru, this message translates to:
-  /// **'Скачать отчёт'**
-  String get a11yDownloadReport;
-
   /// Calculation history action (tooltip)
   ///
   /// In ru, this message translates to:
@@ -7218,14 +7403,8 @@ abstract class AppLocalizations {
   /// No description provided for @snackTelegramSendFailed.
   ///
   /// In ru, this message translates to:
-  /// **'Не удалось отправить. Клиент не привязан к боту?'**
+  /// **'Не удалось отправить чек. Попробуйте ещё раз'**
   String get snackTelegramSendFailed;
-
-  /// No description provided for @snackSettingSaveFailed.
-  ///
-  /// In ru, this message translates to:
-  /// **'Не удалось сохранить настройку'**
-  String get snackSettingSaveFailed;
 
   /// No description provided for @snackNoPhoneNumber.
   ///
@@ -7311,6 +7490,24 @@ abstract class AppLocalizations {
   /// **'Чек отправлен в Telegram'**
   String get snackReceiptSentToTelegram;
 
+  /// Shown when a receipt cannot go to Telegram because the shop has no bot switched on
+  ///
+  /// In ru, this message translates to:
+  /// **'Бот магазина не подключён. Подключите его в настройках'**
+  String get snackTelegramBotDisabled;
+
+  /// Shown when a receipt cannot go to Telegram because this customer never opened the shop's bot, or the sale has no customer
+  ///
+  /// In ru, this message translates to:
+  /// **'Покупатель не подключён к боту магазина'**
+  String get snackTelegramCustomerNotLinked;
+
+  /// Shown when the phone has nothing that can place the call or write the message
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось открыть приложение. Номер: {phone}'**
+  String snackContactAppMissing(String phone);
+
   /// No description provided for @snackTemplateSaved.
   ///
   /// In ru, this message translates to:
@@ -7394,6 +7591,24 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Добавить вложение'**
   String get investmentAddPageTitle;
+
+  /// Title of the investment form opened for an existing investment
+  ///
+  /// In ru, this message translates to:
+  /// **'Изменить вложение'**
+  String get investmentEditPageTitle;
+
+  /// Delete-confirmation dialog title on the investment form
+  ///
+  /// In ru, this message translates to:
+  /// **'Удалить вложение?'**
+  String get investmentDeleteTitle;
+
+  /// Investment form — label above the choice between active, finished and cancelled
+  ///
+  /// In ru, this message translates to:
+  /// **'Статус'**
+  String get investmentStatusLabel;
 
   /// No description provided for @investmentInvestorNameRequiredError.
   ///

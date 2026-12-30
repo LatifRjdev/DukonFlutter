@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -10,6 +12,7 @@ import '../../../core/constants/app_constants.dart';
 import '../../blocs/auth/auth_bloc.dart';
 import '../../blocs/auth/auth_event.dart';
 import '../../blocs/auth/auth_state.dart';
+import 'onboarding_page.dart';
 
 class SplashPage extends StatefulWidget {
   const SplashPage({super.key});
@@ -29,11 +32,13 @@ class _SplashPageState extends State<SplashPage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return BlocListener<AuthBloc, AuthState>(
-      listener: (context, state) {
+      listener: (context, state) async {
         if (state is AuthAuthenticated) {
+          unawaited(OnboardingPage.markSeen());
           context.go('/home');
         } else if (state is AuthUnauthenticated) {
-          context.go('/onboarding');
+          final seen = await OnboardingPage.wasSeen();
+          if (context.mounted) context.go(seen ? '/login' : '/onboarding');
         }
       },
       child: AnnotatedRegion<SystemUiOverlayStyle>(

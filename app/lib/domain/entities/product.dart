@@ -21,6 +21,9 @@ class Product extends Equatable {
   final DateTime createdAt;
   final double? paybackPercent;
 
+  /// Saved on this phone only, and waiting to be sent.
+  final bool isPending;
+
   const Product({
     required this.id,
     required this.storeId,
@@ -41,6 +44,7 @@ class Product extends Equatable {
     this.isActive = true,
     required this.createdAt,
     this.paybackPercent,
+    this.isPending = false,
   });
 
   bool get isLowStock => quantity > 0 && quantity <= minQuantity;
@@ -51,6 +55,26 @@ class Product extends Equatable {
       : null;
 
   @override
-  List<Object?> get props =>
-      [id, storeId, name, sku, barcode, sellPrice, quantity, isActive, paybackPercent];
+  List<Object?> get props => [
+        id,
+        storeId,
+        categoryId,
+        categoryName,
+        supplierId,
+        name,
+        sku,
+        barcode,
+        description,
+        costPrice,
+        sellPrice,
+        wholesalePrice,
+        quantity,
+        minQuantity,
+        unit,
+        imageUrl,
+        isActive,
+        createdAt,
+        paybackPercent,
+        isPending,
+      ];
 }

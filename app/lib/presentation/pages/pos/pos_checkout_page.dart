@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/theme_extensions.dart';
+import '../../../core/services/scanner_settings.dart';
 import '../../../core/utils/money.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_gradients.dart';
@@ -27,6 +28,7 @@ import '../../blocs/store/store_bloc.dart';
 import '../../blocs/store/store_state.dart';
 import '../../l10n/app_message_l10n.dart';
 import '../../../core/router/route_names.dart';
+import '../../../core/utils/photo_url.dart';
 import '../../../domain/entities/discount.dart';
 import '../../../domain/repositories/discount_repository.dart';
 import '../../../injection.dart';
@@ -46,6 +48,9 @@ class PosCheckoutPage extends StatefulWidget {
 class _PosCheckoutPageState extends State<PosCheckoutPage> {
   final TextEditingController _searchController = TextEditingController();
   List<Product> _searchResults = [];
+
+  /// Scanned a moment ago, to go to the cart by itself.
+  String? _barcodeToAdd;
   bool _showSearchResults = false;
   String? _storeId;
   String _selectedPaymentMethod = 'CASH';
@@ -111,13 +116,59 @@ class _PosCheckoutPageState extends State<PosCheckoutPage> {
     }
   }
 
+  Future<void> _onBarcodeScanned(String barcode) async {
+    final autoAdd = (await ScannerSettings.load()).autoAdd;
+    if (!mounted) return;
+    _barcodeToAdd = autoAdd ? barcode : null;
+    _searchController.text = barcode;
+    if (_storeId == null) return;
+    context.read<ProductListBloc>().add(
+        ProductListSearchChanged(barcode, immediate: true));
+  }
+
+  /// The product that was scanned, once the search has found it. Only with the
+  /// very code, and only one: anything else is for the cashier to choose.
+  Product? _scannedProduct(List<Product> found) {
+    final barcode = _barcodeToAdd;
+    if (barcode == null || _searchController.text != barcode) return null;
+    final matching = found.where((p) => p.barcode == barcode).toList();
+    return matching.length == 1 ? matching.single : null;
+  }
+
   void _addProductToCart(Product product) {
+    _barcodeToAdd = null;
     context.read<CartBloc>().add(CartItemAdded(product: product));
     _searchController.clear();
     setState(() {
       _searchResults = [];
       _showSearchResults = false;
     });
+  }
+
+  Future<void> _checkout(CartState cart) async {
+    // Paid for with points is not for free.
+    if (cart.total == 0 && cart.redemptionPoints == 0 && !cart.isEmpty) {
+      final l10n = AppLocalizations.of(context)!;
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+          title: Text(l10n.posCheckoutFreeSaleTitle),
+          content: Text(l10n.posCheckoutFreeSaleBody),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialog),
+              child: Text(l10n.cancel),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(dialog, true),
+              child: Text(l10n.confirm),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+    }
+    _initCheckoutAndProceed(cart);
   }
 
   void _initCheckoutAndProceed(CartState cart) {
@@ -214,7 +265,7 @@ class _PosCheckoutPageState extends State<PosCheckoutPage> {
                           this.context.read<CartBloc>().add(const CartCustomerSelected(customerId: null));
                           Navigator.pop(bottomSheetContext);
                         },
-                        child: Text(l10n.posCheckoutNoCustomerOption),
+                        child: Text(l10n.noCustomer),
                       ),
                     ],
                   ),
@@ -417,12 +468,7 @@ class _PosCheckoutPageState extends State<PosCheckoutPage> {
                         onPressed: () {
                           BarcodeScannerSheet.show(
                             context,
-                            onScanned: (barcode) {
-                              _searchController.text = barcode;
-                              if (_storeId == null) return;
-                              context.read<ProductListBloc>().add(
-                                  ProductListSearchChanged(barcode, immediate: true));
-                            },
+                            onScanned: _onBarcodeScanned,
                           );
                         },
                       ),
@@ -436,6 +482,8 @@ class _PosCheckoutPageState extends State<PosCheckoutPage> {
                 listener: (context, state) {
                   _catalogueFrom(state);
                   if (state is ProductListLoaded && _searchController.text.trim().isNotEmpty) {
+                    final scanned = _scannedProduct(state.products);
+                    if (scanned != null) return _addProductToCart(scanned);
                     setState(() {
                       _searchResults = state.products;
                       _showSearchResults = state.products.isNotEmpty;
@@ -597,7 +645,7 @@ class _PosCheckoutPageState extends State<PosCheckoutPage> {
               child: product.imageUrl != null
                   ? ClipRRect(
                       borderRadius: BorderRadius.circular(AppConstants.radiusSm),
-                      child: Image.network(product.imageUrl!, fit: BoxFit.cover,
+                      child: Image.network(photoUrl(product.imageUrl!), fit: BoxFit.cover,
                         errorBuilder: (_, _, _) => const Icon(Icons.inventory_2_outlined, size: 20, color: AppColors.disabled)),
                     )
                   : const Icon(Icons.inventory_2_outlined, size: 20, color: AppColors.disabled),
@@ -881,7 +929,7 @@ class _PosCheckoutPageState extends State<PosCheckoutPage> {
           // CTA button using AppButton for gradient rendering
           AppButton(
             text: l10n.posCheckoutCta(_formatPrice(cartState.total)),
-            onPressed: () => _initCheckoutAndProceed(cartState),
+            onPressed: () => _checkout(cartState),
             height: 50,
           ),
         ],
@@ -1040,6 +1088,7 @@ class _DiscountDialogState extends State<_DiscountDialog> {
     text: _cart.discount > 0 ? moneyInputText(_cart.discount) : '',
   );
   late String _type = _cart.discountType;
+  String? _error;
   late final _storeDiscounts = _loadStoreDiscounts();
 
   @override
@@ -1079,7 +1128,10 @@ class _DiscountDialogState extends State<_DiscountDialog> {
             children: [
               Expanded(
                 child: GestureDetector(
-                  onTap: () => setState(() => _type = 'FIXED'),
+                  onTap: () => setState(() {
+                    _type = 'FIXED';
+                    _error = null;
+                  }),
                   child: Container(
                     constraints: const BoxConstraints(minHeight: 44),
                     padding: const EdgeInsets.symmetric(vertical: 10),
@@ -1104,7 +1156,10 @@ class _DiscountDialogState extends State<_DiscountDialog> {
               const SizedBox(width: 8),
               Expanded(
                 child: GestureDetector(
-                  onTap: () => setState(() => _type = 'PERCENTAGE'),
+                  onTap: () => setState(() {
+                    _type = 'PERCENTAGE';
+                    _error = null;
+                  }),
                   child: Container(
                     constraints: const BoxConstraints(minHeight: 44),
                     padding: const EdgeInsets.symmetric(vertical: 10),
@@ -1134,6 +1189,8 @@ class _DiscountDialogState extends State<_DiscountDialog> {
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             decoration: InputDecoration(
               hintText: _type == 'PERCENTAGE' ? l10n.posCheckoutDiscountPercentHint : l10n.posCheckoutDiscountAmountHint,
+              errorText: _error,
+              errorMaxLines: 2,
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppConstants.radiusMd)),
             ),
           ),
@@ -1151,6 +1208,10 @@ class _DiscountDialogState extends State<_DiscountDialog> {
         TextButton(
           onPressed: () {
             final value = parseMoneyInput(_controller.text);
+            if (value > (_type == 'PERCENTAGE' ? 100 : _cart.subtotal)) {
+              setState(() => _error = l10n.posCheckoutDiscountTooBig);
+              return;
+            }
             context.read<CartBloc>().add(
               CartDiscountApplied(discount: value, type: _type));
             Navigator.pop(context);

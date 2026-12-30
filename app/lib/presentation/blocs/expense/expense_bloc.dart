@@ -26,6 +26,14 @@ class ExpenseBloc extends Bloc<ExpenseEvent, ExpenseState> {
   /// What the list on screen was asked with, for its next page.
   ExpenseListRequested? _asked;
 
+  /// The list as it was last asked for, so a change does not drop its filter.
+  ExpenseListRequested _sameList(String storeId) {
+    final asked = _asked;
+    return asked != null && asked.storeId == storeId
+        ? asked
+        : ExpenseListRequested(storeId: storeId);
+  }
+
   Future<void> _onListRequested(ExpenseListRequested event, Emitter<ExpenseState> emit) async {
     final listNo = ++_listNo;
     _asked = event;
@@ -112,11 +120,21 @@ class ExpenseBloc extends Bloc<ExpenseEvent, ExpenseState> {
   }
 
   Future<void> _onCreateRequested(ExpenseCreateRequested event, Emitter<ExpenseState> emit) async {
+    final before = state;
     emit(ExpenseLoading());
     try {
-      await _expenseRepository.createExpense(event.storeId, event.data);
-      emit(const ExpenseActionSuccess(AppMessage.expenseAdded));
-      add(ExpenseListRequested(storeId: event.storeId));
+      final created =
+          await _expenseRepository.createExpense(event.storeId, event.data);
+      final onPhoneOnly = created.id.startsWith('temp_');
+      emit(ExpenseActionSuccess(onPhoneOnly
+          ? AppMessage.expenseSavedOffline
+          : AppMessage.expenseAdded));
+      if (onPhoneOnly && before is ExpenseLoaded) {
+        // The list cannot be asked for now: leave the one there was.
+        emit(before);
+      } else {
+        add(_sameList(event.storeId));
+      }
     } catch (e) {
       emit(ExpenseError(mapErrorToAppMessage(e)));
     }
@@ -127,7 +145,7 @@ class ExpenseBloc extends Bloc<ExpenseEvent, ExpenseState> {
     try {
       await _expenseRepository.updateExpense(event.storeId, event.id, event.data);
       emit(const ExpenseActionSuccess(AppMessage.expenseUpdated));
-      add(ExpenseListRequested(storeId: event.storeId));
+      add(_sameList(event.storeId));
     } catch (e) {
       emit(ExpenseError(mapErrorToAppMessage(e)));
     }
@@ -143,7 +161,7 @@ class ExpenseBloc extends Bloc<ExpenseEvent, ExpenseState> {
     try {
       await _expenseRepository.deleteExpense(event.storeId, event.id);
       emit(const ExpenseActionSuccess(AppMessage.expenseDeleted));
-      add(ExpenseListRequested(storeId: event.storeId));
+      add(_sameList(event.storeId));
     } catch (e) {
       emit(ExpenseDeleteFailure(mapErrorToAppMessage(e)));
     }

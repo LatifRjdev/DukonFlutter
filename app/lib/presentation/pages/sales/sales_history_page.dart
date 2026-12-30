@@ -15,14 +15,17 @@ import '../../blocs/sales/sales_history_state.dart';
 import '../../blocs/store/store_bloc.dart';
 import '../../blocs/store/store_state.dart';
 import '../../l10n/app_message_l10n.dart';
+import '../../l10n/payment_type_l10n.dart';
 import '../../widgets/common/app_chip.dart';
 import '../../widgets/common/app_empty_state.dart';
 import '../../widgets/common/app_error_widget.dart';
+import '../../widgets/common/header_back_button.dart';
 import '../../widgets/common/list_end.dart';
 import '../../widgets/pos/sales_filter_sheet.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
 
 import '../../l10n/plural_ru.dart';
+import '../../l10n/count_words_l10n.dart';
 
 class SalesHistoryPage extends StatefulWidget {
   const SalesHistoryPage({super.key});
@@ -100,6 +103,7 @@ class _SalesHistoryPageState extends State<SalesHistoryPage> {
               padding: const EdgeInsets.fromLTRB(16, 8, 8, 0),
               child: Row(
                 children: [
+                  const HeaderBackButton(),
                   Text(l10n.salesHistory,
                     style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
                   const Spacer(),
@@ -113,8 +117,8 @@ class _SalesHistoryPageState extends State<SalesHistoryPage> {
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.file_download_outlined),
-                    tooltip: l10n.a11yDownloadReport,
+                    icon: const Icon(Icons.bar_chart),
+                    tooltip: l10n.reportsPageTitle,
                     onPressed: () {
                       final storeState = context.read<StoreBloc>().state;
                       final storeId = storeState is StoreLoaded
@@ -199,6 +203,7 @@ class _SalesHistoryPageState extends State<SalesHistoryPage> {
                             return _StatsCard(
                               text: l10n.salesHistoryStatsLine(
                                 summary.count.toString(),
+                                saleWord(l10n, summary.count),
                                 _formatPrice(summary.netRevenue),
                               ),
                             );
@@ -345,16 +350,8 @@ class _SaleCard extends StatelessWidget {
     return context.successBg;
   }
 
-  String _paymentLabel(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    switch (sale.paymentType.toUpperCase()) {
-      case 'CASH': return l10n.cash;
-      case 'CARD': return l10n.card;
-      case 'DEBT': return l10n.debt;
-      case 'MIXED': return l10n.paymentMixedShort;
-      default: return sale.paymentType;
-    }
-  }
+  String _paymentLabel(BuildContext context) =>
+      paymentTypeName(AppLocalizations.of(context)!, sale.paymentType);
 
   IconData _paymentIcon() {
     switch (sale.paymentType.toUpperCase()) {
@@ -413,7 +410,7 @@ class _SaleCard extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        l10n.salesHistorySaleSummaryLine(sale.customerName ?? l10n.transactionDetailRetailCustomerFallback, sale.items.length.toString()),
+                        l10n.salesHistorySaleSummaryLine(sale.customerName ?? l10n.transactionDetailRetailCustomerFallback, sale.items.length.toString(), productWord(l10n, sale.items.length)),
                         style: TextStyle(fontSize: 12, color: context.textSecondary),
                       ),
                     ],

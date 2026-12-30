@@ -452,5 +452,97 @@ void main() {
         expect: () => [const ProductFormState()],
       );
     });
+
+    group('photo', () {
+      blocTest<ProductFormBloc, ProductFormState>(
+        'should send the chosen photo once the product is saved',
+        build: () {
+          when(() => repository.createProduct('store-1', any()))
+              .thenAnswer((_) async => mkProduct(id: 'new-1'));
+          when(() => repository.uploadPhoto('store-1', 'new-1', '/tmp/tea.jpg'))
+              .thenAnswer((_) async {});
+          return ProductFormBloc(productRepository: repository);
+        },
+        act: (bloc) => bloc
+          ..add(const ProductFormPhotoPicked('/tmp/tea.jpg'))
+          ..add(const ProductFormSubmit(storeId: 'store-1')),
+        verify: (bloc) {
+          verify(() =>
+                  repository.uploadPhoto('store-1', 'new-1', '/tmp/tea.jpg'))
+              .called(1);
+          expect(bloc.state.isSuccess, isTrue);
+          expect(bloc.state.isPhotoMissing, isFalse);
+        },
+      );
+
+      blocTest<ProductFormBloc, ProductFormState>(
+        'should keep the product and own up when the photo did not go',
+        build: () {
+          when(() => repository.createProduct('store-1', any()))
+              .thenAnswer((_) async => mkProduct(id: 'new-1'));
+          when(() => repository.uploadPhoto(any(), any(), any()))
+              .thenThrow(const NetworkException());
+          return ProductFormBloc(productRepository: repository);
+        },
+        act: (bloc) => bloc
+          ..add(const ProductFormPhotoPicked('/tmp/tea.jpg'))
+          ..add(const ProductFormSubmit(storeId: 'store-1')),
+        verify: (bloc) {
+          expect(bloc.state.isSuccess, isTrue);
+          expect(bloc.state.isPhotoMissing, isTrue);
+          expect(bloc.state.error, isNull);
+        },
+      );
+    });
+
+    blocTest<ProductFormBloc, ProductFormState>(
+      'should say it is waiting for the network only when it is',
+      build: () {
+        when(() => repository.createProduct('store-1', any())).thenAnswer(
+          (_) async => Product(
+            id: 'temp_1',
+            storeId: 'store-1',
+            name: 'Чай',
+            sellPrice: 1,
+            createdAt: DateTime.utc(2026),
+            isPending: true,
+          ),
+        );
+        return ProductFormBloc(productRepository: repository);
+      },
+      act: (bloc) => bloc
+        ..add(const ProductFormPhotoPicked('/tmp/tea.jpg'))
+        ..add(const ProductFormSubmit(storeId: 'store-1')),
+      verify: (bloc) {
+        expect(bloc.state.isPending, isTrue);
+        expect(bloc.state.isPhotoMissing, isTrue);
+        // There is no product on the server to attach it to yet.
+        verifyNever(() => repository.uploadPhoto(any(), any(), any()));
+      },
+    );
+
+    group('barcode', () {
+      test('should know that another product has it', () async {
+        when(() => repository.getProductByBarcode('store-1', '111'))
+            .thenAnswer((_) async => mkProduct(id: 'other'));
+        final bloc = ProductFormBloc(productRepository: repository);
+
+        expect(await bloc.isBarcodeTaken('store-1', '111'), isTrue);
+        expect(await bloc.isBarcodeTaken('store-1', null), isFalse);
+      });
+
+      test('should not mind the product itself, or not knowing', () async {
+        when(() => repository.getProductByBarcode('store-1', '111'))
+            .thenAnswer((_) async => mkProduct());
+        when(() => repository.getProductByBarcode('store-1', '222'))
+            .thenThrow(const ServerException('x', statusCode: 404));
+        final bloc = ProductFormBloc(productRepository: repository)
+          ..add(ProductFormStartEditing(mkProduct()));
+        await bloc.stream.first;
+
+        expect(await bloc.isBarcodeTaken('store-1', '111'), isFalse);
+        expect(await bloc.isBarcodeTaken('store-1', '222'), isFalse);
+      });
+    });
   });
 }

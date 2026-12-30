@@ -329,5 +329,54 @@ void main() {
       expect(find.text('Только целое число'), findsOneWidget);
       verifyNever(() => repository.updateProduct(any(), any(), any()));
     });
+
+    testWidgets('should keep what was typed when going back a step',
+        (tester) async {
+      await pumpFlow(tester, mkProduct());
+      await next(tester, 'Далее');
+      final prices = find.descendant(
+        of: find.byType(AddProductStep2Page),
+        matching: find.byType(AppTextField),
+      );
+      await tester.enterText(prices.at(1), '99');
+      await next(tester, 'Далее');
+      final stock = find.descendant(
+        of: find.byType(AddProductStep3Page),
+        matching: find.byType(AppTextField),
+      );
+      await tester.enterText(stock.at(0), '77');
+
+      await next(tester, 'Назад');
+      await next(tester, 'Назад');
+      expect(find.byType(AddProductStep1Page), findsOneWidget);
+      await next(tester, 'Далее');
+      expect(find.text('99'), findsOneWidget);
+      await next(tester, 'Далее');
+      expect(find.text('77'), findsOneWidget);
+    });
+
+    testWidgets('should name a taken barcode before the prices are asked for',
+        (tester) async {
+      when(() => repository.getProductByBarcode(any(), any()))
+          .thenAnswer((_) async => mkProduct(id: 'other'));
+      await pumpFlow(tester, mkProduct());
+
+      await next(tester, 'Далее');
+
+      expect(find.byType(AddProductStep2Page), findsNothing);
+      expect(find.text('Товар с таким штрихкодом уже есть'), findsOneWidget);
+    });
+
+    testWidgets('should say plainly that the product is saved', (tester) async {
+      await pumpFlow(tester, mkProduct());
+      await next(tester, 'Далее');
+      await next(tester, 'Далее');
+      await tester.tap(find.text('Сохранить'));
+      // The bloc is made in setUp, outside the test's clock.
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Товар сохранён'), findsOneWidget);
+    });
   });
 }

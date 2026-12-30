@@ -9,7 +9,7 @@ enum ProductUnit { pcs, kg, l, m, pack }
 extension CurrencyExtension on Currency {
   String get symbol {
     switch (this) {
-      case Currency.tjs: return 'сом.';
+      case Currency.tjs: return 'TJS';
       case Currency.usd: return '\$';
       case Currency.rub: return '₽';
     }

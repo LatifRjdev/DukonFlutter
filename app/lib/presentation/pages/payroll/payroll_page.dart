@@ -6,6 +6,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/theme_extensions.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../domain/entities/payroll_adjustment.dart';
+import '../../../domain/entities/payroll_entry.dart';
 import '../../blocs/payroll/payroll_bloc.dart';
 import '../../blocs/payroll/payroll_event.dart';
 import '../../blocs/payroll/payroll_state.dart';
@@ -157,12 +158,35 @@ class _PayrollPageState extends State<PayrollPage> {
     );
   }
 
-  void _payIndividual(String periodId, String payrollId) {
-    context.read<PayrollBloc>().add(PayIndividual(
-      storeId: widget.storeId,
-      periodId: periodId,
-      payrollId: payrollId,
-    ));
+  void _payIndividual(String periodId, PayrollEntry entry) {
+    final l10n = AppLocalizations.of(context)!;
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.payrollPayOneTitle),
+        content: Text(l10n.payrollPayOneBody(
+            entry.staffName, formatMoney(entry.totalAmount))),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(l10n.cancel),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              context.read<PayrollBloc>().add(PayIndividual(
+                storeId: widget.storeId,
+                periodId: periodId,
+                payrollId: entry.id,
+              ));
+              Navigator.pop(ctx);
+            },
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
+            child: Text(l10n.payrollStaffCardPayButton,
+                style: const TextStyle(color: AppColors.onPrimary)),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -336,7 +360,7 @@ class _PayrollPageState extends State<PayrollPage> {
                     onTap: busy ? null : () => context.push('/staff/${entry.staffId}', extra: widget.storeId),
                     onPay: (entry.isPaid || busy)
                         ? null
-                        : () => _payIndividual(period.id, entry.id),
+                        : () => _payIndividual(period.id, entry),
                     onDeleteAdjustment: busy
                         ? null
                         : (adj) => _confirmDeleteAdjustment(period.id, adj),

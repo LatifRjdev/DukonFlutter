@@ -3,6 +3,7 @@ import '../../../core/utils/money.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/theme_extensions.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/utils/photo_url.dart';
 import '../../../domain/entities/staff_member.dart';
 import '../common/app_card.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
@@ -57,7 +58,7 @@ class StaffCard extends StatelessWidget {
           CircleAvatar(
             radius: 24,
             backgroundColor: roleColor.withValues(alpha: 0.15),
-            backgroundImage: staff.avatar != null ? NetworkImage(staff.avatar!) : null,
+            backgroundImage: staff.avatar != null ? NetworkImage(photoUrl(staff.avatar!)) : null,
             child: staff.avatar == null
                 ? Text(
                     staff.name.isNotEmpty ? staff.name[0].toUpperCase() : '?',

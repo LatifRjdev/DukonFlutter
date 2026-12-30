@@ -9,6 +9,7 @@ import 'package:dukonpro/core/network/network_info.dart';
 import 'package:dukonpro/data/sync/sync_engine.dart';
 import 'package:dukonpro/data/sync/sync_queue.dart';
 import 'package:dukonpro/injection.dart';
+import 'package:dukonpro/l10n/app_localizations.dart';
 import 'package:dukonpro/presentation/widgets/common/offline_banner.dart';
 
 import '../../../helpers/golden_pump_helper.dart';
@@ -111,5 +112,27 @@ void main() {
     await pumpAbovePages(tester);
 
     expect(find.byKey(const ValueKey(50.0)), findsOneWidget);
+  });
+
+  // Every page hides what is under it from a screen reader, and the banner is
+  // not under it.
+  testWidgets('should be read out by a screen reader above a page',
+      (tester) async {
+    when(() => queue.failedCount()).thenAnswer((_) async => 1);
+    final handle = tester.ensureSemantics();
+
+    await tester.pumpWidget(MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      locale: const Locale('ru'),
+      builder: (_, child) => OfflineBanner(onShowFailed: () {}, child: child!),
+      home: const Scaffold(body: Text('Касса')),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.bySemanticsLabel('Не отправлено: 1'), findsOneWidget);
+    expect(find.bySemanticsLabel('Посмотреть'), findsOneWidget);
+    expect(find.bySemanticsLabel('Касса'), findsOneWidget);
+    handle.dispose();
   });
 }

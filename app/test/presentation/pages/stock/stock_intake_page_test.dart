@@ -13,6 +13,11 @@ import 'package:dukonpro/presentation/blocs/stock/stock_intake_bloc.dart';
 import 'package:dukonpro/presentation/blocs/stock/stock_intake_event.dart';
 import 'package:dukonpro/presentation/blocs/stock/stock_intake_state.dart';
 import 'package:dukonpro/presentation/blocs/store/store_bloc.dart';
+import 'package:dukonpro/domain/entities/stock_movement.dart';
+import 'package:dukonpro/domain/entities/supplier.dart';
+import 'package:dukonpro/presentation/blocs/supplier/supplier_list_bloc.dart';
+import 'package:dukonpro/presentation/blocs/supplier/supplier_list_event.dart';
+import 'package:dukonpro/presentation/blocs/supplier/supplier_list_state.dart';
 import 'package:dukonpro/presentation/pages/stock/stock_intake_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -28,9 +33,17 @@ class MockStockIntakeBloc extends MockBloc<StockIntakeEvent, StockIntakeState>
 class MockProductListBloc extends MockBloc<ProductListEvent, ProductListState>
     implements ProductListBloc {}
 
+class MockSupplierListBloc
+    extends MockBloc<SupplierListEvent, SupplierListState>
+    implements SupplierListBloc {}
+
+const _supplier = Supplier(id: 'sup-1', storeId: 'store-1', name: 'Базар');
+
 class _Stock extends Mock implements StockRepository {}
 
 class _Products extends Mock implements ProductRepository {}
+
+class _Movement extends Fake implements StockMovement {}
 
 void main() {
   Product mkProduct({String id = 'prod-1'}) => Product(
@@ -51,8 +64,16 @@ void main() {
   late MockStoreBloc storeBloc;
   late MockStockIntakeBloc stockBloc;
   late MockProductListBloc productListBloc;
+  late MockSupplierListBloc supplierListBloc;
 
   setUp(() {
+    supplierListBloc = MockSupplierListBloc();
+    when(() => supplierListBloc.state).thenReturn(const SupplierListLoaded(
+      suppliers: [_supplier],
+      total: 1,
+      totalPages: 1,
+      currentPage: 1,
+    ));
     storeBloc = MockStoreBloc();
     stockBloc = MockStockIntakeBloc();
     productListBloc = MockProductListBloc();
@@ -66,6 +87,7 @@ void main() {
           BlocProvider<StoreBloc>.value(value: storeBloc),
           BlocProvider<StockIntakeBloc>.value(value: stockBloc),
           BlocProvider<ProductListBloc>.value(value: productListBloc),
+          BlocProvider<SupplierListBloc>.value(value: supplierListBloc),
         ],
         child: child,
       );
@@ -141,22 +163,30 @@ void main() {
     group('with a real bloc', () {
       late _Stock stock;
 
-      Future<void> open(WidgetTester tester, {StockIntakeBloc? bloc}) async {
+      late _Products products;
+
+      Future<void> open(
+        WidgetTester tester, {
+        StockIntakeBloc? bloc,
+        Supplier? supplier,
+      }) async {
         stock = _Stock();
+        products = _Products();
         final intake = bloc ??
             StockIntakeBloc(
               stockRepository: stock,
-              productRepository: _Products(),
+              productRepository: products,
             );
         await pumpPageWithTheme(
           tester,
-          StockIntakePage(product: mkProduct()),
+          StockIntakePage(product: mkProduct(), supplier: supplier),
           brightness: Brightness.light,
           wrap: (child) => MultiBlocProvider(
             providers: [
               BlocProvider<StoreBloc>.value(value: storeBloc),
               BlocProvider<StockIntakeBloc>.value(value: intake),
               BlocProvider<ProductListBloc>.value(value: productListBloc),
+              BlocProvider<SupplierListBloc>.value(value: supplierListBloc),
             ],
             child: child,
           ),
@@ -176,6 +206,52 @@ void main() {
 
         expect(bloc.state.selectedProduct?.id, 'prod-1');
         expect(bloc.state.quantity, 0);
+      });
+
+      testWidgets('should record who the goods came from', (tester) async {
+        await open(tester, supplier: _supplier);
+        when(() => stock.createStockMovement(any(), any(), any()))
+            .thenThrow(Exception('stop here'));
+        expect(find.text('Базар'), findsOneWidget);
+
+        await tester.enterText(find.byType(TextField).at(1), '5');
+        await tester.pump();
+        await tester.ensureVisible(find.text('Сохранить'));
+        await tester.tap(find.text('Сохранить'));
+        await tester.pump();
+
+        final sent = verify(
+                () => stock.createStockMovement(any(), any(), captureAny()))
+            .captured
+            .single as Map<String, dynamic>;
+        expect(sent['supplierId'], 'sup-1');
+        await tester.pumpAndSettle();
+      });
+
+      testWidgets('should pass the new stock on to the list behind',
+          (tester) async {
+        await open(tester);
+        final received = Product(
+          id: 'prod-1',
+          storeId: 'store-1',
+          name: 'Чай',
+          sellPrice: 15,
+          quantity: 9,
+          createdAt: DateTime.utc(2026),
+        );
+        when(() => stock.createStockMovement(any(), any(), any()))
+            .thenAnswer((_) async => _Movement());
+        when(() => products.getProduct(any(), 'prod-1'))
+            .thenAnswer((_) async => received);
+
+        await tester.enterText(find.byType(TextField).at(1), '5');
+        await tester.pump();
+        await tester.ensureVisible(find.text('Сохранить'));
+        await tester.tap(find.text('Сохранить'));
+        await tester.pumpAndSettle();
+
+        verify(() => productListBloc.add(ProductListItemChanged(received)))
+            .called(1);
       });
 
       testWidgets('should refuse a fractional quantity', (tester) async {

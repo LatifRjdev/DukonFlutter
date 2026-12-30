@@ -13,6 +13,15 @@ class ProductFormState extends Equatable {
   final int? originalQuantity;
   final bool isSuccess;
 
+  /// The photo chosen on the phone, if any.
+  final String? photoPath;
+
+  /// Saved on the phone only, until there is a network.
+  final bool isPending;
+
+  /// The product is saved, but the chosen photo is not.
+  final bool isPhotoMissing;
+
   const ProductFormState({
     this.currentStep = 0,
     this.productData = const {},
@@ -22,6 +31,9 @@ class ProductFormState extends Equatable {
     this.editingProductId,
     this.originalQuantity,
     this.isSuccess = false,
+    this.photoPath,
+    this.isPending = false,
+    this.isPhotoMissing = false,
   });
 
   /// Step 0: Basic info (name, sku, barcode, category, description)
@@ -43,6 +55,9 @@ class ProductFormState extends Equatable {
     String? editingProductId,
     int? originalQuantity,
     bool? isSuccess,
+    String? photoPath,
+    bool? isPending,
+    bool? isPhotoMissing,
   }) {
     return ProductFormState(
       currentStep: currentStep ?? this.currentStep,
@@ -53,6 +68,9 @@ class ProductFormState extends Equatable {
       editingProductId: editingProductId ?? this.editingProductId,
       originalQuantity: originalQuantity ?? this.originalQuantity,
       isSuccess: isSuccess ?? this.isSuccess,
+      photoPath: photoPath ?? this.photoPath,
+      isPending: isPending ?? this.isPending,
+      isPhotoMissing: isPhotoMissing ?? this.isPhotoMissing,
     );
   }
 
@@ -66,5 +84,8 @@ class ProductFormState extends Equatable {
         editingProductId,
         originalQuantity,
         isSuccess,
+        photoPath,
+        isPending,
+        isPhotoMissing,
       ];
 }

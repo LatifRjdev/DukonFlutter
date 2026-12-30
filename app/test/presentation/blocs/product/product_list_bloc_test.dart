@@ -36,6 +36,57 @@ void main() {
       expect(bloc.state, isA<ProductListInitial>());
     });
 
+    blocTest<ProductListBloc, ProductListState>(
+      'should replace a changed product where it stands',
+      build: () => ProductListBloc(productRepository: repository),
+      seed: () => ProductListLoaded(
+        products: [mkProduct(), mkProduct(id: 'p2')],
+        total: 2,
+        totalPages: 1,
+      ),
+      act: (bloc) => bloc
+        ..add(ProductListItemChanged(Product(
+          id: 'p2',
+          storeId: 'store-1',
+          name: 'Pear',
+          sellPrice: 3,
+          createdAt: DateTime.utc(2026),
+        )))
+        ..add(ProductListItemChanged(mkProduct(id: 'elsewhere'))),
+      verify: (bloc) => expect(
+        (bloc.state as ProductListLoaded).products.map((p) => p.name),
+        ['Apple', 'Pear'],
+      ),
+    );
+
+    blocTest<ProductListBloc, ProductListState>(
+      'should search within the chosen category',
+      build: () {
+        when(() => repository.getProducts(
+              any(),
+              page: any(named: 'page'),
+              search: any(named: 'search'),
+              categoryId: any(named: 'categoryId'),
+              stock: any(named: 'stock'),
+            )).thenAnswer((_) async => (
+              data: <Product>[],
+              total: 0,
+              totalPages: 0,
+              summary: null,
+            ));
+        return ProductListBloc(productRepository: repository);
+      },
+      act: (bloc) => bloc.add(const ProductListSearchChanged('чай',
+          immediate: true, categoryId: 'c1')),
+      verify: (_) => verify(() => repository.getProducts(
+            any(),
+            page: 1,
+            search: 'чай',
+            categoryId: 'c1',
+            stock: null,
+          )).called(1),
+    );
+
     group('ProductListLoadRequested', () {
       blocTest<ProductListBloc, ProductListState>(
         'emits [Loading, Loaded] with products/total/totalPages/currentPage on success',

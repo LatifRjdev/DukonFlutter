@@ -5,6 +5,7 @@ import '../../../core/utils/formatters.dart';
 import '../../../domain/entities/receipt_template.dart';
 import '../../../domain/entities/sale.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
+import '../../l10n/payment_type_l10n.dart';
 
 class ReceiptWidget extends StatelessWidget {
   final Sale sale;
@@ -186,10 +187,12 @@ class ReceiptWidget extends StatelessWidget {
           _buildDashedDivider(context),
           const SizedBox(height: AppConstants.spacingSm),
           // Payment info
-          _buildTotalRow(context, l10n.payment, sale.paymentType),
+          _buildTotalRow(context, l10n.payment, paymentTypeName(l10n, sale.paymentType)),
           _buildTotalRow(context, l10n.paidAmount, Formatters.price(sale.paidAmount)),
           if (sale.change > 0)
             _buildTotalRow(context, l10n.change, Formatters.price(sale.change)),
+          if (sale.debtAmount > 0)
+            _buildTotalRow(context, l10n.debtLabel, Formatters.price(sale.debtAmount)),
           const SizedBox(height: AppConstants.spacingMd),
           // Footer
           Text(

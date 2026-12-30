@@ -84,4 +84,3 @@ lib/presentation/pages/settings/subscription_page.dart::'Старт'
 # that becomes user-visible, the fix is to align in one direction — either
 # localize Currency.symbol too, or strip сом from those 13 values and let
 # Formatters.price own the unit everywhere — not to patch individual keys.
-lib/core/constants/enums.dart::'сом.'
