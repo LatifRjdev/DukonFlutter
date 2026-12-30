@@ -3,6 +3,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/theme_extensions.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/utils/quantity.dart';
 import '../../../core/utils/photo_url.dart';
 import '../../../domain/entities/product.dart';
 
@@ -141,7 +142,7 @@ class ProductListItem extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppConstants.radiusSm),
       ),
       child: Text(
-        '${product.quantity}',
+        formatQuantity(product.quantity),
         style: TextStyle(
           fontSize: 13,
           fontWeight: FontWeight.w600,

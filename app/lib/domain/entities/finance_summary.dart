@@ -39,16 +39,18 @@ class FinanceSummary extends Equatable {
 class TopProduct extends Equatable {
   final String id;
   final String name;
-  final int quantity;
+  final double quantity;
+  final String unit;
   final double revenue;
 
   const TopProduct({
     required this.id,
     required this.name,
     required this.quantity,
+    this.unit = 'PCS',
     required this.revenue,
   });
 
   @override
-  List<Object?> get props => [id, name, quantity, revenue];
+  List<Object?> get props => [id, name, quantity, unit, revenue];
 }

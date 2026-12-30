@@ -109,4 +109,32 @@ void main() {
     // from the reused shiftsDurationFormat key, not the entity.
     expect(find.text('Длительность: 9ч 0м'), findsOneWidget);
   });
+
+  testWidgets('should name the unit of what was sold by weight',
+      (tester) async {
+    when(() => shiftBloc.state).thenReturn(ZReportLoaded(
+      report: ZReport(
+        staffName: 'Иван',
+        openedAt: DateTime(2026, 8, 1, 9),
+        closedAt: DateTime(2026, 8, 1, 18),
+        durationHours: 9,
+        durationMinutes: 0,
+        topProducts: const [
+          {'name': 'Рис', 'quantity': 1.5, 'unit': 'KG', 'total': 15},
+          {'name': 'Лампа', 'quantity': 2, 'unit': 'PCS', 'total': 20},
+        ],
+      ),
+    ));
+
+    await pumpPageWithTheme(
+      tester,
+      page(),
+      brightness: Brightness.light,
+      wrap: wrapWithBlocs,
+      size: const Size(412, 1400),
+    );
+
+    expect(find.text('x1,5 кг'), findsOneWidget);
+    expect(find.text('x2'), findsOneWidget);
+  });
 }

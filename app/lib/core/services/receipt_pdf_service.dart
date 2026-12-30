@@ -5,6 +5,8 @@ import 'package:dukonpro/l10n/app_localizations.dart';
 import '../../domain/entities/receipt_template.dart';
 import '../../domain/entities/sale.dart';
 import '../utils/formatters.dart';
+import '../utils/quantity.dart';
+import '../utils/quantity_l10n.dart';
 import 'pdf_theme.dart';
 
 class ReceiptPdfService {
@@ -71,10 +73,17 @@ class ReceiptPdfService {
             pw.SizedBox(height: 3),
             ...sale.items.map((item) => pw.Padding(
               padding: const pw.EdgeInsets.only(bottom: 2),
-              child: pw.Row(children: [
-                pw.Expanded(flex: 3, child: pw.Text(item.productName, style: smallRegular, maxLines: 1)),
-                pw.Expanded(child: pw.Text('${item.quantity}', style: smallRegular, textAlign: pw.TextAlign.center)),
-                pw.Expanded(flex: 2, child: pw.Text(Formatters.price(item.total), style: smallRegular, textAlign: pw.TextAlign.right)),
+              child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+                pw.Row(children: [
+                  pw.Expanded(flex: 3, child: pw.Text(item.productName, style: smallRegular, maxLines: 1)),
+                  pw.Expanded(child: pw.Text(item.unit == 'PCS' ? formatQuantity(item.quantity) : '', style: smallRegular, textAlign: pw.TextAlign.center)),
+                  pw.Expanded(flex: 2, child: pw.Text(Formatters.price(item.total), style: smallRegular, textAlign: pw.TextAlign.right)),
+                ]),
+                if (item.unit != 'PCS')
+                  pw.Text(
+                    l10n.quantityByPrice(quantityWithUnit(item.quantity, item.unit, l10n), Formatters.price(item.unitPrice)),
+                    style: smallRegular,
+                  ),
               ]),
             )),
             pw.SizedBox(height: 4),

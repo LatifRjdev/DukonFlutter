@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:dukonpro/domain/entities/product.dart';
 import 'package:dukonpro/presentation/widgets/product/product_card.dart';
 
-Product _product({double? paybackPercent, int quantity = 10}) {
+Product _product({double? paybackPercent, double quantity = 10}) {
   return Product(
     id: 'p1',
     storeId: 'store-1',

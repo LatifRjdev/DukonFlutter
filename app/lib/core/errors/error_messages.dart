@@ -5,6 +5,8 @@ import 'exceptions.dart';
 const _reasons = <String, AppMessage>{
   'BARCODE_TAKEN': AppMessage.barcodeTaken,
   'SKU_TAKEN': AppMessage.skuTaken,
+  'QUANTITY_NOT_WHOLE': AppMessage.quantityNotWhole,
+  'UNIT_NEEDS_WHOLE_STOCK': AppMessage.unitNeedsWholeStock,
   'IMPORT_NOT_EXCEL': AppMessage.importNotExcel,
   'IMPORT_EMPTY': AppMessage.importEmpty,
   'IMPORT_TOO_MUCH': AppMessage.importTooMuch,

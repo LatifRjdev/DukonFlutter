@@ -269,6 +269,18 @@ void main() {
           )).called(1);
     });
 
+    test('should name the unit of what is sold by weight', () async {
+      await service.showLowStockAlert(
+          productName: 'Рис', currentQuantity: 1.5, unit: 'KG', l10n: l10n);
+
+      verify(() => notificationService.showNotification(
+            id: any(named: 'id'),
+            title: any(named: 'title'),
+            body: 'Рис: осталось 1,5 кг.',
+            payload: any(named: 'payload'),
+          )).called(1);
+    });
+
     test('handles zero quantity', () async {
       await service.showLowStockAlert(productName: 'Соль', currentQuantity: 0, l10n: l10n);
 

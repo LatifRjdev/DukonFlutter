@@ -16,6 +16,7 @@ const toReportRow = (p: TopProduct) => ({
   productId: p.productId,
   productName: p.productName,
   totalQty: p.totalQuantity,
+  unit: p.unit,
   totalRevenue: p.totalRevenue,
 });
 
@@ -224,6 +225,7 @@ export class ReportsService {
         name: true,
         sku: true,
         quantity: true,
+        unit: true,
         sellPrice: true,
         costPrice: true,
       },

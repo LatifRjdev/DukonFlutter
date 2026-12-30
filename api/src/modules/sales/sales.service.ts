@@ -25,6 +25,11 @@ import {
   netRevenue,
 } from '../../common/finance/net-sales';
 import { lockSale } from '../../common/prisma/lock-sale';
+import {
+  assertFitsUnit,
+  lineTotal,
+  toQuantity,
+} from '../../common/quantity/quantity';
 import { closedShiftFigures, computeShiftTotals } from '../shifts/shift-totals';
 
 @Injectable()
@@ -148,7 +153,8 @@ export class SalesService {
         if (!product)
           throw new BadRequestException(`Product ${item.productId} not found`);
 
-        if (product.quantity < item.quantity) {
+        assertFitsUnit(item.quantity, product);
+        if (toQuantity(product.quantity).lt(item.quantity)) {
           throw new BadRequestException(
             `Insufficient stock for ${product.name}. Available: ${product.quantity}`,
           );
@@ -160,7 +166,7 @@ export class SalesService {
         // negative. Previously a `1×@5 -100` line wrote items[0].total
         // = -95 which then propagated to sale.total. The cashier could
         // hand free goods AND owe the customer money via change=...
-        const lineGross = unitPrice.mul(item.quantity);
+        const lineGross = lineTotal(unitPrice, item.quantity);
         const clampedItemDiscount = itemDiscount.gt(lineGross)
           ? lineGross
           : itemDiscount;
@@ -172,6 +178,7 @@ export class SalesService {
           productId: product.id,
           productName: product.name,
           quantity: item.quantity,
+          unit: product.unit,
           unitPrice,
           costPrice: product.costPrice,
           discount: clampedItemDiscount,
@@ -607,6 +614,7 @@ export class SalesService {
               id: true,
               productName: true,
               quantity: true,
+              unit: true,
               refundedQuantity: true,
               total: true,
             },
@@ -715,8 +723,14 @@ export class SalesService {
         const currentItem = await tx.saleItem.findUniqueOrThrow({
           where: { id: saleItem.id },
         });
-        const remaining = currentItem.quantity - currentItem.refundedQuantity;
-        if (refundItem.quantity > remaining) {
+        assertFitsUnit(refundItem.quantity, {
+          name: saleItem.productName,
+          unit: saleItem.unit,
+        });
+        const remaining = toQuantity(currentItem.quantity).sub(
+          currentItem.refundedQuantity,
+        );
+        if (remaining.lt(refundItem.quantity)) {
           throw new BadRequestException(
             `Refund quantity exceeds remaining refundable quantity for ${saleItem.productName} ` +
               `(requested ${refundItem.quantity}, remaining ${remaining})`,
@@ -780,8 +794,8 @@ export class SalesService {
       const allSaleItems = await tx.saleItem.findMany({
         where: { saleId },
       });
-      const allItemsFullyRefunded = allSaleItems.every(
-        (item) => item.refundedQuantity >= item.quantity,
+      const allItemsFullyRefunded = allSaleItems.every((item) =>
+        toQuantity(item.refundedQuantity).gte(item.quantity),
       );
 
       // Rounded per refund because that is what is handed over and stored.
@@ -827,7 +841,9 @@ export class SalesService {
         );
         const returned = allSaleItems.reduce(
           (sum, item) =>
-            sum + (Number(item.total) * item.refundedQuantity) / item.quantity,
+            sum +
+            (Number(item.total) * Number(item.refundedQuantity)) /
+              Number(item.quantity),
           0,
         );
         await this.loyaltyService.reverseSalePoints(tx as any, {

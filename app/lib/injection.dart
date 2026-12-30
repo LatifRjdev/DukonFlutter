@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:get_it/get_it.dart';
@@ -137,7 +138,7 @@ Future<void> initDependencies() async {
   sl.registerLazySingleton<Connectivity>(() => Connectivity());
 
   // SQLite database
-  final database = await _initDatabase();
+  final database = await openAppDatabase();
   sl.registerLazySingleton<Database>(() => database);
 
   // ---------------------------------------------------------------------------
@@ -593,13 +594,14 @@ Future<void> initDependencies() async {
   );
 }
 
-Future<Database> _initDatabase() async {
+@visibleForTesting
+Future<Database> openAppDatabase() async {
   final dbPath = await getDatabasesPath();
   final path = '$dbPath/dukonpro.db';
 
   return await openDatabase(
     path,
-    version: 2,
+    version: 3,
     onCreate: (db, version) async {
       await ProductLocalDatasourceImpl.createTable(db);
       await SaleLocalDatasourceImpl.createTable(db);
@@ -608,6 +610,7 @@ Future<Database> _initDatabase() async {
     },
     onUpgrade: (db, oldVersion, newVersion) async {
       if (oldVersion < 2) await SyncQueue.upgradeToV2(db);
+      if (oldVersion < 3) await SaleLocalDatasourceImpl.upgradeToV3(db);
     },
   );
 }

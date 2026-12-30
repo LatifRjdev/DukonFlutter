@@ -4,7 +4,7 @@ enum Currency { tjs, usd, rub }
 
 enum StoreCategory { grocery, clothing, electronics, hardware, pharmacy, other }
 
-enum ProductUnit { pcs, kg, l, m, pack }
+enum ProductUnit { pcs, kg, l, m, pack, box }
 
 extension CurrencyExtension on Currency {
   String get symbol {
@@ -37,6 +37,7 @@ extension ProductUnitExtension on ProductUnit {
       case ProductUnit.l: return l10n.liter;
       case ProductUnit.m: return l10n.meter;
       case ProductUnit.pack: return l10n.pack;
+      case ProductUnit.box: return l10n.box;
     }
   }
 }

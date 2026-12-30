@@ -57,7 +57,7 @@ void main() {
 
   SaleItem item({
     String name = 'Хлеб',
-    int qty = 1,
+    double qty = 1,
     double price = 5,
     double discount = 0,
   }) =>
@@ -118,6 +118,36 @@ void main() {
         l10n: l10n,
       );
       expect(bytes, isNotEmpty);
+    });
+
+    test('should print a weight with its price under the name', () async {
+      Future<List<String>> printed(ReceiptPaper paper) async {
+        final bytes = await service.buildReceiptBytesForTest(
+          sale: buildSale(items: [
+            const SaleItem(
+                id: 'l1', saleId: 'sale-1', productId: 'p-1',
+                productName: 'Сахар', quantity: 1.533, unit: 'KG',
+                unitPrice: 12.5, total: 19.16),
+            item(name: 'Лампа', qty: 2),
+          ]),
+          storeName: 'Дукон',
+          l10n: l10n,
+          template: ReceiptTemplate(paper: paper),
+        );
+        return cp1251.decode(bytes).split('\n');
+      }
+
+      for (final paper in ReceiptPaper.values) {
+        final lines = await printed(paper);
+        final sugar = lines.indexWhere((line) => line.contains('Сахар'));
+        expect(lines[sugar], contains('19.16'));
+        expect(lines[sugar + 1], contains('1,533 кг x 12.50'));
+        // Pieces stay as they were: a bare number in its column.
+        final lamp = lines[sugar + 2];
+        expect(lamp, allOf(contains('Лампа'), contains('10.00')));
+        expect(lamp, matches(RegExp(r'\D2\D')));
+        expect(lamp, isNot(contains('2,0')));
+      }
     });
 
     test('handles a sale with no items (edge case — should not crash)',

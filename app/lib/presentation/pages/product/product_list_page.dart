@@ -3,11 +3,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
 import '../../../core/utils/money.dart';
+import '../../../core/utils/quantity_l10n.dart';
 import '../../widgets/common/barcode_scanner_sheet.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/theme_extensions.dart';
-import '../../../core/constants/enums.dart';
 import '../../../core/router/route_names.dart';
 import '../../../core/theme/app_shadows.dart';
 import '../../../core/utils/photo_url.dart';
@@ -514,17 +514,6 @@ class _ProductCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    String unitName;
-    try {
-      final productUnit = ProductUnit.values.firstWhere(
-        (u) => u.name.toUpperCase() == product.unit.toUpperCase(),
-        orElse: () => ProductUnit.pcs,
-      );
-      unitName = productUnit.displayName(l10n);
-    } catch (e) {
-      unitName = product.unit;
-    }
-
     Color stockColor;
     if (product.isOutOfStock) {
       stockColor = AppColors.error;
@@ -583,7 +572,8 @@ class _ProductCard extends StatelessWidget {
                   ],
                   const SizedBox(height: 4),
                   Text(
-                    l10n.productStockQuantityLine('${product.quantity} $unitName'),
+                    l10n.productStockQuantityLine(
+                        quantityWithUnit(product.quantity, product.unit, l10n)),
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,

@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Injectable,
   NotFoundException,
   ConflictException,
@@ -7,10 +8,15 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
 import { ProductQueryDto } from './dto/product-query.dto';
-import { Prisma } from '@prisma/client';
+import { Prisma, ProductUnit } from '@prisma/client';
 import { assertWithinPlanLimit } from '../../common/guards/plan-limit.helper';
 import { checkStaffPermission } from '../../common/guards/permission-check.helper';
 import { hasFeatureFlag } from '../../common/guards/feature-flag.helper';
+import {
+  assertFitsUnit,
+  fitsUnit,
+  toQuantity,
+} from '../../common/quantity/quantity';
 
 @Injectable()
 export class ProductsService {
@@ -29,6 +35,7 @@ export class ProductsService {
       activeCount,
     );
 
+    this.assertStockFitsUnit(dto, dto.name, dto.unit || 'PCS');
     await this.claimCodes(storeId, dto);
 
     return this.prisma.product.create({
@@ -50,6 +57,19 @@ export class ProductsService {
       },
       include: { category: true, supplier: true },
     });
+  }
+
+  private assertStockFitsUnit(
+    {
+      quantity,
+      minQuantity,
+    }: Pick<UpdateProductDto, 'quantity' | 'minQuantity'>,
+    name: string,
+    unit: ProductUnit,
+  ) {
+    for (const value of [quantity, minQuantity]) {
+      if (value != null) assertFitsUnit(value, { name, unit });
+    }
   }
 
   /**
@@ -152,7 +172,9 @@ export class ProductsService {
         orderBy: effectiveOrderBy,
       });
       const filtered = candidates.filter(
-        (p: any) => p.quantity > 0 && p.quantity <= p.minQuantity,
+        (p) =>
+          toQuantity(p.quantity).gt(0) &&
+          toQuantity(p.quantity).lte(p.minQuantity),
       );
       total = filtered.length;
       products = filtered.slice(query.skip, query.skip + limit);
@@ -279,7 +301,20 @@ export class ProductsService {
   }
 
   async update(storeId: string, id: string, dto: UpdateProductDto) {
-    await this.findOne(storeId, id);
+    const product = await this.findOne(storeId, id);
+    const unit = dto.unit ?? product.unit;
+    this.assertStockFitsUnit(dto, product.name, unit);
+    // What the request leaves as it is has to fit the new unit too.
+    const kept = [
+      dto.quantity ?? product.quantity,
+      dto.minQuantity ?? product.minQuantity,
+    ];
+    if (!kept.every((value) => fitsUnit(value, unit))) {
+      throw new BadRequestException({
+        message: `Остаток «${product.name}» дробный: сначала сделайте его целым, потом меняйте единицу`,
+        code: 'UNIT_NEEDS_WHOLE_STOCK',
+      });
+    }
     await this.claimCodes(storeId, dto, id);
     return this.prisma.product.update({
       where: { id },
@@ -309,7 +344,7 @@ export class ProductsService {
     ]);
     if (!product) throw new NotFoundException('Product not found');
 
-    const remainingQuantity = product.quantity;
+    const remainingQuantity = Number(product.quantity);
     const remainingStockValue = product.costPrice
       ? new Prisma.Decimal(product.costPrice).mul(remainingQuantity).toNumber()
       : null;
@@ -343,12 +378,12 @@ export class ProductsService {
       },
     });
 
-    let soldQuantity = 0;
+    let soldQuantity = toQuantity(0);
     let revenue = new Prisma.Decimal(0);
     let profitEarned = new Prisma.Decimal(0);
     for (const item of soldItems) {
-      const netQty = item.quantity - item.refundedQuantity;
-      soldQuantity += netQty;
+      const netQty = toQuantity(item.quantity).sub(item.refundedQuantity);
+      soldQuantity = soldQuantity.add(netQty);
       // F-RACE-2 pattern (see sales.service.ts refund()): `total` already
       // nets out any *line-level* discount, so pro-rate it to the
       // non-refunded quantity rather than recomputing from unitPrice. But
@@ -387,9 +422,9 @@ export class ProductsService {
 
     return {
       hasBatch: true,
-      batchQuantity: anchor.quantity,
+      batchQuantity: Number(anchor.quantity),
       batchCost: batchCost.toNumber(),
-      soldQuantity,
+      soldQuantity: soldQuantity.toNumber(),
       revenue: revenue.toNumber(),
       profitEarned: profitEarned.toNumber(),
       remainingQuantity,

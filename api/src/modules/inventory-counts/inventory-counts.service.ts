@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AuditLogService } from '../../common/audit/audit-log.service';
+import { assertFitsUnit, toQuantity } from '../../common/quantity/quantity';
 import { UpdateCountItemsDto } from './dto/update-count-items.dto';
 import { EcommerceOutboundService } from '../ecommerce/ecommerce-outbound.service';
 
@@ -118,21 +119,24 @@ export class InventoryCountsService {
         }),
         tx.product.findMany({
           where: { id: { in: productIds }, storeId },
-          select: { id: true, quantity: true },
+          select: { id: true, name: true, unit: true, quantity: true },
         }),
       ]);
-      const stock = new Map(products.map((p) => [p.id, p.quantity]));
+      const stock = new Map(products.map((p) => [p.id, p]));
       const counted = new Map(rows.map((r) => [r.productId, r.actualQty]));
       for (const { productId, actualQty } of dto.items) {
-        if (!stock.has(productId) || !counted.has(productId)) {
+        const product = stock.get(productId);
+        if (!product || !counted.has(productId)) {
           throw new BadRequestException(
             `Product ${productId} is not part of this count`,
           );
         }
-        if (counted.get(productId) === actualQty) continue;
+        assertFitsUnit(actualQty, product);
+        const before = counted.get(productId);
+        if (before != null && toQuantity(before).eq(actualQty)) continue;
         await tx.inventoryCountItem.updateMany({
           where: { inventoryCountId: id, productId },
-          data: { actualQty, expectedQty: stock.get(productId) },
+          data: { actualQty, expectedQty: product.quantity },
         });
       }
     });
@@ -186,14 +190,15 @@ export class InventoryCountsService {
         orderBy: { productId: 'asc' },
       });
       for (const item of counted) {
-        const difference = Math.round(item.actualQty!) - item.expectedQty;
-        if (difference === 0) continue;
+        const difference = toQuantity(item.actualQty!).sub(item.expectedQty);
+        if (difference.isZero()) continue;
         const { quantity } = await tx.product.update({
           where: { id: item.productId },
-          data: { quantity: { increment: difference } },
+          data: { quantity: { increment: difference.toNumber() } },
         });
         // More went missing than is left after the sales since.
-        if (quantity < 0) {
+        const short = toQuantity(quantity).lt(0);
+        if (short) {
           await tx.product.update({
             where: { id: item.productId },
             data: { quantity: 0 },
@@ -203,7 +208,10 @@ export class InventoryCountsService {
           data: {
             productId: item.productId,
             type: 'ADJUSTMENT',
-            quantity: difference - Math.min(quantity, 0),
+            quantity: (short
+              ? difference.sub(quantity)
+              : difference
+            ).toNumber(),
           },
         });
       }

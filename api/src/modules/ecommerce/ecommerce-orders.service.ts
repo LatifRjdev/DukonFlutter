@@ -10,6 +10,12 @@ import { NotificationsService } from '../notifications/notifications.service';
 import { EcommerceOutboundService } from './ecommerce-outbound.service';
 import { EcommerceWebhookDto } from './dto/ecommerce-webhook.dto';
 import { lockSale } from '../../common/prisma/lock-sale';
+import {
+  fitsUnit,
+  lineTotal,
+  notWhole,
+  toQuantity,
+} from '../../common/quantity/quantity';
 import { RetryableConflictException } from '../../common/exceptions/retryable-conflict.exception';
 
 // Distinguishable marker thrown from inside the $transaction callback when
@@ -142,7 +148,7 @@ export class EcommerceOrdersService {
     });
 
     for (const { item, productId, product } of resolved) {
-      if (!product || product.quantity < item.quantity) {
+      if (!product || toQuantity(product.quantity).lt(item.quantity)) {
         await this.notifications.sendToStoreUsers(
           storeId,
           'Заказ с сайта отклонён',
@@ -155,6 +161,19 @@ export class EcommerceOrdersService {
       }
     }
 
+    for (const { item, product } of resolved) {
+      const { name, unit } = product!;
+      if (fitsUnit(item.quantity, unit)) continue;
+      const refusal = notWhole(item.quantity, name, unit);
+      await this.notifications.sendToStoreUsers(
+        storeId,
+        'Заказ с сайта отклонён',
+        `Заказ ${dto.externalOrderId} отклонён. ${refusal.message}.`,
+        'ECOMMERCE_ORDER_REJECTED',
+      );
+      throw new UnprocessableEntityException(refusal);
+    }
+
     // Only reachable once the loop above has confirmed every item's
     // product exists and has sufficient stock — safe to assert non-null
     // here, unlike in `resolved` above. NOTE: no test covers the
@@ -162,12 +181,16 @@ export class EcommerceOrdersService {
     // an item that omits its own price, since item.price short-circuits the
     // sellPrice read), so collapsing these two arrays back into one will
     // NOT fail the suite — it will fail in production.
-    const priced = resolved.map(({ item, productId, product }) => ({
-      item,
-      productId,
-      product: product!,
-      unitPrice: item.price ?? Number(product!.sellPrice),
-    }));
+    const priced = resolved.map(({ item, productId, product }) => {
+      const unitPrice = item.price ?? Number(product!.sellPrice);
+      return {
+        item,
+        productId,
+        product: product!,
+        unitPrice,
+        total: lineTotal(unitPrice, item.quantity),
+      };
+    });
 
     // Cross-check the external site's claimed totalAmount against what
     // Dukon itself computes from the mapped products' prices and the
@@ -175,11 +198,15 @@ export class EcommerceOrdersService {
     // input from the external site — without this check a compromised or
     // buggy site could report an artificially low total and Dukon would
     // record the sale (and decrement stock) at that wrong value.
-    const TOTAL_AMOUNT_TOLERANCE = 0.01;
-    const computedTotal = priced.reduce(
-      (sum, { item, unitPrice }) => sum + unitPrice * item.quantity,
-      0,
-    );
+    // A line of 1.333 kg is rounded to whole dirams here, and the site may
+    // round only its total: up to half a diram apart for each such line.
+    const TOTAL_AMOUNT_TOLERANCE =
+      0.01 +
+      0.005 *
+        priced.filter(({ item }) => !Number.isInteger(item.quantity)).length;
+    const computedTotal = priced
+      .reduce((sum, { total }) => sum.add(total), toQuantity(0))
+      .toNumber();
     // !Number.isFinite guards the failure mode explicitly rather than
     // relying solely on the DTO's upstream class-validator requirement:
     // Math.abs(computedTotal - undefined) is NaN, and NaN > tolerance is
@@ -221,13 +248,14 @@ export class EcommerceOrdersService {
         });
 
         const saleItemsData = priced.map(
-          ({ item, productId, product, unitPrice }) => ({
+          ({ item, productId, product, unitPrice, total }) => ({
             productId,
             productName: product.name,
             quantity: item.quantity,
+            unit: product.unit,
             unitPrice,
             costPrice: product.costPrice ?? undefined,
-            total: unitPrice * item.quantity,
+            total: total.toNumber(),
           }),
         );
 
@@ -368,7 +396,9 @@ export class EcommerceOrdersService {
       const items = rows
         .map((row) => ({
           ...row,
-          quantity: row.quantity - row.refundedQuantity,
+          quantity: toQuantity(row.quantity)
+            .sub(row.refundedQuantity)
+            .toNumber(),
         }))
         .filter((row) => row.quantity > 0);
       for (const item of items) {

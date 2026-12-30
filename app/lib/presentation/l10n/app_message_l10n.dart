@@ -34,6 +34,8 @@ extension AppMessageL10n on AppMessage {
     AppMessage.noRecoveryEmail => l10n.forgotPasswordNoEmail,
     AppMessage.barcodeTaken => l10n.errorBarcodeTaken,
     AppMessage.skuTaken => l10n.errorSkuTaken,
+    AppMessage.quantityNotWhole => l10n.errorQuantityNotWhole,
+    AppMessage.unitNeedsWholeStock => l10n.errorUnitNeedsWholeStock,
     AppMessage.fileTooLarge => l10n.errorFileTooLarge,
     AppMessage.importNotExcel => l10n.importProductsNotExcelError,
     AppMessage.importEmpty => l10n.importProductsEmptyError,

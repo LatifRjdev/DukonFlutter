@@ -21,14 +21,19 @@ extension FailedOperationL10n on SyncQueueItem {
         _ => entityType,
       };
 
-  /// The API answers in English, so its two stock refusals are read out here.
+  /// The API answers in English, so its stock refusals are read out here.
   /// Every other refusal gets the same words as on the other screens.
   String reason(AppLocalizations l10n) {
     final error = lastError ?? '';
     final short = RegExp(r'^Insufficient stock for (.+)\. Available: (.+)$')
         .firstMatch(error);
     if (short != null) {
-      return l10n.offlineFailedReasonStock(short.group(1)!, short.group(2)!);
+      return l10n.offlineFailedReasonStock(
+          short.group(1)!, short.group(2)!.replaceAll('.', ','));
+    }
+    final whole = RegExp(r'^(.+) is sold in whole units only').firstMatch(error);
+    if (whole != null) {
+      return l10n.offlineFailedReasonWhole(whole.group(1)!);
     }
     final gone = RegExp(r'^Insufficient stock for (.+) \(another sale')
         .firstMatch(error);

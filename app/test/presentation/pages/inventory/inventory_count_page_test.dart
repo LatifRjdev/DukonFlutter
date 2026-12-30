@@ -11,8 +11,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 class _FakeServer extends Fake implements DioClient {
   /// Stock now. A test lowers it to stand for a sale during the count.
-  final stock = {'bread': 10, 'milk': 5};
-  final expected = {'bread': 10, 'milk': 5};
+  final stock = <String, num>{'bread': 10, 'milk': 5};
+  final expected = <String, num>{'bread': 10, 'milk': 5};
+  final units = {'bread': 'PCS', 'milk': 'PCS'};
   final sent = <(String, num)>[];
   bool offline = false;
   int applied = 0;
@@ -26,7 +27,12 @@ class _FakeServer extends Fake implements DioClient {
               'productId': id,
               'expectedQty': expected[id],
               'actualQty': null,
-              'product': {'id': id, 'name': name, 'barcode': '10$id'},
+              'product': {
+                'id': id,
+                'name': name,
+                'barcode': '10$id',
+                'unit': units[id],
+              },
             },
         ],
       };
@@ -95,6 +101,53 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(server.sent, [('bread', 8)]);
+  });
+
+  testWidgets('should count milk by the litre', (tester) async {
+    server.units['milk'] = 'L';
+    server.stock['milk'] = server.expected['milk'] = 10.5;
+    await startCount(tester);
+    final milk = find.byType(TextFormField).last;
+    expect(find.text('Ожидается: 10,5 л'), findsOneWidget);
+    expect(find.text('Ожидается: 10 шт'), findsOneWidget);
+    expect(find.text('10,5'), findsOneWidget);
+
+    // Leaving the line as it is used to count 11.
+    await tester.tap(milk);
+    await tester.pump();
+    await tester.tap(find.byType(TextFormField).first);
+    await tester.pumpAndSettle();
+    expect(server.sent, [('milk', 10.5)]);
+
+    await tester.enterText(milk, '9,125');
+    await tester.tap(find.text('Сохранить'));
+    await tester.pumpAndSettle();
+    expect(server.sent.last, ('milk', 9.125));
+    expect(find.text('Результаты'), findsOneWidget);
+    expect(find.text('Молоко'), findsOneWidget);
+    expect(find.text('л'), findsOneWidget);
+    expect(find.text('10,5'), findsOneWidget);
+    expect(find.text('9,125'), findsOneWidget);
+    expect(find.text('-1,375'), findsOneWidget);
+  });
+
+  // Cut off from the left, 1234,567 reads as 34,567.
+  testWidgets('should show every digit of a long weight on a narrow phone',
+      (tester) async {
+    tester.view.physicalSize = const Size(320, 711);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    server.units['milk'] = 'L';
+    await startCount(tester);
+
+    final milk = find.byType(TextFormField).last;
+    await tester.enterText(milk, '1234,567');
+    await tester.pump();
+
+    final field = tester.state<EditableTextState>(
+        find.descendant(of: milk, matching: find.byType(EditableText)));
+    expect(field.renderEditable.maxScrollExtent, 0);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('should refuse a fraction instead of counting ten times more',

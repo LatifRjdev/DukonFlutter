@@ -1,5 +1,11 @@
 import * as ExcelJS from 'exceljs';
 import JSZip from 'jszip';
+import type { ProductUnit } from '@prisma/client';
+import {
+  QUANTITY_DECIMALS,
+  UNIT_LABELS,
+  allowsFraction,
+} from '../../common/quantity/units';
 
 // Everything here works on a file somebody uploaded, so it runs only in the
 // child process that import-file-sandbox.ts starts, never in the API itself.
@@ -12,7 +18,7 @@ export interface ParsedRow {
   purchasePrice?: number;
   salePrice: number;
   quantity: number;
-  unit: string;
+  unit: ProductUnit;
   description?: string;
 }
 
@@ -43,7 +49,7 @@ export type ImportFileOutcome =
  */
 const MAX_UNPACKED_BYTES = 10 * 1024 * 1024;
 
-const UNIT_MAP: Record<string, string> = {
+const UNIT_MAP: Record<string, ProductUnit> = {
   шт: 'PCS',
   штук: 'PCS',
   штука: 'PCS',
@@ -63,6 +69,23 @@ const UNIT_MAP: Record<string, string> = {
   коробка: 'BOX',
   box: 'BOX',
 };
+
+/**
+ * `10,5`, `1 000 шт`, or a number, which a formula may have left with a tail
+ * like 10.299999999999999. NaN when it is none of these.
+ */
+function readQuantity(raw: ExcelJS.CellValue): number {
+  if (!raw) return 0;
+  const value =
+    typeof raw === 'number'
+      ? raw
+      : Number(
+          /^(\d+(?:[.,]\d+)?)\D*$/
+            .exec(String(raw).replace(/\s/g, ''))?.[1]
+            .replace(',', '.'),
+        );
+  return Number(value.toFixed(QUANTITY_DECIMALS));
+}
 
 export async function parseImportFile(
   file: Buffer,
@@ -176,11 +199,7 @@ function readRows(sheet: ExcelJS.Worksheet): ImportFileOutcome {
       return;
     }
 
-    const quantity = quantityRaw
-      ? typeof quantityRaw === 'number'
-        ? Math.floor(quantityRaw)
-        : parseInt(String(quantityRaw), 10)
-      : 0;
+    const quantity = readQuantity(quantityRaw);
     if (isNaN(quantity) || quantity < 0) {
       errors.push({
         row: rowNumber,
@@ -191,6 +210,14 @@ function readRows(sheet: ExcelJS.Worksheet): ImportFileOutcome {
     }
 
     const unit = UNIT_MAP[unitRaw] || 'PCS';
+    if (!allowsFraction(unit) && !Number.isInteger(quantity)) {
+      errors.push({
+        row: rowNumber,
+        field: 'quantity',
+        message: `Для единицы «${UNIT_LABELS[unit]}» количество должно быть целым`,
+      });
+      return;
+    }
 
     rows.push({
       row: rowNumber,

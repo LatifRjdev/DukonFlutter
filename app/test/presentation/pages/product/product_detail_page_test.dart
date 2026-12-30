@@ -34,13 +34,19 @@ class MockSubscriptionBloc
 
 class _Dio extends Mock implements DioClient {}
 
-Product _tea({int quantity = 20, double costPrice = 10.25}) => Product(
+Product _tea({
+  double quantity = 20,
+  double costPrice = 10.25,
+  String unit = 'PCS',
+}) => Product(
       id: 'p1',
       storeId: 'test-store-id',
       name: 'Чай',
       sellPrice: 20,
       costPrice: costPrice,
       quantity: quantity,
+      minQuantity: unit == 'PCS' ? 0 : 0.75,
+      unit: unit,
       createdAt: DateTime.utc(2026),
     );
 
@@ -67,7 +73,8 @@ void main() {
 
   tearDown(() => sl.reset());
 
-  Future<void> pump(WidgetTester tester, {Product? received}) async {
+  Future<void> pump(WidgetTester tester,
+      {Product? received, Product? product}) async {
     await tester.binding.setSurfaceSize(const Size(400, 1600));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final store = MockStoreBloc();
@@ -78,7 +85,7 @@ void main() {
     when(() => subscription.state).thenReturn(SubscriptionInitial());
     final router = GoRouter(
       initialLocation: '/products/p1',
-      initialExtra: _tea(),
+      initialExtra: product ?? _tea(),
       routes: [
         GoRoute(
           path: '/products/:id',
@@ -111,6 +118,20 @@ void main() {
     ));
     await tester.pumpAndSettle();
   }
+
+  testWidgets('should show the stock and the movements of what is weighed',
+      (tester) async {
+    movements = [
+      {'type': 'PURCHASE', 'quantity': 10.5},
+      {'type': 'SALE', 'quantity': 1.5},
+    ];
+    await pump(tester, product: _tea(quantity: 9, unit: 'KG'));
+
+    expect(find.text('Текущий остаток: 9 кг'), findsOneWidget);
+    expect(find.text('Минимальный: 0,75 кг'), findsOneWidget);
+    expect(find.text('+10,5'), findsOneWidget);
+    expect(find.text('-1,5'), findsOneWidget);
+  });
 
   testWidgets('should name every kind of movement and its direction',
       (tester) async {

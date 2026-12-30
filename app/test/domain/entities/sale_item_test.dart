@@ -14,7 +14,7 @@ SaleItem _makeItem({
   String saleId = 'sale-1',
   String productId = 'p1',
   String productName = 'Apple',
-  int quantity = 2,
+  double quantity = 2,
   double unitPrice = 10,
   double? costPrice = 5,
   double discount = 0,

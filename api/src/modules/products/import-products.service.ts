@@ -133,7 +133,7 @@ export class ImportProductsService {
               costPrice: row.purchasePrice ?? null,
               sellPrice: row.salePrice,
               quantity: row.quantity,
-              unit: row.unit as any,
+              unit: row.unit,
               description: row.description || null,
             },
           });

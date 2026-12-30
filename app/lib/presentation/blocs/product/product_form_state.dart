@@ -10,7 +10,7 @@ class ProductFormState extends Equatable {
   final String? editingProductId;
 
   /// The stock of the edited product when the form was opened.
-  final int? originalQuantity;
+  final double? originalQuantity;
   final bool isSuccess;
 
   /// The photo chosen on the phone, if any.
@@ -53,7 +53,7 @@ class ProductFormState extends Equatable {
     bool? isSubmitting,
     AppMessage? error,
     String? editingProductId,
-    int? originalQuantity,
+    double? originalQuantity,
     bool? isSuccess,
     String? photoPath,
     bool? isPending,

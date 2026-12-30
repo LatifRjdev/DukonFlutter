@@ -272,7 +272,7 @@ export class ShiftsService {
 
     // Top 3 products by quantity sold in this shift
     const topProducts = await this.prisma.saleItem.groupBy({
-      by: ['productId', 'productName'],
+      by: ['productId', 'productName', 'unit'],
       where: {
         sale: { shiftId, status: { not: 'CANCELLED' } },
       },
@@ -317,6 +317,7 @@ export class ShiftsService {
         productId: p.productId,
         productName: p.productName,
         quantitySold: p._sum.quantity,
+        unit: p.unit,
         totalRevenue: p._sum.total,
       })),
     };

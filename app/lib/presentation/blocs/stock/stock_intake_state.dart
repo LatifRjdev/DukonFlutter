@@ -5,7 +5,7 @@ import '../../../domain/entities/supplier.dart';
 
 class StockIntakeState extends Equatable {
   final Product? selectedProduct;
-  final int quantity;
+  final double quantity;
   final double unitCost;
   final Supplier? supplier;
   final String notes;
@@ -32,7 +32,7 @@ class StockIntakeState extends Equatable {
 
   StockIntakeState copyWith({
     Product? selectedProduct,
-    int? quantity,
+    double? quantity,
     double? unitCost,
     Supplier? supplier,
     String? notes,

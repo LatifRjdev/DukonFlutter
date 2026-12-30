@@ -7,6 +7,8 @@ import '../../domain/entities/receipt_template.dart';
 import '../../domain/entities/sale.dart';
 import '../utils/formatters.dart';
 import '../utils/cp1251_codec.dart';
+import '../utils/quantity.dart';
+import '../utils/quantity_l10n.dart';
 
 class ThermalPrinterService {
   BluetoothDevice? _connectedDevice;
@@ -182,9 +184,18 @@ class ThermalPrinterService {
       final name = item.productName.length > 16 ? item.productName.substring(0, 16) : item.productName;
       bytes += generator.row([
         PosColumn(text: name, width: 6, styles: styles()),
-        PosColumn(text: '${item.quantity}', width: 2, styles: styles(align: PosAlign.center)),
+        PosColumn(
+            text: item.unit == 'PCS' ? formatQuantity(item.quantity) : '',
+            width: 2, styles: styles(align: PosAlign.center)),
         PosColumn(text: item.total.toStringAsFixed(2), width: 4, styles: styles(align: PosAlign.right)),
       ]);
+      // The column is five characters wide on 58 mm paper: "1,533 кг" would
+      // break in two. The sign is a letter because cp1251 has no "×".
+      if (item.unit != 'PCS') {
+        bytes += generator.text(
+            '${quantityWithUnit(item.quantity, item.unit, l10n)} x ${item.unitPrice.toStringAsFixed(2)}',
+            styles: styles());
+      }
     }
 
     bytes += generator.hr(ch: '-');

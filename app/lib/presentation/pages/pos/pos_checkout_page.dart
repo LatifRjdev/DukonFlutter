@@ -5,6 +5,8 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/theme_extensions.dart';
 import '../../../core/services/scanner_settings.dart';
 import '../../../core/utils/money.dart';
+import '../../../core/utils/quantity.dart';
+import '../../../core/utils/quantity_l10n.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_gradients.dart';
 import '../../../core/theme/app_shadows.dart';
@@ -35,6 +37,7 @@ import '../../../injection.dart';
 import '../../l10n/plural_ru.dart';
 import '../../widgets/common/barcode_scanner_sheet.dart';
 import '../../widgets/common/app_snackbar.dart';
+import '../../widgets/common/quantity_dialog.dart';
 import '../../widgets/common/list_end.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
 
@@ -651,7 +654,7 @@ class _PosCheckoutPageState extends State<PosCheckoutPage> {
                   : const Icon(Icons.inventory_2_outlined, size: 20, color: AppColors.disabled),
             ),
             title: Text(product.name, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14), maxLines: 1, overflow: TextOverflow.ellipsis),
-            subtitle: Text('${product.quantity} ${l10n.pcs}', style: TextStyle(fontSize: 12, color: context.textSecondary), maxLines: 1, overflow: TextOverflow.ellipsis),
+            subtitle: Text(quantityWithUnit(product.quantity, product.unit, l10n), style: TextStyle(fontSize: 12, color: context.textSecondary), maxLines: 1, overflow: TextOverflow.ellipsis),
             trailing: Text(_formatPrice(product.sellPrice),
               style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.primary, fontSize: 14)),
           );
@@ -796,6 +799,32 @@ class _PosCheckoutPageState extends State<PosCheckoutPage> {
   static const double _kTapTarget = 48;
 
   Widget _buildCartItem(CartItem item, AppLocalizations l10n) {
+    final name = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(item.productName,
+          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+          maxLines: 1, overflow: TextOverflow.ellipsis),
+        const SizedBox(height: 2),
+        Text(_formatPrice(item.unitPrice),
+          style: TextStyle(fontSize: 12, color: context.textSecondary)),
+      ],
+    );
+    final total = Text(_formatPrice(item.total),
+      textAlign: TextAlign.end,
+      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700));
+    final delete = SizedBox(
+      width: _kTapTarget, height: _kTapTarget,
+      child: IconButton(
+        tooltip: l10n.a11yDeleteProduct,
+        padding: EdgeInsets.zero,
+        iconSize: 18,
+        icon: const Icon(Icons.delete_outline, color: AppColors.error),
+        onPressed: () {
+          context.read<CartBloc>().add(CartItemRemoved(item.productId));
+        },
+      ),
+    );
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(12),
@@ -804,101 +833,130 @@ class _PosCheckoutPageState extends State<PosCheckoutPage> {
         borderRadius: BorderRadius.circular(AppConstants.radiusMd),
         boxShadow: AppShadows.sm,
       ),
+      // A weight with its unit is several times wider than a count. On one
+      // line with it, nothing would be left of the name.
+      child: allowsFraction(item.unit)
+          ? Column(
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(child: name),
+                    const SizedBox(width: 8),
+                    total,
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [_buildQuantityStepper(item, l10n), delete],
+                ),
+              ],
+            )
+          : Row(
+              children: [
+                Expanded(child: name),
+                _buildQuantityStepper(item, l10n),
+                const SizedBox(width: 8),
+                SizedBox(width: 70, child: total),
+                delete,
+              ],
+            ),
+    );
+  }
+
+  Widget _buildQuantityStepper(CartItem item, AppLocalizations l10n) {
+    final isWeighed = allowsFraction(item.unit);
+    return Container(
+      decoration: BoxDecoration(
+        color: context.bg,
+        borderRadius: BorderRadius.circular(AppConstants.radiusSm),
+      ),
       child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(item.productName,
-                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-                  maxLines: 1, overflow: TextOverflow.ellipsis),
-                const SizedBox(height: 2),
-                Text(_formatPrice(item.unitPrice),
-                  style: TextStyle(fontSize: 12, color: context.textSecondary)),
-              ],
-            ),
-          ),
-          Container(
-            decoration: BoxDecoration(
-              color: context.bg,
-              borderRadius: BorderRadius.circular(AppConstants.radiusSm),
-            ),
-            child: Row(
-              children: [
-                SizedBox(
-                  width: _kTapTarget, height: _kTapTarget,
-                  child: IconButton(
-                    tooltip: l10n.a11yDecreaseQuantity,
-                    padding: EdgeInsets.zero,
-                    iconSize: 18,
-                    icon: const Icon(Icons.remove),
-                    onPressed: () {
-                      if (item.quantity > 1) {
-                        context.read<CartBloc>().add(CartItemQuantityChanged(
-                          productId: item.productId, quantity: item.quantity - 1));
-                      } else {
-                        context.read<CartBloc>().add(CartItemRemoved(item.productId));
-                      }
-                    },
-                  ),
-                ),
-                SizedBox(
-                  width: 28,
-                  child: Text('${item.quantity}',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
-                ),
-                SizedBox(
-                  width: _kTapTarget, height: _kTapTarget,
-                  child: IconButton(
-                    tooltip: l10n.a11yIncreaseQuantity,
-                    padding: EdgeInsets.zero,
-                    iconSize: 18,
-                    icon: const Icon(Icons.add),
-                    onPressed: () {
-                      // The clamp itself is enforced in CartBloc
-                      // (stockQuantity is captured on every CartItemAdded
-                      // regardless of which screen dispatched it — POS
-                      // quick-add, product-detail "Продать", or cart
-                      // restore — so it can't be bypassed). This check
-                      // only decides whether to surface the snackbar
-                      // before dispatching. SPEC.md #6.
-                      final stock = item.stockQuantity;
-                      if (stock != null && item.quantity >= stock) {
-                        AppSnackbar.error(context, l10n.cartMaxStockReached);
-                        return;
-                      }
-                      context.read<CartBloc>().add(CartItemQuantityChanged(
-                        productId: item.productId, quantity: item.quantity + 1));
-                    },
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
           SizedBox(
-            width: 70,
-            child: Text(_formatPrice(item.total),
-              textAlign: TextAlign.end,
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+            width: _kTapTarget, height: _kTapTarget,
+            child: IconButton(
+              tooltip: l10n.a11yDecreaseQuantity,
+              padding: EdgeInsets.zero,
+              iconSize: 18,
+              icon: const Icon(Icons.remove),
+              onPressed: () {
+                if (item.quantity > 1) {
+                  context.read<CartBloc>().add(CartItemQuantityChanged(
+                    productId: item.productId, quantity: item.quantity - 1));
+                } else {
+                  context.read<CartBloc>().add(CartItemRemoved(item.productId));
+                }
+              },
+            ),
+          ),
+          Semantics(
+            button: true,
+            hint: l10n.enterQuantityHint,
+            child: InkWell(
+              onTap: () => _typeQuantity(item),
+              borderRadius: BorderRadius.circular(AppConstants.radiusSm),
+              child: SizedBox(
+                width: isWeighed ? 88 : 28, height: _kTapTarget,
+                child: Center(
+                  // 1000 pieces do not fit into the width of 28.
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      isWeighed
+                          ? quantityWithUnit(item.quantity, item.unit, l10n)
+                          : formatQuantity(item.quantity),
+                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                  ),
+                ),
+              ),
+            ),
           ),
           SizedBox(
             width: _kTapTarget, height: _kTapTarget,
             child: IconButton(
-              tooltip: l10n.a11yDeleteProduct,
+              tooltip: l10n.a11yIncreaseQuantity,
               padding: EdgeInsets.zero,
               iconSize: 18,
-              icon: const Icon(Icons.delete_outline, color: AppColors.error),
+              icon: const Icon(Icons.add),
               onPressed: () {
-                context.read<CartBloc>().add(CartItemRemoved(item.productId));
+                // The clamp itself is enforced in CartBloc
+                // (stockQuantity is captured on every CartItemAdded
+                // regardless of which screen dispatched it — POS
+                // quick-add, product-detail "Продать", or cart
+                // restore — so it can't be bypassed). This check
+                // only decides whether to surface the snackbar
+                // before dispatching. SPEC.md #6.
+                final stock = item.stockQuantity;
+                if (stock != null && item.quantity >= stock) {
+                  AppSnackbar.error(context, l10n.cartMaxStockReached);
+                  return;
+                }
+                context.read<CartBloc>().add(CartItemQuantityChanged(
+                  productId: item.productId, quantity: item.quantity + 1));
               },
             ),
           ),
         ],
       ),
     );
+  }
+
+  Future<void> _typeQuantity(CartItem item) async {
+    final cart = context.read<CartBloc>();
+    final quantity = await askQuantity(
+      context,
+      product: item.productName,
+      unit: item.unit,
+      quantity: item.quantity,
+      max: item.stockQuantity,
+    );
+    if (quantity != null) {
+      cart.add(CartItemQuantityChanged(
+          productId: item.productId, quantity: quantity));
+    }
   }
 
   Widget _buildBottomSection(CartState cartState, AppLocalizations l10n) {

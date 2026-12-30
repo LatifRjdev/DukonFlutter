@@ -4,6 +4,7 @@
 // the fix: a failed refund now surfaces AppSnackbar.error(...) and leaves the
 // RefundPage on screen, while a successful refund still shows the success
 // snackbar and pops — proving the two paths are distinguishable.
+import 'package:dukonpro/presentation/widgets/common/app_button.dart';
 import 'dart:async';
 
 import 'package:bloc_test/bloc_test.dart';
@@ -170,7 +171,7 @@ void main() {
     expect(find.text('Open refund'), findsOneWidget);
   });
 
-  Sale breadAndMilk({int breadReturned = 0, double refunded = 0}) => Sale(
+  Sale breadAndMilk({double breadReturned = 0, double refunded = 0}) => Sale(
         id: 'sale-1',
         storeId: 'test-store-id',
         receiptNo: 'R-000001',
@@ -250,5 +251,110 @@ void main() {
     stateController.add(loaded.copyWith(isRefunding: false));
     await tester.pumpAndSettle();
     expect(find.byType(RefundPage), findsNothing);
+  });
+
+  testWidgets('should leave room for the name next to a long weight',
+      (tester) async {
+    tester.view.physicalSize = const Size(320, 711);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    const name = 'Рис лазер отборный дангаринский';
+    final sale = Sale(
+      id: 'sale-1',
+      storeId: 'test-store-id',
+      receiptNo: '#0002',
+      subtotal: 1543.2,
+      total: 1543.2,
+      paymentType: 'CASH',
+      paidAmount: 1543.2,
+      createdAt: DateTime(2026, 12, 30),
+      items: const [
+        SaleItem(
+          id: 'line-1',
+          saleId: 'sale-1',
+          productId: 'rice',
+          productName: name,
+          quantity: 123.456,
+          unit: 'KG',
+          unitPrice: 12.5,
+          total: 1543.2,
+        ),
+      ],
+    );
+    whenListen<SalesHistoryState>(
+      salesHistoryBloc,
+      stateController.stream,
+      initialState: SalesHistoryLoaded(sales: [sale], total: 1, totalPages: 1),
+    );
+    await pumpApp(tester, sale);
+    await tester.tap(find.byType(Checkbox));
+    await tester.pump();
+
+    expect(tester.getSize(find.text(name)).width, greaterThan(150));
+    expect(find.text('123,456 кг'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('should return part of what was weighed', (tester) async {
+    registerFallbackValue(const SalesHistoryRefundSale(
+        storeId: '', saleId: '', refundData: {}));
+    final sale = Sale(
+      id: 'sale-1',
+      storeId: 'test-store-id',
+      receiptNo: '#0002',
+      subtotal: 18.75,
+      total: 18.75,
+      paymentType: 'CASH',
+      paidAmount: 18.75,
+      createdAt: DateTime(2026, 12, 30),
+      items: const [
+        SaleItem(
+          id: 'line-1',
+          saleId: 'sale-1',
+          productId: 'rice',
+          productName: 'Рис',
+          quantity: 1.5,
+          refundedQuantity: 0.6,
+          unit: 'KG',
+          unitPrice: 12.5,
+          total: 18.75,
+        ),
+      ],
+    );
+    whenListen<SalesHistoryState>(
+      salesHistoryBloc,
+      stateController.stream,
+      initialState: SalesHistoryLoaded(sales: [sale], total: 1, totalPages: 1),
+    );
+    await pumpApp(tester, sale);
+
+    expect(find.textContaining('0,9 кг x '), findsOneWidget);
+    await tester.tap(find.byType(Checkbox));
+    await tester.pump();
+    // Less than one unit is left, and still not all of it has to go back.
+    await tester.tap(find.text('0,9 кг'));
+    await tester.pumpAndSettle();
+    final field = find.descendant(
+        of: find.byType(AlertDialog), matching: find.byType(TextField));
+    await tester.enterText(field, '1');
+    await tester.pump();
+    expect(find.text('Не больше 0,9 кг'), findsOneWidget);
+    await tester.enterText(field, '0,5');
+    await tester.tap(find.text('Сохранить'));
+    await tester.pumpAndSettle();
+    expect(find.text('6,25 TJS'), findsOneWidget);
+
+    await tester.tap(find.byType(AppButton));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Подтвердить'));
+    await tester.pumpAndSettle();
+
+    final event = verify(() => salesHistoryBloc.add(captureAny()))
+        .captured
+        .whereType<SalesHistoryRefundSale>()
+        .single;
+    expect(event.refundData['items'], [
+      {'saleItemId': 'line-1', 'quantity': 0.5},
+    ]);
   });
 }

@@ -3,11 +3,12 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/theme_extensions.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/utils/quantity.dart';
 import '../../blocs/pos/cart_state.dart';
 
 class CartItemWidget extends StatelessWidget {
   final CartItem item;
-  final ValueChanged<int> onQuantityChanged;
+  final ValueChanged<double> onQuantityChanged;
   final VoidCallback onDelete;
 
   const CartItemWidget({
@@ -73,7 +74,7 @@ class CartItemWidget extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   child: Text(
-                    '${item.quantity}',
+                    formatQuantity(item.quantity),
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w600,

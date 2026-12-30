@@ -4,7 +4,7 @@ class StockMovement extends Equatable {
   final String id;
   final String productId;
   final String type;
-  final int quantity;
+  final double quantity;
   final double? unitCost;
   final double? totalCost;
   final String? supplierId;

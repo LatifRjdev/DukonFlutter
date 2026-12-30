@@ -55,7 +55,8 @@ class SaleLocalDatasourceImpl implements SaleLocalDatasource {
         sale_id TEXT NOT NULL,
         product_id TEXT NOT NULL,
         product_name TEXT NOT NULL,
-        quantity INTEGER NOT NULL,
+        quantity REAL NOT NULL,
+        unit TEXT NOT NULL DEFAULT 'PCS',
         unit_price REAL NOT NULL,
         cost_price REAL,
         discount REAL NOT NULL DEFAULT 0,
@@ -67,6 +68,12 @@ class SaleLocalDatasourceImpl implements SaleLocalDatasource {
       'CREATE INDEX IF NOT EXISTS idx_sale_items_sale_id ON $_itemsTableName (sale_id)',
     );
   }
+
+  /// Before version 3 a line did not know its unit. The quantity columns stay
+  /// INTEGER there: SQLite keeps 1.5 in them as it is.
+  static Future<void> upgradeToV3(DatabaseExecutor db) => db.execute(
+        "ALTER TABLE $_itemsTableName ADD COLUMN unit TEXT NOT NULL DEFAULT 'PCS'",
+      );
 
   @override
   Future<List<Sale>> getSales(String storeId) async {
@@ -245,6 +252,7 @@ class SaleLocalDatasourceImpl implements SaleLocalDatasource {
       'product_id': item.productId,
       'product_name': item.productName,
       'quantity': item.quantity,
+      'unit': item.unit,
       'unit_price': item.unitPrice,
       'cost_price': item.costPrice,
       'discount': item.discount,
@@ -285,7 +293,8 @@ class SaleLocalDatasourceImpl implements SaleLocalDatasource {
       saleId: row['sale_id'] as String,
       productId: row['product_id'] as String,
       productName: row['product_name'] as String,
-      quantity: row['quantity'] as int,
+      quantity: (row['quantity'] as num).toDouble(),
+      unit: row['unit'] as String,
       unitPrice: row['unit_price'] as double,
       costPrice: row['cost_price'] as double?,
       discount: (row['discount'] as num?)?.toDouble() ?? 0,

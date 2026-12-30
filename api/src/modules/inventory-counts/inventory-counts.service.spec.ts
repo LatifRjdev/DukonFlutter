@@ -299,21 +299,21 @@ describe('InventoryCountsService', () => {
   });
 
   describe('apply — write back to product quantity', () => {
-    it('should bring stock to the counted number (rounded) when nothing was sold and mark session COMPLETED', async () => {
-      seedProduct({ id: 'p1', storeId: 'store-A', quantity: 50 });
-      seedProduct({ id: 'p2', storeId: 'store-A', quantity: 10 });
+    it('should bring stock to the exact counted number when nothing was sold and mark session COMPLETED', async () => {
+      seedProduct({ id: 'p1', storeId: 'store-A', quantity: 50, unit: 'KG' });
+      seedProduct({ id: 'p2', storeId: 'store-A', quantity: 10, unit: 'KG' });
       const created = await service.create('store-A');
       await service.updateItems('store-A', created.id, {
         items: [
-          { productId: 'p1', actualQty: 47.4 }, // rounds to 47
-          { productId: 'p2', actualQty: 12.6 }, // rounds to 13
+          { productId: 'p1', actualQty: 47.4 },
+          { productId: 'p2', actualQty: 12.6 },
         ],
       });
 
       const result = await service.apply('store-A', created.id);
 
-      expect(prisma.__products.get('p1')!.quantity).toBe(47);
-      expect(prisma.__products.get('p2')!.quantity).toBe(13);
+      expect(prisma.__products.get('p1')!.quantity).toBeCloseTo(47.4, 9);
+      expect(prisma.__products.get('p2')!.quantity).toBeCloseTo(12.6, 9);
       expect(result.status).toBe('COMPLETED');
       expect(result.completedAt).not.toBeNull();
     });

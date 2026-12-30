@@ -1,5 +1,6 @@
 import 'package:dukonpro/l10n/app_localizations.dart';
 
+import '../utils/quantity_l10n.dart';
 import 'notification_service.dart';
 
 class DebtReminderService {
@@ -53,14 +54,16 @@ class DebtReminderService {
 
   Future<void> showLowStockAlert({
     required String productName,
-    required int currentQuantity,
+    required double currentQuantity,
+    String unit = 'PCS',
     required AppLocalizations l10n,
   }) async {
     final id = productName.hashCode.abs() % 100000 + 50000;
     await _notificationService.showNotification(
       id: id,
       title: l10n.lowStockAlertTitle,
-      body: l10n.lowStockAlertBody(productName, currentQuantity.toString()),
+      body: l10n.lowStockAlertBody(
+          productName, quantityWithUnit(currentQuantity, unit, l10n)),
       payload: 'low_stock:$productName',
     );
   }

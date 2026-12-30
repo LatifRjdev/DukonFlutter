@@ -102,6 +102,8 @@
   "@errorConflict": { "description": "Error for a 409 — the object being created already exists. AppMessage vocabulary" },
   "errorBarcodeTaken": "Товар с таким штрихкодом уже есть",
   "errorSkuTaken": "Товар с таким артикулом уже есть",
+  "errorQuantityNotWhole": "Этот товар продаётся только целыми",
+  "errorUnitNeedsWholeStock": "Единицу не сменить: остаток или минимум дробный",
   "errorFileTooLarge": "Файл слишком большой: можно до 5 МБ",
   "errorTooManyRequests": "Слишком много попыток — попробуйте позже",
   "@errorTooManyRequests": { "description": "Error for a 429 — the client is rate limited. AppMessage vocabulary" },
@@ -385,6 +387,12 @@
   "@invalidFormatError": { "description": "Generic validation error for a malformed numeric field value" },
   "wholeNumberOnlyError": "Только целое число",
   "@wholeNumberOnlyError": { "description": "Generic validation error under a quantity field when something like 10,5 is typed: stock is kept in whole units. Distinct from `invalidFormatError`, which is for text that is not a number at all." },
+  "quantityByPrice": "{quantity} × {price}",
+  "@quantityByPrice": { "description": "One line of a sale or a receipt. `quantity` comes with its unit: \"1,5 кг\"", "placeholders": { "quantity": { "type": "String" }, "price": { "type": "String" } } },
+  "quantityDecimalsError": "Не больше трёх знаков после запятой",
+  "@quantityDecimalsError": { "description": "Validation error under a quantity field of goods sold by weight, volume or length, when something like 1,2345 or 1,2,3 is typed. Goods sold by the piece get `wholeNumberOnlyError`." },
+  "quantityMaxError": "Не больше {value}",
+  "@quantityMaxError": { "description": "Validation error under a quantity field: more than there is in stock, or than can still be returned. `value` comes with its unit: \"10,5 кг\"", "placeholders": { "value": { "type": "String" } } },
   "enterName": "Введите имя",
   "@enterName": { "description": "Generic 'name is required' validation error, used across multiple forms with a name field" },
   "enterQuantityHint": "Введите количество",
@@ -448,6 +456,8 @@
   "@meter": { "description": "Metre unit abbreviation for ProductUnit.m — sibling of `pcs`, `kg`, `liter`, `pack`. Distinct from `unitMeter` (\"Метр\", the full word used in the unit picker)." },
   "pack": "уп",
   "@pack": { "description": "Pack unit" },
+  "box": "кор",
+  "@box": { "description": "Box unit abbreviation for ProductUnit.box — sibling of `pcs`, `kg`, `pack`. Distinct from `unitBox` (\"Коробка\", the full word used in the unit picker)." },
   "unitPiece": "Штука",
   "@unitPiece": { "description": "Full-word 'Piece' unit label (unit picker) — distinct from `pcs` (\"шт\", the abbreviated symbol)" },
   "unitKilogram": "Килограмм",
@@ -606,8 +616,8 @@
   "@productDetailBatchPaidOffLabel": { "description": "Product detail page — batch profitability card, shown once the batch has fully paid off" },
   "productDetailStockRemainingLabel": "Остаток",
   "@productDetailStockRemainingLabel": { "description": "Product detail page — batch profitability card, remaining-stock info row label" },
-  "productDetailStockRemainingValue": "{qty} шт. на {value}",
-  "@productDetailStockRemainingValue": { "description": "Product detail page — batch profitability card, remaining-stock info row value (quantity and its monetary value)", "placeholders": { "qty": { "type": "String" }, "value": { "type": "String" } } },
+  "productDetailStockRemainingValue": "{qty} на {value}",
+  "@productDetailStockRemainingValue": { "description": "Product detail page — batch profitability card, remaining-stock info row value. `qty` comes with its unit (\"1,5 кг\"), `value` is what it is worth", "placeholders": { "qty": { "type": "String" }, "value": { "type": "String" } } },
   "productDetailBatchPaybackPercentLine": "{percent}% окупаемости",
   "@productDetailBatchPaybackPercentLine": { "description": "Product detail page — batch profitability card, percent-paid-off caption under the progress bar", "placeholders": { "percent": { "type": "String" } } },
 
@@ -814,8 +824,6 @@
   "@todaySales": { "description": "Today's sales (\"Продажи за сегодня\"). Distinct from `staffTodaySalesLabel` (\"Продажи сегодня\", without the preposition \"за\"), the staff detail page's stats-row label" },
   "transactionDetail": "Детали операции",
   "@transactionDetail": { "description": "Transaction detail screen" },
-  "transactionDetailItemQtyLine": "{quantity} шт × {price}",
-  "@transactionDetailItemQtyLine": { "placeholders": { "quantity": { "type": "String" }, "price": { "type": "String" } } },
   "transactionDetailRefundedLabel": "Возвращено",
   "@transactionDetailRefundedLabel": { "description": "Receipt card: the sum handed back so far. Distinct from `returned`, the status of a whole sale" },
   "transactionDetailStatusReturned": "Возвращён",
@@ -1032,6 +1040,8 @@
       "operation": { "type": "String" }
     }
   },
+  "offlineFailedReasonWhole": "«{product}» продаётся только целыми",
+  "@offlineFailedReasonWhole": { "description": "Offline mode page — why a sale was refused: part of something sold by the piece", "placeholders": { "product": { "type": "String" } } },
   "offlineFailedReasonStock": "Не хватает товара «{product}», на складе {available}",
   "@offlineFailedReasonStock": {
     "description": "Offline mode page — why a sale was refused: the goods were sold elsewhere first",
@@ -1299,7 +1309,7 @@
 
   "lowStockAlertTitle": "Мало товара на складе",
   "@lowStockAlertTitle": { "description": "Push notification title for the low-stock alert — distinct from `lowStock` (\"Мало на складе\"), the shorter stock-status badge on the product list, and from `notificationSettingsLowStockTitle` (\"Низкий остаток\"), the settings switch label for this same alert" },
-  "lowStockAlertBody": "{product}: осталось {quantity} шт.",
+  "lowStockAlertBody": "{product}: осталось {quantity}.",
   "@lowStockAlertBody": {
     "description": "Push notification body for the low-stock alert. quantity is the bare count from currentQuantity.toString(); the unit abbreviation is part of this value. NOTE: that abbreviation is hardcoded to pieces, so a product measured in kg or litres still reads as pieces. This is a pre-existing bug in the literal being replaced, preserved deliberately — fixing it is a product change, not an extraction.",
     "placeholders": { "product": { "type": "String" }, "quantity": { "type": "String" } }
@@ -1496,8 +1506,6 @@
   "reportsExpensesByCategoryChartTitle": "Расходы по категориям",
   "reportsDetailsSectionTitle": "Детализация",
   "reportsTopSalesSectionTitle": "Топ продажи",
-  "reportsQuantityUnitsLine": "{qty} шт",
-  "@reportsQuantityUnitsLine": { "placeholders": { "qty": { "type": "String" } } },
   "reportsDeadStockSectionTitle": "Залёжные товары (30+ дней)",
   "reportsSalesByCashierChartTitle": "Продажи по кассирам",
   "reportsSalesCountTooltip": "{count} {word}",
@@ -1511,11 +1519,6 @@
   "financeGrossProfit": "Валовая прибыль",
   "financeNetProfit": "Чистая прибыль",
   "@financeNetProfit": { "description": "Finance-dashboard KPI card label. Same value as `reportsNetProfitLabel` (\"Чистая прибыль\") on the reports screen; each is feature-scoped to its own screen and they may be worded differently per locale. Do not merge." },
-  "financeDashboardQuantityUnit": "{quantity} шт",
-  "@financeDashboardQuantityUnit": {
-    "description": "Top-products list row — quantity sold with the abbreviated units suffix; quantity is pre-formatted to a string at the call site",
-    "placeholders": { "quantity": { "type": "String" } }
-  },
   "financeDashboardCurrencies": "Валюты",
   "@financeDashboardCurrencies": { "description": "Finance-dashboard grid tile linking to the currency-rates screen. Same value as `subscriptionFeatureCurrencies` (\"Валюты\"), which is a bullet in a subscription plan's feature list — a navigation label vs. a feature name. Do not merge." },
   "financeDashboardDelivery": "Доставка",

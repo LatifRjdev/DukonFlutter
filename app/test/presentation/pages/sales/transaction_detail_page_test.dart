@@ -8,6 +8,7 @@
 // COMPLETED / RETURNED / PARTIALLY_RETURNED / CANCELLED — there is no
 // 'REFUNDED' value. These tests exercise the real 'RETURNED' string so a
 // wrong-string regression would actually be caught.
+import 'package:dukonpro/domain/entities/sale_item.dart';
 import 'package:dukonpro/core/theme/app_theme.dart';
 import 'package:dukonpro/domain/entities/sale.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
@@ -22,7 +23,12 @@ import 'package:mocktail/mocktail.dart';
 
 import '../../../fixtures/mock_blocs.dart';
 
-Sale _fakeSale({required String status, double refundedAmount = 0}) => Sale(
+Sale _fakeSale({
+  required String status,
+  double refundedAmount = 0,
+  List<SaleItem> items = const [],
+}) =>
+    Sale(
       id: 'test-sale-id',
       storeId: 'test-store-id',
       receiptNo: '#0001',
@@ -32,6 +38,7 @@ Sale _fakeSale({required String status, double refundedAmount = 0}) => Sale(
       paidAmount: 100.0,
       status: status,
       refundedAmount: refundedAmount,
+      items: items,
       createdAt: DateTime(2026, 1, 15, 10, 30),
     );
 
@@ -74,6 +81,31 @@ void main() {
     );
     expect(find.text('Возвращено'), findsOneWidget);
     expect(find.text('14,40 TJS'), findsOneWidget);
+  });
+
+  testWidgets('should name the unit each line was sold in', (tester) async {
+    SaleItem line(String id, double quantity, String unit) => SaleItem(
+          id: id,
+          saleId: 'test-sale-id',
+          productId: id,
+          productName: id,
+          quantity: quantity,
+          unit: unit,
+          unitPrice: 10,
+          total: quantity * 10,
+        );
+    await _pump(
+      tester,
+      _fakeSale(status: 'COMPLETED', items: [
+        line('Рис', 1.5, 'KG'),
+        line('Лампа', 2, 'PCS'),
+        line('Сок', 3, 'BOX'),
+      ]),
+    );
+
+    expect(find.text('1,5 кг × 10 TJS'), findsOneWidget);
+    expect(find.text('2 шт × 10 TJS'), findsOneWidget);
+    expect(find.text('3 кор × 10 TJS'), findsOneWidget);
   });
 
   group('TransactionDetailPage refund action (#11)', () {

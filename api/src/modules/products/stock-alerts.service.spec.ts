@@ -1,5 +1,6 @@
 import 'reflect-metadata';
 import { Test } from '@nestjs/testing';
+import { Prisma } from '@prisma/client';
 import { StockAlertsService } from './stock-alerts.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -141,6 +142,50 @@ describe('StockAlertsService.checkSlowMovingStock', () => {
       expect.stringContaining('Куртка'),
       'SLOW_MOVING_STOCK',
     );
+  });
+
+  it('should write the stock in the unit of the product', async () => {
+    prisma._stores.push({ id: 'store-1', isActive: true });
+    prisma._subscriptions.push({
+      storeId: 'store-1',
+      plan: 'BUSINESS',
+      status: 'ACTIVE',
+    });
+    prisma._planConfigs.push({ plan: 'BUSINESS', hasBatchProfitability: true });
+    const base = { storeId: 'store-1', isActive: true };
+    // Decimals, as the database returns them.
+    prisma._products.push(
+      {
+        ...base,
+        id: 'p1',
+        name: 'Рис',
+        unit: 'KG',
+        quantity: new Prisma.Decimal('9.500'),
+      },
+      {
+        ...base,
+        id: 'p2',
+        name: 'Лампа',
+        unit: 'PCS',
+        quantity: new Prisma.Decimal(9),
+      },
+    );
+    for (const productId of ['p1', 'p2']) {
+      prisma._stockMovements.push({
+        productId,
+        type: 'PURCHASE',
+        quantity: new Prisma.Decimal(10),
+        createdAt: new Date(Date.now() - 40 * 24 * 60 * 60 * 1000),
+      });
+    }
+
+    await service.checkSlowMovingStock();
+
+    const texts = sendToStoreUsers.mock.calls.map((call) => call[2]);
+    expect(texts).toEqual([
+      expect.stringContaining('осталось 9,5 из 10 кг. Возможно'),
+      expect.stringContaining('осталось 9 из 10 шт. Возможно'),
+    ]);
   });
 
   it('should NOT notify when the product sold recently', async () => {

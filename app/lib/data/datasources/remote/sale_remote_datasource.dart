@@ -179,7 +179,7 @@ class SaleRemoteDatasourceImpl implements SaleRemoteDatasource {
   }
 
   // The sales LIST endpoint (`SalesService.findAll`) deliberately returns a
-  // lightweight items projection — just {id, productName, quantity, total}
+  // lightweight items projection — just {id, productName, quantity, unit, total}
   // — omitting saleId/productId/unitPrice for pagination performance. Only
   // the single-sale detail endpoint (`findOne`) returns those. This method
   // used to require all three unconditionally, so every sale in the list
@@ -190,7 +190,7 @@ class SaleRemoteDatasourceImpl implements SaleRemoteDatasource {
   // query) stayed correct. Fall back to values derivable from what the
   // list projection does provide, rather than requiring the full shape.
   SaleItem _mapSaleItem(Map<String, dynamic> json, {String? parentSaleId}) {
-    final quantity = (json['quantity'] as num).toInt();
+    final quantity = (json['quantity'] as num).toDouble();
     final total = (json['total'] as num).toDouble();
     return SaleItem(
       id: json['id'] as String,
@@ -202,12 +202,13 @@ class SaleRemoteDatasourceImpl implements SaleRemoteDatasource {
                   ''
               : ''),
       quantity: quantity,
+      unit: json['unit'] as String? ?? 'PCS',
       unitPrice: (json['unitPrice'] as num?)?.toDouble() ??
           (quantity > 0 ? total / quantity : 0),
       costPrice: (json['costPrice'] as num?)?.toDouble(),
       discount: (json['discount'] as num?)?.toDouble() ?? 0,
       total: total,
-      refundedQuantity: (json['refundedQuantity'] as num?)?.toInt() ?? 0,
+      refundedQuantity: (json['refundedQuantity'] as num?)?.toDouble() ?? 0,
     );
   }
 

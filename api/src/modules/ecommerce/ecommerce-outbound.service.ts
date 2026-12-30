@@ -68,7 +68,8 @@ export class EcommerceOutboundService {
           integration.outboundWebhookUrl,
           {
             externalProductId: mapping.externalProductId,
-            quantity: product.quantity,
+            // JSON would carry a Decimal as text.
+            quantity: Number(product.quantity),
           },
         );
         if (!succeeded) {

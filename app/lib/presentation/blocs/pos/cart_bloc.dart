@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../core/utils/quantity.dart';
 import '../../../data/datasources/local/cart_local_datasource.dart';
 import '../../../domain/repositories/loyalty_repository.dart';
 import 'cart_event.dart';
@@ -54,7 +55,8 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     if (existingIndex >= 0) {
       final existing = items[existingIndex];
       final stock = event.product.quantity;
-      final requestedQuantity = existing.quantity + event.quantity;
+      final requestedQuantity =
+          roundQuantity(existing.quantity + event.quantity);
       items[existingIndex] = existing.copyWith(
         // Clamp to stock on hand — mirrors _onQuantityChanged's clamp so
         // a product added to the cart multiple times (e.g. scanned or
@@ -113,7 +115,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
       // particular event. SPEC.md #6.
       final requestedQuantity = (stock != null && event.quantity > stock)
           ? stock
-          : event.quantity;
+          : roundQuantity(event.quantity);
       if (requestedQuantity <= 0) {
         items.removeAt(index);
       } else {

@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:fl_chart/fl_chart.dart';
 import '../../../core/utils/money.dart';
+import '../../../core/utils/quantity_l10n.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/theme_extensions.dart';
@@ -362,7 +363,7 @@ class _FinanceDashboardPageState extends State<FinanceDashboardPage> {
                                                 child: Text(s.topProducts[i].name,
                                                   style: const TextStyle(fontWeight: FontWeight.w500)),
                                               ),
-                                              Text(l10n.financeDashboardQuantityUnit(s.topProducts[i].quantity.toString()),
+                                              Text(quantityWithUnit(s.topProducts[i].quantity, s.topProducts[i].unit, l10n),
                                                 style: TextStyle(fontSize: 13, color: context.textSecondary)),
                                               const SizedBox(width: 12),
                                               Text(_formatPrice(s.topProducts[i].revenue),

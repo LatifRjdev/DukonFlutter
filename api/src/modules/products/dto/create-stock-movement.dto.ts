@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsString, IsNumber, IsEnum, IsOptional, Min } from 'class-validator';
 import { Type } from 'class-transformer';
+import { IsQuantity } from '../../../common/quantity/quantity';
 
 export enum MovementType {
   PURCHASE = 'PURCHASE',
@@ -22,8 +23,7 @@ export class CreateStockMovementDto {
 
   @ApiProperty()
   @Type(() => Number)
-  @IsNumber()
-  @Min(1)
+  @IsQuantity()
   quantity: number;
 
   @ApiPropertyOptional()

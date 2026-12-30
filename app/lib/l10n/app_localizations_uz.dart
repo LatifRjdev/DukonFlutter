@@ -145,6 +145,13 @@ class AppLocalizationsUz extends AppLocalizations {
   String get errorSkuTaken => 'Bunday artikulli tovar allaqachon bor';
 
   @override
+  String get errorQuantityNotWhole => 'Bu tovar faqat butun sotiladi';
+
+  @override
+  String get errorUnitNeedsWholeStock =>
+      'Birlikni almashtirib bo\'lmaydi: qoldiq yoki minimum kasrli';
+
+  @override
   String get errorFileTooLarge => 'Fayl juda katta: 5 MB gacha mumkin';
 
   @override
@@ -584,6 +591,20 @@ class AppLocalizationsUz extends AppLocalizations {
   String get wholeNumberOnlyError => 'Faqat butun son';
 
   @override
+  String quantityByPrice(String quantity, String price) {
+    return '$quantity × $price';
+  }
+
+  @override
+  String get quantityDecimalsError =>
+      'Verguldan keyin ko\'pi bilan uchta raqam';
+
+  @override
+  String quantityMaxError(String value) {
+    return 'Ko\'pi bilan $value';
+  }
+
+  @override
   String get enterName => 'Ismni kiriting';
 
   @override
@@ -675,6 +696,9 @@ class AppLocalizationsUz extends AppLocalizations {
 
   @override
   String get pack => 'qad';
+
+  @override
+  String get box => 'quti';
 
   @override
   String get unitPiece => 'Dona';
@@ -912,7 +936,7 @@ class AppLocalizationsUz extends AppLocalizations {
 
   @override
   String productDetailStockRemainingValue(String qty, String value) {
-    return '$qty dona, $value';
+    return '$qty, $value';
   }
 
   @override
@@ -1208,11 +1232,6 @@ class AppLocalizationsUz extends AppLocalizations {
   String get transactionDetail => 'Amaliyot tafsilotlari';
 
   @override
-  String transactionDetailItemQtyLine(String quantity, String price) {
-    return '$quantity dona × $price';
-  }
-
-  @override
   String get transactionDetailRefundedLabel => 'Qaytarildi';
 
   @override
@@ -1505,6 +1524,11 @@ class AppLocalizationsUz extends AppLocalizations {
   @override
   String offlineFailedDiscardBody(String operation) {
     return '«$operation» bu telefondan yo\'qoladi, serverda esa u yo\'q. Uni qaytarib bo\'lmaydi.';
+  }
+
+  @override
+  String offlineFailedReasonWhole(String product) {
+    return '«$product» faqat butun sotiladi';
   }
 
   @override
@@ -1891,7 +1915,7 @@ class AppLocalizationsUz extends AppLocalizations {
 
   @override
   String lowStockAlertBody(String product, String quantity) {
-    return '$product: $quantity dona qoldi';
+    return '$product: $quantity qoldi';
   }
 
   @override
@@ -2272,11 +2296,6 @@ class AppLocalizationsUz extends AppLocalizations {
   String get reportsTopSalesSectionTitle => 'Eng ko\'p sotilganlar';
 
   @override
-  String reportsQuantityUnitsLine(String qty) {
-    return '$qty dona';
-  }
-
-  @override
   String get reportsDeadStockSectionTitle =>
       'Sotilmay yotgan tovarlar (30+ kun)';
 
@@ -2308,11 +2327,6 @@ class AppLocalizationsUz extends AppLocalizations {
 
   @override
   String get financeNetProfit => 'Sof foyda';
-
-  @override
-  String financeDashboardQuantityUnit(String quantity) {
-    return '$quantity dona';
-  }
 
   @override
   String get financeDashboardCurrencies => 'Valyutalar';

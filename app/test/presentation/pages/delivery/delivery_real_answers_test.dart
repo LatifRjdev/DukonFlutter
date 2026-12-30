@@ -35,7 +35,8 @@ class _Server extends Fake implements DioClient {
             },
             {
               'productName': 'Чай',
-              'quantity': 1,
+              'unit': 'KG',
+              'quantity': 0.35,
               'unitPrice': 3.5,
               'discount': 0,
               'total': 3.5,
@@ -106,6 +107,8 @@ void main() {
     expect(find.text('R-000007'), findsOneWidget);
     expect(find.text('Фаррух'), findsOneWidget);
     expect(find.text('Хлеб'), findsOneWidget);
+    expect(find.text('3 шт'), findsOneWidget);
+    expect(find.text('0,35 кг'), findsOneWidget);
     expect(find.text('11 TJS'), findsOneWidget);
     expect(find.text('14,50 TJS'), findsOneWidget);
   });

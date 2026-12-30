@@ -10,7 +10,7 @@ abstract class CartEvent extends Equatable {
 
 class CartItemAdded extends CartEvent {
   final Product product;
-  final int quantity;
+  final double quantity;
   const CartItemAdded({required this.product, this.quantity = 1});
   @override
   List<Object?> get props => [product, quantity];
@@ -25,7 +25,7 @@ class CartItemRemoved extends CartEvent {
 
 class CartItemQuantityChanged extends CartEvent {
   final String productId;
-  final int quantity;
+  final double quantity;
   const CartItemQuantityChanged({required this.productId, required this.quantity});
   @override
   List<Object?> get props => [productId, quantity];

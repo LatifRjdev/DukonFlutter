@@ -114,7 +114,7 @@ void main() {
     });
 
     test('getProducts searches the saved products when offline', () async {
-      Product named(String id, String name, {int quantity = 5}) => Product(
+      Product named(String id, String name, {double quantity = 5}) => Product(
             id: id,
             storeId: 'store-1',
             name: name,

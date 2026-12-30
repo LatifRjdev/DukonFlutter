@@ -59,6 +59,9 @@ void main() {
       AppMessage.recoveryEmailConfirmed: 'Почта подтверждена',
       AppMessage.barcodeTaken: 'Товар с таким штрихкодом уже есть',
       AppMessage.skuTaken: 'Товар с таким артикулом уже есть',
+      AppMessage.quantityNotWhole: 'Этот товар продаётся только целыми',
+      AppMessage.unitNeedsWholeStock:
+          'Единицу не сменить: остаток или минимум дробный',
       AppMessage.fileTooLarge: 'Файл слишком большой: можно до 5 МБ',
       AppMessage.importNotExcel:
           'Не удалось открыть файл. Сохраните таблицу в формате Excel (.xlsx) '
@@ -132,6 +135,8 @@ void main() {
       AppMessage.noRecoveryEmail,
       AppMessage.barcodeTaken,
       AppMessage.skuTaken,
+      AppMessage.quantityNotWhole,
+      AppMessage.unitNeedsWholeStock,
       AppMessage.fileTooLarge,
       AppMessage.importNotExcel,
       AppMessage.importEmpty,

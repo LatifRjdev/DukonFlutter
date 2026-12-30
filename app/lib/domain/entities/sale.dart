@@ -69,12 +69,12 @@ class Sale extends Equatable {
   /// What the shop kept of it, which is what the server counts as revenue.
   double get keptAmount => isUndone ? 0 : roundMoney(total - refundedAmount);
 
-  /// What to hand back for [quantities] (sale item id → units).
+  /// What to hand back for [quantities] (sale item id → how much).
   ///
   /// Mirrors `SalesService.refund`: the discount on the whole sale is spread
   /// over the lines, and returning everything that is left returns exactly
   /// what is left of the money, so rounding never adds up to a cent more.
-  double refundAmountFor(Map<String, int> quantities) {
+  double refundAmountFor(Map<String, double> quantities) {
     final left = roundMoney(total - refundedAmount);
     if (items.every((i) => (quantities[i.id] ?? 0) >= i.refundableQuantity)) {
       return left;

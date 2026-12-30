@@ -10,6 +10,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:dio/dio.dart';
 import '../../../core/utils/money.dart';
+import '../../../core/utils/quantity_l10n.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/theme_extensions.dart';
 import '../../../core/constants/app_constants.dart';
@@ -121,24 +122,28 @@ class _ProfitData {
 
 class _ProductItem {
   final String name;
-  final int qty;
+  final double qty;
+  final String unit;
   final double revenue;
   final bool isDead;
   const _ProductItem({
     required this.name,
     required this.qty,
+    required this.unit,
     required this.revenue,
     required this.isDead,
   });
   factory _ProductItem.sold(Map<String, dynamic> j) => _ProductItem(
     name: j['productName'] as String? ?? '',
-    qty: (j['totalQty'] as num?)?.toInt() ?? 0,
+    qty: (j['totalQty'] as num?)?.toDouble() ?? 0,
+    unit: j['unit'] as String? ?? 'PCS',
     revenue: (j['totalRevenue'] as num?)?.toDouble() ?? 0,
     isDead: false,
   );
   factory _ProductItem.unsold(Map<String, dynamic> j) => _ProductItem(
     name: j['name'] as String? ?? '',
-    qty: (j['quantity'] as num?)?.toInt() ?? 0,
+    qty: (j['quantity'] as num?)?.toDouble() ?? 0,
+    unit: j['unit'] as String? ?? 'PCS',
     revenue: 0,
     isDead: true,
   );
@@ -725,7 +730,7 @@ class _ReportsPageState extends State<ReportsPage>
               l10n.reportsRevenueColumnLabel,
             ],
             data: d.topSellers
-                .map((p) => [p.name, p.qty.toString(), _fmtPrice(p.revenue)])
+                .map((p) => [p.name, quantityWithUnit(p.qty, p.unit, l10n), _fmtPrice(p.revenue)])
                 .toList(),
           ),
           pw.SizedBox(height: 12),
@@ -916,7 +921,7 @@ class _ReportsPageState extends State<ReportsPage>
             l10n.reportsRevenueColumnLabel,
           ]);
           for (final p in d.topSellers) {
-            addRow([p.name, p.qty.toString(), p.revenue.toStringAsFixed(2)]);
+            addRow([p.name, quantityWithUnit(p.qty, p.unit, l10n), p.revenue.toStringAsFixed(2)]);
           }
           addRow([]);
           addRow([l10n.reportsExcelDeadStockSectionHeader]);
@@ -926,7 +931,7 @@ class _ReportsPageState extends State<ReportsPage>
             l10n.reportsRevenueColumnLabel,
           ]);
           for (final p in d.deadStock) {
-            addRow([p.name, p.qty.toString(), p.revenue.toStringAsFixed(2)]);
+            addRow([p.name, quantityWithUnit(p.qty, p.unit, l10n), p.revenue.toStringAsFixed(2)]);
           }
           addRow([]);
           addRow([
@@ -1921,9 +1926,7 @@ class _ProductsTab extends StatelessWidget {
                             ),
                           ),
                           Text(
-                            AppLocalizations.of(
-                              context,
-                            )!.reportsQuantityUnitsLine('${p.qty}'),
+                            quantityWithUnit(p.qty, p.unit, AppLocalizations.of(context)!),
                             style: TextStyle(
                               fontFamily: 'Inter',
                               fontSize: 12,
@@ -1974,9 +1977,7 @@ class _ProductsTab extends StatelessWidget {
                             ),
                           ),
                           Text(
-                            AppLocalizations.of(
-                              context,
-                            )!.reportsQuantityUnitsLine('${p.qty}'),
+                            quantityWithUnit(p.qty, p.unit, AppLocalizations.of(context)!),
                             style: TextStyle(
                               fontFamily: 'Inter',
                               fontSize: 12,

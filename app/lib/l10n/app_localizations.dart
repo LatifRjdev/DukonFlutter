@@ -352,6 +352,18 @@ abstract class AppLocalizations {
   /// **'Товар с таким артикулом уже есть'**
   String get errorSkuTaken;
 
+  /// No description provided for @errorQuantityNotWhole.
+  ///
+  /// In ru, this message translates to:
+  /// **'Этот товар продаётся только целыми'**
+  String get errorQuantityNotWhole;
+
+  /// No description provided for @errorUnitNeedsWholeStock.
+  ///
+  /// In ru, this message translates to:
+  /// **'Единицу не сменить: остаток или минимум дробный'**
+  String get errorUnitNeedsWholeStock;
+
   /// No description provided for @errorFileTooLarge.
   ///
   /// In ru, this message translates to:
@@ -1180,6 +1192,24 @@ abstract class AppLocalizations {
   /// **'Только целое число'**
   String get wholeNumberOnlyError;
 
+  /// One line of a sale or a receipt. `quantity` comes with its unit: "1,5 кг"
+  ///
+  /// In ru, this message translates to:
+  /// **'{quantity} × {price}'**
+  String quantityByPrice(String quantity, String price);
+
+  /// Validation error under a quantity field of goods sold by weight, volume or length, when something like 1,2345 or 1,2,3 is typed. Goods sold by the piece get `wholeNumberOnlyError`.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не больше трёх знаков после запятой'**
+  String get quantityDecimalsError;
+
+  /// Validation error under a quantity field: more than there is in stock, or than can still be returned. `value` comes with its unit: "10,5 кг"
+  ///
+  /// In ru, this message translates to:
+  /// **'Не больше {value}'**
+  String quantityMaxError(String value);
+
   /// Generic 'name is required' validation error, used across multiple forms with a name field
   ///
   /// In ru, this message translates to:
@@ -1359,6 +1389,12 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'уп'**
   String get pack;
+
+  /// Box unit abbreviation for ProductUnit.box — sibling of `pcs`, `kg`, `pack`. Distinct from `unitBox` ("Коробка", the full word used in the unit picker).
+  ///
+  /// In ru, this message translates to:
+  /// **'кор'**
+  String get box;
 
   /// Full-word 'Piece' unit label (unit picker) — distinct from `pcs` ("шт", the abbreviated symbol)
   ///
@@ -1756,10 +1792,10 @@ abstract class AppLocalizations {
   /// **'Остаток'**
   String get productDetailStockRemainingLabel;
 
-  /// Product detail page — batch profitability card, remaining-stock info row value (quantity and its monetary value)
+  /// Product detail page — batch profitability card, remaining-stock info row value. `qty` comes with its unit ("1,5 кг"), `value` is what it is worth
   ///
   /// In ru, this message translates to:
-  /// **'{qty} шт. на {value}'**
+  /// **'{qty} на {value}'**
   String productDetailStockRemainingValue(String qty, String value);
 
   /// Product detail page — batch profitability card, percent-paid-off caption under the progress bar
@@ -2251,12 +2287,6 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Детали операции'**
   String get transactionDetail;
-
-  /// No description provided for @transactionDetailItemQtyLine.
-  ///
-  /// In ru, this message translates to:
-  /// **'{quantity} шт × {price}'**
-  String transactionDetailItemQtyLine(String quantity, String price);
 
   /// Receipt card: the sum handed back so far. Distinct from `returned`, the status of a whole sale
   ///
@@ -2791,6 +2821,12 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'«{operation}» пропадёт с этого телефона, а на сервере её нет. Вернуть её будет нельзя.'**
   String offlineFailedDiscardBody(String operation);
+
+  /// Offline mode page — why a sale was refused: part of something sold by the piece
+  ///
+  /// In ru, this message translates to:
+  /// **'«{product}» продаётся только целыми'**
+  String offlineFailedReasonWhole(String product);
 
   /// Offline mode page — why a sale was refused: the goods were sold elsewhere first
   ///
@@ -3467,7 +3503,7 @@ abstract class AppLocalizations {
   /// Push notification body for the low-stock alert. quantity is the bare count from currentQuantity.toString(); the unit abbreviation is part of this value. NOTE: that abbreviation is hardcoded to pieces, so a product measured in kg or litres still reads as pieces. This is a pre-existing bug in the literal being replaced, preserved deliberately — fixing it is a product change, not an extraction.
   ///
   /// In ru, this message translates to:
-  /// **'{product}: осталось {quantity} шт.'**
+  /// **'{product}: осталось {quantity}.'**
   String lowStockAlertBody(String product, String quantity);
 
   /// Notifications list page — empty state shown when the user has no notifications
@@ -4118,12 +4154,6 @@ abstract class AppLocalizations {
   /// **'Топ продажи'**
   String get reportsTopSalesSectionTitle;
 
-  /// No description provided for @reportsQuantityUnitsLine.
-  ///
-  /// In ru, this message translates to:
-  /// **'{qty} шт'**
-  String reportsQuantityUnitsLine(String qty);
-
   /// No description provided for @reportsDeadStockSectionTitle.
   ///
   /// In ru, this message translates to:
@@ -4183,12 +4213,6 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Чистая прибыль'**
   String get financeNetProfit;
-
-  /// Top-products list row — quantity sold with the abbreviated units suffix; quantity is pre-formatted to a string at the call site
-  ///
-  /// In ru, this message translates to:
-  /// **'{quantity} шт'**
-  String financeDashboardQuantityUnit(String quantity);
 
   /// Finance-dashboard grid tile linking to the currency-rates screen. Same value as `subscriptionFeatureCurrencies` ("Валюты"), which is a bullet in a subscription plan's feature list — a navigation label vs. a feature name. Do not merge.
   ///

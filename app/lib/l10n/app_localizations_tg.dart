@@ -146,6 +146,13 @@ class AppLocalizationsTg extends AppLocalizations {
   String get errorSkuTaken => 'Мол бо чунин артикул аллакай ҳаст';
 
   @override
+  String get errorQuantityNotWhole => 'Ин мол танҳо бутун фурӯхта мешавад';
+
+  @override
+  String get errorUnitNeedsWholeStock =>
+      'Воҳидро иваз кардан мумкин нест: бақия ё ҳадди ақал касрӣ аст';
+
+  @override
   String get errorFileTooLarge => 'Файл хеле калон аст: то 5 МБ мумкин';
 
   @override
@@ -585,6 +592,19 @@ class AppLocalizationsTg extends AppLocalizations {
   String get wholeNumberOnlyError => 'Танҳо адади бутун';
 
   @override
+  String quantityByPrice(String quantity, String price) {
+    return '$quantity × $price';
+  }
+
+  @override
+  String get quantityDecimalsError => 'Пас аз вергул на бештар аз се рақам';
+
+  @override
+  String quantityMaxError(String value) {
+    return 'На бештар аз $value';
+  }
+
+  @override
   String get enterName => 'Номро ворид кунед';
 
   @override
@@ -676,6 +696,9 @@ class AppLocalizationsTg extends AppLocalizations {
 
   @override
   String get pack => 'қут';
+
+  @override
+  String get box => 'қуттӣ';
 
   @override
   String get unitPiece => 'Дона';
@@ -912,7 +935,7 @@ class AppLocalizationsTg extends AppLocalizations {
 
   @override
   String productDetailStockRemainingValue(String qty, String value) {
-    return '$qty дона ба маблағи $value';
+    return '$qty ба маблағи $value';
   }
 
   @override
@@ -1206,11 +1229,6 @@ class AppLocalizationsTg extends AppLocalizations {
 
   @override
   String get transactionDetail => 'Тафсилоти амалиёт';
-
-  @override
-  String transactionDetailItemQtyLine(String quantity, String price) {
-    return '$quantity дона × $price';
-  }
 
   @override
   String get transactionDetailRefundedLabel => 'Баргардонида шуд';
@@ -1507,6 +1525,11 @@ class AppLocalizationsTg extends AppLocalizations {
   @override
   String offlineFailedDiscardBody(String operation) {
     return '«$operation» аз ин телефон нопадид мешавад, дар сервер бошад, он нест. Онро баргардондан мумкин намешавад.';
+  }
+
+  @override
+  String offlineFailedReasonWhole(String product) {
+    return '«$product» танҳо бутун фурӯхта мешавад';
   }
 
   @override
@@ -1891,7 +1914,7 @@ class AppLocalizationsTg extends AppLocalizations {
 
   @override
   String lowStockAlertBody(String product, String quantity) {
-    return '$product: $quantity дона монд';
+    return '$product: $quantity монд';
   }
 
   @override
@@ -2270,11 +2293,6 @@ class AppLocalizationsTg extends AppLocalizations {
   String get reportsTopSalesSectionTitle => 'Фурӯши беҳтарин';
 
   @override
-  String reportsQuantityUnitsLine(String qty) {
-    return '$qty дона';
-  }
-
-  @override
   String get reportsDeadStockSectionTitle => 'Молҳои хобида (30+ рӯз)';
 
   @override
@@ -2305,11 +2323,6 @@ class AppLocalizationsTg extends AppLocalizations {
 
   @override
   String get financeNetProfit => 'Фоидаи соф';
-
-  @override
-  String financeDashboardQuantityUnit(String quantity) {
-    return '$quantity дона';
-  }
 
   @override
   String get financeDashboardCurrencies => 'Асъорҳо';
