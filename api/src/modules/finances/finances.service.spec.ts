@@ -635,13 +635,29 @@ describe('FinancesService.getDashboard', () => {
     expect(capture(a).gte.getTime()).toBe(capture(b).gte.getTime());
   });
 
+  // The app's "6 мес". Unknown here, it was answered with a month.
+  it('should go back half a year when period=half_year', async () => {
+    jest.useFakeTimers().setSystemTime(new Date(2026, 11, 30, 15));
+    try {
+      const service = await buildWithFigures(
+        makeFigurePrisma({ revenue: 1, expenses: 0, cogs: 0 }),
+      );
+      const { startDate } = await service.getSummary('store-1', {
+        period: 'half_year',
+      });
+      expect(startDate).toEqual(new Date(2026, 5, 30));
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it('should start every relative period at midnight', async () => {
     // A window that slides through the day drops a sale from exactly a month
     // ago as the clock advances.
     const prisma: any = makeFigurePrisma({ revenue: 1, expenses: 0, cogs: 0 });
     const service = await buildWithFigures(prisma);
 
-    for (const period of ['week', 'month', 'year']) {
+    for (const period of ['week', 'month', 'half_year', 'year']) {
       prisma.sale.aggregate.mockClear();
       await service.getDashboard('store-1', { period } as any);
       const { gte } = prisma.sale.aggregate.mock.calls[0][0].where

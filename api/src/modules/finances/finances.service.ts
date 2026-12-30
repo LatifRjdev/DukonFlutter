@@ -547,6 +547,9 @@ export class FinancesService {
       case 'week':
         startDate.setDate(startDate.getDate() - 7);
         break;
+      case 'half_year':
+        startDate.setMonth(startDate.getMonth() - 6);
+        break;
       case 'year':
         startDate.setFullYear(startDate.getFullYear() - 1);
         break;
