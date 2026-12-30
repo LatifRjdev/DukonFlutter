@@ -61,7 +61,7 @@ void main() {
       verify(() => notificationService.scheduleNotification(
             id: baseId,
             title: 'Напоминание о долге',
-            body: 'Азиз должен 150.50 сом. Срок оплаты завтра.',
+            body: 'Азиз должен 150.50 TJS. Срок оплаты завтра.',
             scheduledDate: dayBefore,
             payload: 'debt:sale-1',
           )).called(1);
@@ -69,7 +69,7 @@ void main() {
       verify(() => notificationService.scheduleNotification(
             id: baseId + 1,
             title: 'Срок оплаты долга',
-            body: 'Азиз должен 150.50 сом. Срок оплаты сегодня!',
+            body: 'Азиз должен 150.50 TJS. Срок оплаты сегодня!',
             scheduledDate: dueDate,
             payload: 'debt:sale-1',
           )).called(1);
@@ -108,7 +108,7 @@ void main() {
       verify(() => notificationService.scheduleNotification(
             id: baseId + 1,
             title: 'Срок оплаты долга',
-            body: 'Иван должен 40.00 сом. Срок оплаты сегодня!',
+            body: 'Иван должен 40.00 TJS. Срок оплаты сегодня!',
             scheduledDate: dueDate,
             payload: 'debt:sale-2',
           )).called(1);
@@ -145,7 +145,7 @@ void main() {
       verify(() => notificationService.showNotification(
             id: baseId + 2,
             title: 'Просроченный долг',
-            body: 'Мария: просрочен долг 99.99 сом.',
+            body: 'Мария: просрочен долг 99.99 TJS',
             payload: 'debt:sale-3',
           )).called(1);
     });
@@ -173,7 +173,7 @@ void main() {
       verify(() => notificationService.showNotification(
             id: baseId + 2,
             title: 'Просроченный долг',
-            body: 'Олег: просрочен долг 10.00 сом.',
+            body: 'Олег: просрочен долг 10.00 TJS',
             payload: 'debt:sale-4',
           )).called(1);
     });
@@ -193,7 +193,7 @@ void main() {
       verify(() => notificationService.scheduleNotification(
             id: any(named: 'id'),
             title: any(named: 'title'),
-            body: 'Настя должен 200.00 сом. Срок оплаты завтра.',
+            body: 'Настя должен 200.00 TJS. Срок оплаты завтра.',
             scheduledDate: any(named: 'scheduledDate'),
             payload: any(named: 'payload'),
           )).called(1);

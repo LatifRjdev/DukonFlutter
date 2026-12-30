@@ -26,5 +26,11 @@ class PayrollAdjustment extends Equatable {
   }
 
   @override
-  List<Object?> get props => [id, type, amount, description];
+  List<Object?> get props => [
+        id,
+        type,
+        amount,
+        description,
+        date,
+      ];
 }

@@ -53,6 +53,7 @@ void main() {
             data: customers,
             total: 2,
             totalPages: 1,
+            totalDebt: null,
           ));
 
       final result = await repo.getCustomers('store-1');
@@ -72,6 +73,7 @@ void main() {
             data: <Customer>[],
             total: 0,
             totalPages: 0,
+            totalDebt: null,
           ));
 
       await repo.getCustomers('store-1', page: 2, limit: 10, search: 'ali');

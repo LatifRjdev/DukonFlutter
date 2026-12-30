@@ -89,4 +89,24 @@ void main() {
     expect(find.byType(BarChart), findsOneWidget);
     expect(find.text('Нет данных'), findsNothing);
   });
+
+  testWidgets('should have a way back only when opened from another screen',
+      (tester) async {
+    loadWith(income: 0, expenses: 0);
+    await pumpPageWithTheme(tester, page(),
+        brightness: Brightness.light, wrap: wrap);
+    expect(find.byTooltip('Назад'), findsNothing);
+
+    tester.state<NavigatorState>(find.byType(Navigator)).push(
+          MaterialPageRoute<void>(
+            builder: (_) => wrap(const FinanceDashboardPage(storeId: 'x')),
+          ),
+        );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Назад'));
+    await tester.pumpAndSettle();
+
+    expect(find.byTooltip('Назад'), findsNothing);
+    expect(find.byType(FinanceDashboardPage), findsOneWidget);
+  });
 }

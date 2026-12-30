@@ -29,21 +29,7 @@ export class ProductsService {
       activeCount,
     );
 
-    if (dto.sku) {
-      const existing = await this.prisma.product.findUnique({
-        where: { storeId_sku: { storeId, sku: dto.sku } },
-      });
-      if (existing)
-        throw new ConflictException('Product with this SKU already exists');
-    }
-
-    if (dto.barcode) {
-      const existing = await this.prisma.product.findUnique({
-        where: { storeId_barcode: { storeId, barcode: dto.barcode } },
-      });
-      if (existing)
-        throw new ConflictException('Product with this barcode already exists');
-    }
+    await this.claimCodes(storeId, dto);
 
     return this.prisma.product.create({
       data: {
@@ -64,6 +50,49 @@ export class ProductsService {
       },
       include: { category: true, supplier: true },
     });
+  }
+
+  /**
+   * Makes sure the codes can be used, or says which one cannot.
+   *
+   * Deleting a product only hides it, and its row keeps the codes. Whoever
+   * needs one next takes it over: the same goods may be entered again.
+   */
+  private async claimCodes(
+    storeId: string,
+    { barcode, sku }: Pick<Partial<CreateProductDto>, 'barcode' | 'sku'>,
+    productId?: string,
+  ) {
+    const taken = async (code: Prisma.ProductWhereInput) =>
+      (await this.prisma.product.count({
+        where: {
+          storeId,
+          isActive: true,
+          ...code,
+          ...(productId && { id: { not: productId } }),
+        },
+      })) > 0;
+
+    if (sku && (await taken({ sku }))) {
+      throw new ConflictException({
+        message: 'Товар с таким артикулом уже есть',
+        code: 'SKU_TAKEN',
+      });
+    }
+    if (barcode && (await taken({ barcode }))) {
+      throw new ConflictException({
+        message: 'Товар с таким штрихкодом уже есть',
+        code: 'BARCODE_TAKEN',
+      });
+    }
+
+    const release = (code: Prisma.ProductUpdateManyArgs) =>
+      this.prisma.product.updateMany({
+        where: { storeId, isActive: false, ...code.where },
+        data: code.data,
+      });
+    if (sku) await release({ where: { sku }, data: { sku: null } });
+    if (barcode) await release({ where: { barcode }, data: { barcode: null } });
   }
 
   async findAll(
@@ -90,14 +119,18 @@ export class ProductsService {
     if (query.categoryId) where.categoryId = query.categoryId;
     if (query.inStock === true) where.quantity = { gt: 0 };
     if (query.inStock === false) where.quantity = { lte: 0 };
+    if (query.stock) where.AND = this.stockFilter(query.stock);
 
     const orderBy: Prisma.ProductOrderByWithRelationInput = {};
     if (query.sortBy) {
       (orderBy as any)[query.sortBy] = query.sortOrder || 'desc';
     }
-    const effectiveOrderBy = Object.keys(orderBy).length
-      ? orderBy
-      : { createdAt: 'desc' as const };
+    // The id settles ties: an import creates every product at one moment, and
+    // without it a product could show up on two pages, or on none.
+    const effectiveOrderBy: Prisma.ProductOrderByWithRelationInput[] = [
+      Object.keys(orderBy).length ? orderBy : { createdAt: 'desc' },
+      { id: 'desc' },
+    ];
     const limit = query.limit || 20;
 
     let products: any[];
@@ -190,6 +223,39 @@ export class ProductsService {
       page: query.page || 1,
       limit,
       totalPages: Math.ceil(total / limit),
+      // With the first page only: scrolling on does not change it.
+      summary: query.skip > 0 ? null : await this.stockSummary(where),
+    };
+  }
+
+  private stockFilter(
+    stock: NonNullable<ProductQueryDto['stock']>,
+  ): Prisma.ProductWhereInput {
+    if (stock === 'in') return { quantity: { gt: 0 } };
+    if (stock === 'out') return { quantity: { lte: 0 } };
+    const low = { quantity: { lte: this.prisma.product.fields.minQuantity } };
+    return stock === 'low'
+      ? { AND: [low, { quantity: { gt: 0 } }] }
+      : { OR: [low, { quantity: { lte: 0 } }] };
+  }
+
+  /** What everything matching [where] is worth, not just the page returned. */
+  private async stockSummary(where: Prisma.ProductWhereInput) {
+    const products = await this.prisma.product.findMany({
+      where,
+      select: { quantity: true, sellPrice: true, costPrice: true },
+    });
+    let stockValue = new Prisma.Decimal(0);
+    let stockCost = new Prisma.Decimal(0);
+    for (const { quantity, sellPrice, costPrice } of products) {
+      stockValue = stockValue.add(new Prisma.Decimal(sellPrice).mul(quantity));
+      stockCost = stockCost.add(
+        new Prisma.Decimal(costPrice ?? 0).mul(quantity),
+      );
+    }
+    return {
+      stockValue: stockValue.toNumber(),
+      stockCost: stockCost.toNumber(),
     };
   }
 
@@ -208,12 +274,13 @@ export class ProductsService {
       where: { storeId_barcode: { storeId, barcode } },
       include: { category: true },
     });
-    if (!product) throw new NotFoundException('Product not found');
+    if (!product?.isActive) throw new NotFoundException('Product not found');
     return product;
   }
 
   async update(storeId: string, id: string, dto: UpdateProductDto) {
     await this.findOne(storeId, id);
+    await this.claimCodes(storeId, dto, id);
     return this.prisma.product.update({
       where: { id },
       data: dto as any,

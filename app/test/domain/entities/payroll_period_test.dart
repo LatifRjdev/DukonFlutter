@@ -34,6 +34,33 @@ void main() {
       expect(period.payrolls.first.staffName, 'Ali');
     });
 
+    // The list of periods carries a count, and one period its payrolls.
+    test('should count the staff the way the server gives it', () {
+      const period = {
+        'id': 'p',
+        'month': 5,
+        'year': 2026,
+        'status': 'CALCULATED',
+      };
+
+      expect(
+        PayrollPeriod.fromJson({
+          ...period,
+          '_count': {'payrolls': 2},
+        }).staffCount,
+        2,
+      );
+      expect(
+        PayrollPeriod.fromJson({
+          ...period,
+          'payrolls': [
+            {'id': 'p1', 'staffId': 's1', 'staffName': 'Ali', 'totalAmount': 1},
+          ],
+        }).staffCount,
+        1,
+      );
+    });
+
     test('required fields only: defaults totalAmount/paidAmount/staffCount to 0 and payrolls to empty',
         () {
       final period = PayrollPeriod.fromJson({

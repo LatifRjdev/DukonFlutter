@@ -10,6 +10,7 @@ import '../../../core/utils/money.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/theme_extensions.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/services/pdf_theme.dart';
 import '../../../domain/entities/z_report.dart';
 import '../../blocs/shift/shift_bloc.dart';
 import '../../blocs/shift/shift_event.dart';
@@ -143,6 +144,7 @@ class _ZReportPageState extends State<ZReportPage> {
                 const SizedBox(height: AppConstants.spacingSm),
                 _ReportRow(label: l10n.zReportOpeningAmount, value: '${report.openingCash.toStringAsFixed(2)} TJS'),
                 _ReportRow(label: l10n.zReportCashSalesLabel, value: '+${report.cashSalesAmount.toStringAsFixed(2)} TJS', valueColor: AppColors.success),
+                _ReportRow(label: l10n.zReportDebtCollectedLabel, value: '+${report.debtCollected.toStringAsFixed(2)} TJS', valueColor: AppColors.success),
                 _ReportRow(label: l10n.zReportCashReturnsLabel, value: '-${report.cashReturns.toStringAsFixed(2)} TJS', valueColor: AppColors.error),
                 _ReportRow(label: l10n.withdrawals, value: '-${report.withdrawals.toStringAsFixed(2)} TJS', valueColor: AppColors.error),
                 Divider(color: context.border),
@@ -278,8 +280,8 @@ class _ZReportPageState extends State<ZReportPage> {
     await Printing.sharePdf(bytes: bytes, filename: 'z-report.pdf');
   }
 
-  Future<Uint8List> _buildZReportPdf(ZReport report, AppLocalizations l10n) {
-    final doc = pw.Document();
+  Future<Uint8List> _buildZReportPdf(ZReport report, AppLocalizations l10n) async {
+    final doc = pw.Document(theme: await loadPdfTheme());
     doc.addPage(pw.Page(
       pageFormat: PdfPageFormat.roll80,
       build: (ctx) => pw.Column(

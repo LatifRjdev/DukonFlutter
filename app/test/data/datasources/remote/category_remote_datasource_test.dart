@@ -51,12 +51,10 @@ void main() {
   group('CategoryRemoteDatasourceImpl.getCategories', () {
     test('maps a well-formed list response', () async {
       when(() => dio.get<dynamic>(any())).thenAnswer(
-        (_) async => resp({
-          'data': [
+        (_) async => resp([
             categoryJson(id: 'c1', name: 'Drinks', sortOrder: 1),
             categoryJson(id: 'c2', name: 'Snacks', sortOrder: 2),
-          ],
-        }),
+          ]),
       );
 
       final result = await ds.getCategories('store-1');
@@ -69,7 +67,7 @@ void main() {
 
     test('returns an empty list when data is empty', () async {
       when(() => dio.get<dynamic>(any())).thenAnswer(
-        (_) async => resp({'data': []}),
+        (_) async => resp([]),
       );
 
       final result = await ds.getCategories('store-1');
@@ -80,9 +78,7 @@ void main() {
     test('defaults sortOrder to 0 and productCount to 0 when both are absent',
         () async {
       when(() => dio.get<dynamic>(any())).thenAnswer(
-        (_) async => resp({
-          'data': [categoryJson(id: 'c1')],
-        }),
+        (_) async => resp([categoryJson(id: 'c1')]),
       );
 
       final result = await ds.getCategories('store-1');
@@ -94,9 +90,7 @@ void main() {
     test('reads productCount from top-level productCount field when present',
         () async {
       when(() => dio.get<dynamic>(any())).thenAnswer(
-        (_) async => resp({
-          'data': [categoryJson(id: 'c1', productCount: 7)],
-        }),
+        (_) async => resp([categoryJson(id: 'c1', productCount: 7)]),
       );
 
       final result = await ds.getCategories('store-1');
@@ -107,11 +101,9 @@ void main() {
     test('falls back to _count.products when productCount is absent',
         () async {
       when(() => dio.get<dynamic>(any())).thenAnswer(
-        (_) async => resp({
-          'data': [
+        (_) async => resp([
             categoryJson(id: 'c1', count: {'products': 4}),
-          ],
-        }),
+          ]),
       );
 
       final result = await ds.getCategories('store-1');
@@ -122,9 +114,7 @@ void main() {
     test('maps nullable icon, color and parentId to null when absent',
         () async {
       when(() => dio.get<dynamic>(any())).thenAnswer(
-        (_) async => resp({
-          'data': [categoryJson(id: 'c1')],
-        }),
+        (_) async => resp([categoryJson(id: 'c1')]),
       );
 
       final result = await ds.getCategories('store-1');
@@ -188,9 +178,7 @@ void main() {
   group('CategoryRemoteDatasourceImpl.createCategory', () {
     test('posts data and maps the created category', () async {
       when(() => dio.post<dynamic>(any(), data: any(named: 'data')))
-          .thenAnswer((_) async => resp({
-                'data': categoryJson(id: 'new-c', name: 'New Category'),
-              }));
+          .thenAnswer((_) async => resp(categoryJson(id: 'new-c', name: 'New Category')));
 
       final result = await ds.createCategory('store-1', {'name': 'New Category'});
 
@@ -224,9 +212,7 @@ void main() {
   group('CategoryRemoteDatasourceImpl.updateCategory', () {
     test('puts data and maps the updated category', () async {
       when(() => dio.put<dynamic>(any(), data: any(named: 'data')))
-          .thenAnswer((_) async => resp({
-                'data': categoryJson(id: 'c1', name: 'Renamed'),
-              }));
+          .thenAnswer((_) async => resp(categoryJson(id: 'c1', name: 'Renamed')));
 
       final result = await ds.updateCategory('store-1', 'c1', {'name': 'Renamed'});
 

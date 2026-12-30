@@ -32,6 +32,7 @@ void main() {
     when(() => syncEngine.syncStatus)
         .thenAnswer((_) => const Stream<SyncStatus>.empty());
     when(() => syncQueue.pendingCount()).thenAnswer((_) async => 0);
+    when(() => syncQueue.getFailedItems()).thenAnswer((_) async => []);
     when(() => networkInfo.isConnected).thenAnswer((_) async => true);
 
     if (sl.isRegistered<SyncEngine>()) sl.unregister<SyncEngine>();

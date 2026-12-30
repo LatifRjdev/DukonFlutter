@@ -121,6 +121,31 @@ void main() {
     await tester.pump();
   }
 
+  testWidgets('should keep the quick tiles when the catalogue is searched',
+      (tester) async {
+    Product other(String name) => Product(
+        id: name,
+        storeId: product.storeId,
+        name: name,
+        sellPrice: 1,
+        createdAt: DateTime(2026));
+    when(() => cartBloc.state).thenReturn(const CartState());
+    whenListen(
+      productListBloc,
+      Stream.fromIterable([
+        ProductListLoaded(products: [product], total: 1, totalPages: 1),
+        ProductListLoaded(
+            products: [other('Кончился')], total: 1, totalPages: 1, stock: 'out'),
+      ]),
+      initialState: ProductListInitial(),
+    );
+    await pumpPageWithTheme(tester, page(),
+        brightness: Brightness.light, wrap: wrapWithBlocs);
+
+    expect(find.text(product.name), findsOneWidget);
+    expect(find.text('Кончился'), findsNothing);
+  });
+
   group('PosCheckoutPage cart quantity stepper (SPEC.md #6)', () {
     testWidgets(
         'should stop incrementing and show a snackbar when quantity is already at stock on hand',
@@ -249,6 +274,63 @@ void main() {
           .called(1);
     });
   });
+  group('a discount that leaves nothing to pay', () {
+    Future<void> enterDiscount(
+        WidgetTester tester, String type, String value) async {
+      when(() => cartBloc.state).thenReturn(cartStateWithQuantity(1));
+      await pumpPageWithTheme(tester, page(),
+          brightness: Brightness.light, wrap: wrapWithBlocs);
+      await tester.tap(find.text('%'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.descendant(
+          of: find.byType(AlertDialog), matching: find.text(type)));
+      await tester.pump();
+      await tester.enterText(
+          find.descendant(
+              of: find.byType(AlertDialog), matching: find.byType(TextField)),
+          value);
+      await tester.tap(find.text('Применить'));
+      await tester.pumpAndSettle();
+    }
+
+    for (final (type, value) in [('%', '150'), ('TJS', '100,01')]) {
+      testWidgets('should refuse $value $type off 100', (tester) async {
+        await enterDiscount(tester, type, value);
+
+        expect(find.text('Скидка не может быть больше суммы чека'),
+            findsOneWidget);
+        verifyNever(
+            () => cartBloc.add(any(that: isA<CartDiscountApplied>())));
+      });
+    }
+
+    testWidgets('should take the whole sum', (tester) async {
+      await enterDiscount(tester, '%', '100');
+      verify(() => cartBloc.add(
+              const CartDiscountApplied(discount: 100, type: 'PERCENTAGE')))
+          .called(1);
+    });
+
+    testWidgets('should ask before giving goods away', (tester) async {
+      when(() => cartBloc.state).thenReturn(cartStateWithQuantity(1)
+          .copyWith(discount: 100, discountType: 'PERCENTAGE'));
+      await pumpPageWithTheme(tester, page(),
+          brightness: Brightness.light, wrap: wrapWithBlocs);
+      await tester.tap(find.text('Карта'));
+      await tester.pump();
+      await tester.tap(find.byType(AppButton));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Отдать бесплатно?'), findsOneWidget);
+      verifyNever(() => checkoutBloc.add(any(that: isA<CheckoutInitiated>())));
+
+      await tester.tap(find.text('Подтвердить'));
+      await tester.pumpAndSettle();
+      verify(() => checkoutBloc.add(any(that: isA<CheckoutInitiated>())))
+          .called(1);
+    });
+  });
+
   group('PosCheckoutPage empty states', () {
     testWidgets(
         'should offer the cart hint when the store has products but the cart is empty',

@@ -2,6 +2,8 @@
 // forgot-password flow must route to CreatePasswordPage, NOT dispatch
 // AuthVerifyOtpRequested (which logs the user into their OLD account and
 // redirects to /home instead of letting them set a new password).
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:dukonpro/core/theme/app_theme.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
@@ -22,6 +24,7 @@ class _MockAuthBloc extends MockBloc<AuthEvent, AuthState>
 void main() {
   const phone = '+992901234567';
   late _MockAuthBloc authBloc;
+  late StreamController<AuthState> states;
 
   setUpAll(() {
     registerFallbackValue(AuthCheckRequested());
@@ -29,6 +32,8 @@ void main() {
 
   setUp(() {
     authBloc = _MockAuthBloc();
+    states = StreamController<AuthState>();
+    addTearDown(() => unawaited(states.close()));
     when(() => authBloc.state).thenReturn(AuthInitial());
   });
 
@@ -105,12 +110,18 @@ void main() {
     testWidgets(
         'navigates to /create-password with phone+otp instead of logging '
         'the user in via AuthVerifyOtpRequested', (tester) async {
+      whenListen<AuthState>(authBloc, states.stream,
+          initialState: AuthInitial());
       await pumpOtpPage(tester, purpose: OtpPage.purposePasswordReset);
 
       await enterOtp(tester, '654321');
 
       verifyNever(
           () => authBloc.add(any(that: isA<AuthVerifyOtpRequested>())));
+      verify(() => authBloc.add(const AuthResetCodeCheckRequested(
+          phone: phone, code: '654321'))).called(1);
+      states.add(AuthResetCodeAccepted());
+      await tester.pumpAndSettle();
 
       expect(find.byType(CreatePasswordPage), findsOneWidget);
       final createPasswordPage =

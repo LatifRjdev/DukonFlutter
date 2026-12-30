@@ -77,7 +77,7 @@ export class InvestmentsService {
     const [data, total] = await Promise.all([
       this.prisma.investment.findMany({
         where,
-        orderBy: { createdAt: 'desc' },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         skip: query.skip,
         take: limit,
       }),

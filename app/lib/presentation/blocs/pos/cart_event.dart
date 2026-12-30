@@ -34,9 +34,16 @@ class CartItemQuantityChanged extends CartEvent {
 class CartDiscountApplied extends CartEvent {
   final double discount;
   final String type;
-  const CartDiscountApplied({required this.discount, required this.type});
+
+  /// The smallest order the discount is for.
+  final double minTotal;
+  const CartDiscountApplied({
+    required this.discount,
+    required this.type,
+    this.minTotal = 0,
+  });
   @override
-  List<Object?> get props => [discount, type];
+  List<Object?> get props => [discount, type, minTotal];
 }
 
 class CartCleared extends CartEvent {}

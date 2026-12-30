@@ -201,7 +201,8 @@ export class StoresService {
       storeName: '',
       address: '',
       phone: '',
-      footer: 'Thank you for your purchase!',
+      // Empty: the app says thanks in the language the receipt is in.
+      footer: '',
       showLogo: true,
       showBarcode: true,
       header: '',

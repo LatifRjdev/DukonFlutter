@@ -61,12 +61,44 @@ void main() {
       ),
     );
 
-    expect(find.textContaining('2 продаж  |  127,17'), findsOneWidget);
+    expect(find.textContaining('2 продажи  |  127,17'), findsOneWidget);
     expect(find.textContaining('46,17'), findsOneWidget);
     expect(find.text('Частичный возврат'), findsOneWidget);
     expect(find.textContaining('-50'), findsOneWidget);
     expect(find.text('Возврат'), findsNWidgets(2));
     expect(find.textContaining('-20'), findsOneWidget);
     expect(find.byIcon(Icons.check_circle), findsOneWidget);
+  });
+
+  testWidgets('should have a way back when opened from another screen',
+      (tester) async {
+    final storeBloc = MockStoreBloc();
+    final history = MockSalesHistoryBloc();
+    when(() => storeBloc.state).thenReturn(fakeStoreLoaded());
+    when(() => history.state).thenReturn(
+      const SalesHistoryLoaded(sales: [], total: 0, totalPages: 1),
+    );
+    await pumpPageWithTheme(
+      tester,
+      const Text('menu'),
+      brightness: Brightness.light,
+    );
+    tester.state<NavigatorState>(find.byType(Navigator)).push(
+          MaterialPageRoute<void>(
+            builder: (_) => MultiBlocProvider(
+              providers: [
+                BlocProvider<StoreBloc>.value(value: storeBloc),
+                BlocProvider<SalesHistoryBloc>.value(value: history),
+              ],
+              child: const SalesHistoryPage(),
+            ),
+          ),
+        );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Назад'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('menu'), findsOneWidget);
   });
 }

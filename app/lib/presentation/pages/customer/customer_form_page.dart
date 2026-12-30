@@ -6,6 +6,7 @@ import 'package:dukonpro/l10n/app_localizations.dart';
 import '../../../core/constants/api_endpoints.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/network/dio_client.dart';
+import '../../../core/utils/phone_number.dart';
 import '../../../domain/entities/customer.dart';
 import '../../../injection.dart';
 import '../../blocs/customer/customer_list_bloc.dart';
@@ -14,6 +15,7 @@ import '../../blocs/customer/customer_list_state.dart';
 import '../../blocs/customer_detail/customer_detail_bloc.dart';
 import '../../blocs/customer_detail/customer_detail_event.dart';
 import '../../l10n/app_message_l10n.dart';
+import '../../l10n/phone_l10n.dart';
 import '../../widgets/common/app_button.dart';
 import '../../widgets/common/app_text_field.dart';
 import '../../widgets/common/app_snackbar.dart';
@@ -91,7 +93,7 @@ class _CustomerFormPageState extends State<CustomerFormPage> {
 
     final data = <String, dynamic>{
       'name': _nameController.text.trim(),
-      'phone': _phoneController.text.trim().isEmpty ? null : _phoneController.text.trim(),
+      'phone': normalizePhone(_phoneController.text),
       'notes': _notesController.text.trim().isEmpty ? null : _notesController.text.trim(),
       // A calendar date, so no time and no zone that could move it a day.
       'birthday': _birthday == null
@@ -169,15 +171,7 @@ class _CustomerFormPageState extends State<CustomerFormPage> {
                   label: l10n.customerFormPhoneLabel,
                   prefixIcon: Icons.phone_outlined,
                   keyboardType: TextInputType.phone,
-                  validator: (v) {
-                    if (v != null && v.trim().isNotEmpty) {
-                      final cleaned = v.trim();
-                      if (!cleaned.startsWith('+992') && !cleaned.startsWith('992')) {
-                        return l10n.customerFormPhoneCodeError;
-                      }
-                    }
-                    return null;
-                  },
+                  validator: (v) => phoneFieldError(l10n, v),
                 ),
                 const SizedBox(height: AppConstants.spacingMd),
                 AppTextField(

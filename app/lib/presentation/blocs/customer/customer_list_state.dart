@@ -18,15 +18,62 @@ class CustomerListLoaded extends CustomerListState {
   final int totalPages;
   final int currentPage;
   final String? search;
+  final String? filter;
+
+  /// What everyone in the list owes, or is owed, counted by the server.
+  final double? totalDebt;
+  final bool isLoadingMore;
+
+  /// The next page did not arrive. It is not asked for again by itself.
+  final bool loadMoreFailed;
+
   const CustomerListLoaded({
     required this.customers,
     required this.total,
     required this.totalPages,
-    required this.currentPage,
+    this.currentPage = 1,
     this.search,
+    this.filter,
+    this.totalDebt,
+    this.isLoadingMore = false,
+    this.loadMoreFailed = false,
   });
+
+  bool get hasMore => currentPage < totalPages;
+
+  CustomerListLoaded copyWith({
+    List<Customer>? customers,
+    int? total,
+    int? totalPages,
+    int? currentPage,
+    bool? isLoadingMore,
+    bool? loadMoreFailed,
+  }) {
+    return CustomerListLoaded(
+      customers: customers ?? this.customers,
+      total: total ?? this.total,
+      totalPages: totalPages ?? this.totalPages,
+      currentPage: currentPage ?? this.currentPage,
+      search: search,
+      filter: filter,
+      totalDebt: totalDebt,
+      isLoadingMore: isLoadingMore ?? this.isLoadingMore,
+      loadMoreFailed: loadMoreFailed ?? this.loadMoreFailed,
+    );
+  }
+
   @override
-  List<Object?> get props => [customers, total, totalPages, currentPage, search];
+  List<Object?> get props => [
+        customers,
+        total,
+        totalPages,
+        currentPage,
+        search,
+        filter,
+        totalDebt,
+        isLoadingMore,
+        loadMoreFailed,
+      ];
 }
 
 class CustomerListError extends CustomerListState {

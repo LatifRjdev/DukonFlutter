@@ -65,6 +65,7 @@ void main() {
           'opening': 500,
           'cashSales': 750,
           'cashReturns': 50,
+          'debtCollected': 25,
           'withdrawals': 200,
           'expected': 1000,
           'actual': 1000,
@@ -76,6 +77,7 @@ void main() {
       ));
 
       expect(report.staffName, 'Ali');
+      expect(report.debtCollected, 25);
       expect(report.openedAt, DateTime.parse('2026-07-17T08:00:00.000Z').toLocal());
       expect(report.closedAt, DateTime.parse('2026-07-17T20:00:00.000Z').toLocal());
       // duration isn't sent by the backend — computed from openedAt/closedAt.

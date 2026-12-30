@@ -86,6 +86,15 @@ class AuthForgotPasswordRequested extends AuthEvent {
   List<Object?> get props => [phone];
 }
 
+/// Asks whether the reset code is right, before a new password is typed.
+class AuthResetCodeCheckRequested extends AuthEvent {
+  final String phone;
+  final String code;
+  const AuthResetCodeCheckRequested({required this.phone, required this.code});
+  @override
+  List<Object?> get props => [phone, code];
+}
+
 class AuthResetPasswordRequested extends AuthEvent {
   final String phone;
   final String code;

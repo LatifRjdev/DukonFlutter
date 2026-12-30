@@ -14,6 +14,7 @@ import '../../blocs/investment/investment_bloc.dart';
 import '../../blocs/investment/investment_event.dart';
 import '../../blocs/investment/investment_state.dart';
 import '../../l10n/app_message_l10n.dart';
+import '../../widgets/common/list_end.dart';
 
 class InvestmentListPage extends StatefulWidget {
   final String storeId;
@@ -46,6 +47,12 @@ class _InvestmentListPageState extends State<InvestmentListPage> {
       storeId: widget.storeId,
       status: _selectedStatus,
     ));
+  }
+
+  /// [extra] is the store for a new investment, or the one to change.
+  Future<void> _openForm(BuildContext context, Object extra) async {
+    final changed = await context.push(RouteNames.addInvestment, extra: extra);
+    if (changed == true && context.mounted) _loadInvestments(context);
   }
 
   Color _statusColor(String status, BuildContext context) {
@@ -88,15 +95,7 @@ class _InvestmentListPageState extends State<InvestmentListPage> {
                 title: Text(AppLocalizations.of(context)!.investments)),
             floatingActionButton: FloatingActionButton(
               backgroundColor: AppColors.primary,
-              onPressed: () async {
-                final result = await context.push(
-                  RouteNames.addInvestment,
-                  extra: widget.storeId,
-                );
-                if (result == true && context.mounted) {
-                  _loadInvestments(context);
-                }
-              },
+              onPressed: () => _openForm(context, widget.storeId),
               child: const Icon(Icons.add, color: AppColors.onPrimary),
             ),
             body: Column(
@@ -196,19 +195,31 @@ class _InvestmentListPageState extends State<InvestmentListPage> {
                               onRefresh: () async => _loadInvestments(context),
                               child: ListView.separated(
                             padding: const EdgeInsets.all(AppConstants.spacingMd),
-                            itemCount: state.investments.length,
+                            itemCount: state.investments.length + 1,
                             separatorBuilder: (_, _) =>
                                 const SizedBox(height: AppConstants.spacingSm),
                             itemBuilder: (context, index) {
+                              if (index == state.investments.length) {
+                                return ListEnd(
+                                  hasMore: state.hasMore,
+                                  loadMoreFailed: state.loadMoreFailed,
+                                  currentPage: state.currentPage,
+                                  onLoadMore: () =>
+                                      context.read<InvestmentBloc>().add(InvestmentLoadMore()),
+                                );
+                              }
                               final inv = state.investments[index];
-                              return Container(
-                                padding: const EdgeInsets.all(16),
-                                decoration: BoxDecoration(
-                                  color: context.surface,
+                              return Material(
+                                color: context.surface,
+                                borderRadius: BorderRadius.circular(
+                                    AppConstants.radiusMd),
+                                child: InkWell(
                                   borderRadius: BorderRadius.circular(
                                       AppConstants.radiusMd),
-                                ),
-                                child: Row(
+                                  onTap: () => _openForm(context, inv),
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(16),
+                                    child: Row(
                                   children: [
                                     Expanded(
                                       child: Column(
@@ -261,6 +272,8 @@ class _InvestmentListPageState extends State<InvestmentListPage> {
                                       ],
                                     ),
                                   ],
+                                ),
+                                  ),
                                 ),
                               );
                             },

@@ -62,7 +62,11 @@ class PermissionToggleRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
+    final onChanged = enabled ? this.onChanged : null;
+    return MergeSemantics(child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onChanged == null ? null : () => onChanged(!value),
+      child: Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: AppConstants.spacingMd,
         vertical: AppConstants.spacingXs,
@@ -94,12 +98,13 @@ class PermissionToggleRow extends StatelessWidget {
           ),
           Switch(
             value: value,
-            onChanged: enabled ? onChanged : null,
+            onChanged: onChanged,
             activeTrackColor: AppColors.primary.withValues(alpha: 0.5),
             activeThumbColor: AppColors.primary,
           ),
         ],
       ),
-    );
+      ),
+    ));
   }
 }

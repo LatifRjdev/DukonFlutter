@@ -1,6 +1,6 @@
 import { Prisma } from '@prisma/client';
 
-type Client = Pick<Prisma.TransactionClient, 'sale'>;
+type Client = Pick<Prisma.TransactionClient, 'sale' | 'debtPayment'>;
 
 /**
  * What a shift sold, gave back, and should have in the drawer.
@@ -14,12 +14,13 @@ type Client = Pick<Prisma.TransactionClient, 'sale'>;
  * it twice.
  *
  * Only cash moves the drawer. A sale puts in what was paid less change, and a
- * refund takes out what was returned less the part that cancelled debt. Card
- * sales do neither.
+ * refund takes out what was returned less the part that cancelled debt. Cash a
+ * customer pays towards an old debt goes in as well, whichever shift made the
+ * sale. Cards do none of this.
  *
- * Two things this cannot see, because nothing records them against a shift:
- * cash collected later against a customer's debt, and a refund paid out of a
- * different shift's drawer than the one that made the sale.
+ * One thing this cannot see, because nothing records it against a shift: a
+ * refund paid out of a different shift's drawer than the one that made the
+ * sale.
  */
 export async function computeShiftTotals(
   client: Client,
@@ -29,19 +30,26 @@ export async function computeShiftTotals(
     cashWithdrawals: Prisma.Decimal;
   },
 ) {
-  const sales = await client.sale.findMany({
-    where: { shiftId: shift.id, status: { not: 'CANCELLED' } },
-    select: {
-      total: true,
-      paymentType: true,
-      paidAmount: true,
-      change: true,
-      refundedAmount: true,
-      refundedDebt: true,
-    },
-  });
+  const [sales, debts] = await Promise.all([
+    client.sale.findMany({
+      where: { shiftId: shift.id, status: { not: 'CANCELLED' } },
+      select: {
+        total: true,
+        paymentType: true,
+        paidAmount: true,
+        change: true,
+        refundedAmount: true,
+        refundedDebt: true,
+      },
+    }),
+    client.debtPayment.aggregate({
+      where: { shiftId: shift.id, method: 'CASH' },
+      _sum: { amount: true },
+    }),
+  ]);
 
   const zero = new Prisma.Decimal(0);
+  const debtCollected = debts._sum.amount ?? zero;
   let salesTotal = zero;
   let cashSales = zero;
   let cardSales = zero;
@@ -75,8 +83,10 @@ export async function computeShiftTotals(
     returnsTotal,
     returnsCount,
     cashReturns,
+    debtCollected,
     expectedCash: shift.openingCash
       .add(cashSales)
+      .add(debtCollected)
       .sub(cashReturns)
       .sub(shift.cashWithdrawals),
   };

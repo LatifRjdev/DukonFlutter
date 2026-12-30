@@ -11,6 +11,7 @@ import '../../l10n/app_message_l10n.dart';
 import '../../widgets/common/app_snackbar.dart';
 import '../../widgets/common/app_card.dart';
 import '../../widgets/debt/payment_form.dart';
+import '../../../core/utils/formatters.dart';
 
 class SupplierDebtsPage extends StatefulWidget {
   final String storeId;
@@ -172,7 +173,7 @@ class _SupplierDebtsPageState extends State<SupplierDebtsPage> {
                               children: [
                                 Text('${amount.toStringAsFixed(2)} TJS', style: const TextStyle(fontWeight: FontWeight.w600, color: AppColors.success)),
                                 if (date.isNotEmpty)
-                                  Text(date.substring(0, 10), style: TextStyle(fontSize: 12, color: context.textSecondary)),
+                                  Text(Formatters.date(DateTime.parse(date).toLocal()), style: TextStyle(fontSize: 12, color: context.textSecondary)),
                               ],
                             ),
                           ],

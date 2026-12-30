@@ -158,9 +158,8 @@ void main() {
       expect(a.hashCode, equals(b.hashCode));
     });
 
-    test('products differing only in fields outside props are still equal',
+    test('products differing in description or cost are not equal',
         () {
-      // description, costPrice, categoryId, createdAt etc. are NOT in props.
       final a = mkProduct(
         id: 'p1',
         description: 'desc A',
@@ -173,7 +172,7 @@ void main() {
         costPrice: 99,
         createdAt: DateTime.utc(2026, 6, 1),
       );
-      expect(a, equals(b));
+      expect(a, isNot(equals(b)));
     });
 
     test('products differing in id are not equal', () {

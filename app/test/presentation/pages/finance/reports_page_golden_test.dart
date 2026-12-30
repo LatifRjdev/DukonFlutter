@@ -169,7 +169,7 @@ void main() {
       tester.takeException();
 
       // Sales table row parsed from byDate.
-      expect(find.textContaining('2026-08-01'), findsOneWidget);
+      expect(find.text('01.08.2026'), findsOneWidget);
 
       // Top-5 product name parsed from topProducts[].productName.
       expect(find.textContaining('Хлеб'), findsOneWidget);

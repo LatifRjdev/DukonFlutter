@@ -10,7 +10,7 @@ import 'package:dukonpro/l10n/app_localizations.dart';
 
 enum SalesFilterPeriod { today, week, month, custom }
 
-enum SalesFilterPayment { all, cash, card, debt }
+enum SalesFilterPayment { all, cash, card, debt, mixed }
 
 enum SalesFilterStatus { all, completed, returned, cancelled }
 
@@ -78,6 +78,8 @@ class SalesFilter {
         return 'CARD';
       case SalesFilterPayment.debt:
         return 'DEBT';
+      case SalesFilterPayment.mixed:
+        return 'MIXED';
     }
   }
 
@@ -89,7 +91,7 @@ class SalesFilter {
       case SalesFilterStatus.completed:
         return 'COMPLETED';
       case SalesFilterStatus.returned:
-        return 'RETURNED';
+        return 'RETURNED,PARTIALLY_RETURNED';
       case SalesFilterStatus.cancelled:
         return 'CANCELLED';
     }
@@ -363,6 +365,11 @@ class _SalesFilterSheetState extends State<SalesFilterSheet> {
                         label: l10n.debtLabel,
                         isSelected: _payment == SalesFilterPayment.debt,
                         onTap: () => setState(() => _payment = SalesFilterPayment.debt),
+                      ),
+                      _FilterChip(
+                        label: l10n.paymentMixedShort,
+                        isSelected: _payment == SalesFilterPayment.mixed,
+                        onTap: () => setState(() => _payment = SalesFilterPayment.mixed),
                       ),
                     ],
                   ),

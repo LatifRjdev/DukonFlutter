@@ -5,6 +5,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:dukonpro/core/errors/exceptions.dart';
 import 'package:dukonpro/core/network/dio_client.dart';
 import 'package:dukonpro/data/datasources/remote/product_remote_datasource.dart';
+import 'package:dukonpro/domain/repositories/product_repository.dart';
 
 class _MockDioClient extends Mock implements DioClient {}
 
@@ -150,6 +151,22 @@ void main() {
       expect(result.data.map((p) => p.id), ['p1', 'p2']);
       expect(result.total, 2);
       expect(result.totalPages, 1);
+    });
+
+    test('reads what the whole list is worth, without the cost when withheld',
+        () async {
+      Future<StockSummary?> summary(Map<String, dynamic>? json) async {
+        when(() => dio.get<dynamic>(any(),
+                queryParameters: any(named: 'queryParameters')))
+            .thenAnswer((_) async => resp({'data': [], 'summary': json}));
+        return (await ds.getProducts('store-1')).summary;
+      }
+
+      expect(await summary({'stockValue': 5686.5, 'stockCost': 3000}),
+          (value: 5686.5, cost: 3000.0));
+      expect(await summary({'stockValue': 7, 'stockCost': null}),
+          (value: 7.0, cost: null));
+      expect(await summary(null), isNull);
     });
 
     test('defaults total to 0 and totalPages to 1 when absent from the response',

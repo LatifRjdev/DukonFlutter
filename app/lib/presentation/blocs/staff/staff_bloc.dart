@@ -48,7 +48,7 @@ class StaffBloc extends Bloc<StaffEvent, StaffState> {
     emit(StaffLoading());
     try {
       await _staffRepository.deleteStaff(event.storeId, event.id);
-      add(LoadStaff(storeId: event.storeId));
+      emit(StaffDeleted());
     } catch (e) {
       emit(StaffError(mapErrorToAppMessage(e)));
     }

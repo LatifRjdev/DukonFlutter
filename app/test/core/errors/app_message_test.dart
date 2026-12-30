@@ -57,11 +57,27 @@ void main() {
           'К аккаунту не привязана почта, поэтому код отправить некуда. '
               'Обратитесь в поддержку.',
       AppMessage.recoveryEmailConfirmed: 'Почта подтверждена',
+      AppMessage.barcodeTaken: 'Товар с таким штрихкодом уже есть',
+      AppMessage.skuTaken: 'Товар с таким артикулом уже есть',
+      AppMessage.fileTooLarge: 'Файл слишком большой: можно до 5 МБ',
+      AppMessage.importNotExcel:
+          'Не удалось открыть файл. Сохраните таблицу в формате Excel (.xlsx) '
+              'и загрузите её снова',
+      AppMessage.importEmpty:
+          'В файле нет товаров. Заполните шаблон и загрузите его снова',
+      AppMessage.importTooMuch:
+          'В файле слишком много данных. Оставьте только список товаров, '
+              'до 1000 строк',
+      AppMessage.importTooComplex:
+          'Таблицу не удалось прочитать из-за сложного оформления. '
+              'Скопируйте товары в наш шаблон и загрузите его',
       AppMessage.accountDeletionStaffRemain:
           'В магазине остались сотрудники. Удалите их или передайте магазин, '
           'затем повторите.',
       AppMessage.profileUpdated: 'Профиль обновлён',
       AppMessage.expenseAdded: 'Расход добавлен',
+      AppMessage.expenseSavedOffline:
+          'Сохранено на телефоне. Отправим, когда появится интернет',
       AppMessage.expenseUpdated: 'Расход обновлён',
       AppMessage.expenseDeleted: 'Расход удалён',
       AppMessage.paymentRecorded: 'Оплата записана',
@@ -114,6 +130,13 @@ void main() {
       AppMessage.phoneTaken,
       AppMessage.staffInviteUnavailable,
       AppMessage.noRecoveryEmail,
+      AppMessage.barcodeTaken,
+      AppMessage.skuTaken,
+      AppMessage.fileTooLarge,
+      AppMessage.importNotExcel,
+      AppMessage.importEmpty,
+      AppMessage.importTooMuch,
+      AppMessage.importTooComplex,
     ];
 
     final strings = errors.map((m) => m.resolve(l10n)).toList();

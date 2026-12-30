@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'home_tab.dart';
 import 'route_names.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../injection.dart';
@@ -29,9 +30,12 @@ import '../../presentation/pages/pos/credit_sale_page.dart';
 import '../../presentation/pages/pos/sale_success_page.dart';
 import '../../presentation/pages/pos/receipt_preview_page.dart';
 import '../../presentation/pages/settings/printer_settings_page.dart';
+import '../../domain/entities/expense.dart';
+import '../../domain/entities/investment.dart';
 import '../../domain/entities/sale.dart';
 import '../../domain/entities/staff_member.dart';
 import '../../domain/entities/product.dart';
+import '../../domain/entities/supplier.dart';
 import '../../presentation/pages/sales/sales_history_page.dart';
 import '../../presentation/pages/sales/transaction_detail_page.dart';
 import '../../presentation/pages/sales/refund_page.dart';
@@ -201,7 +205,10 @@ class AppRouter {
       // Home (with bottom nav + IndexedStack)
       GoRoute(
         path: RouteNames.home,
-        builder: (context, state) => const HomePage(),
+        builder: (context, state) {
+          final extra = state.extra;
+          return HomePage(tab: extra is HomeTab ? extra : null);
+        },
       ),
 
       // Products - static routes MUST come before dynamic :id route
@@ -287,8 +294,11 @@ class AppRouter {
       GoRoute(
         path: RouteNames.stockIntake,
         builder: (context, state) {
-          final product = state.extra as Product?;
-          return StockIntakePage(product: product);
+          final extra = state.extra;
+          return StockIntakePage(
+            product: extra is Product ? extra : null,
+            supplier: extra is Supplier ? extra : null,
+          );
         },
       ),
 
@@ -310,8 +320,11 @@ class AppRouter {
       GoRoute(
         path: RouteNames.addExpense,
         builder: (context, state) {
-          final storeId = state.extra as String? ?? '';
-          return AddExpensePage(storeId: storeId);
+          final extra = state.extra;
+          if (extra is Expense) {
+            return AddExpensePage(storeId: extra.storeId, expense: extra);
+          }
+          return AddExpensePage(storeId: extra as String? ?? '');
         },
       ),
       GoRoute(
@@ -350,8 +363,11 @@ class AppRouter {
       GoRoute(
         path: RouteNames.addInvestment,
         builder: (context, state) {
-          final storeId = state.extra as String? ?? '';
-          return AddInvestmentPage(storeId: storeId);
+          final extra = state.extra;
+          if (extra is Investment) {
+            return AddInvestmentPage(storeId: extra.storeId, investment: extra);
+          }
+          return AddInvestmentPage(storeId: extra as String? ?? '');
         },
       ),
 

@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../../../core/utils/money.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/theme_extensions.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/router/home_tab.dart';
 import '../../../core/router/route_names.dart';
 import '../../../domain/entities/customer.dart';
 import '../../../domain/entities/loyalty_transaction.dart';
@@ -17,6 +17,7 @@ import '../../blocs/customer_detail/customer_detail_state.dart';
 import '../../blocs/pos/cart_bloc.dart';
 import '../../blocs/pos/cart_event.dart';
 import '../../l10n/app_message_l10n.dart';
+import '../../utils/launch_contact.dart';
 import '../../widgets/common/app_card.dart';
 import '../../widgets/common/app_button.dart';
 import '../../widgets/common/app_snackbar.dart';
@@ -43,10 +44,18 @@ class _CustomerDetailPageState extends State<CustomerDetailPage> {
   @override
   void initState() {
     super.initState();
-    context.read<CustomerDetailBloc>().add(
-      CustomerDetailRequested(storeId: widget.storeId, customerId: widget.customerId),
-    );
+    _reload();
     _loadLoyalty();
+  }
+
+  void _reload() => context.read<CustomerDetailBloc>().add(
+        CustomerDetailRequested(storeId: widget.storeId, customerId: widget.customerId),
+      );
+
+  /// Opens a page that can change the customer and reads the card again after.
+  Future<void> _pushAndReload(String location, Map<String, Object> extra) async {
+    await context.push(location, extra: extra);
+    if (mounted) _reload();
   }
 
   Future<void> _loadLoyalty() async {
@@ -81,11 +90,7 @@ class _CustomerDetailPageState extends State<CustomerDetailPage> {
             final customer = state.customer;
             final recentSales = state.recentSales;
             return RefreshIndicator(
-              onRefresh: () async {
-                context.read<CustomerDetailBloc>().add(
-                  CustomerDetailRequested(storeId: widget.storeId, customerId: widget.customerId),
-                );
-              },
+              onRefresh: () async => _reload(),
               child: ListView(
                 padding: const EdgeInsets.all(AppConstants.spacingMd),
                 children: [
@@ -138,14 +143,14 @@ class _CustomerDetailPageState extends State<CustomerDetailPage> {
                           icon: Icons.phone_outlined,
                           label: l10n.call,
                           color: AppColors.success,
-                          onTap: () => _launchPhone(customer.phone!),
+                          onTap: () => launchCall(context, customer.phone!),
                         ),
                       if (customer.phone != null && customer.phone!.isNotEmpty)
                         _ActionButton(
                           icon: Icons.message_outlined,
                           label: l10n.sms,
                           color: AppColors.info,
-                          onTap: () => _launchSms(customer.phone!),
+                          onTap: () => launchSms(context, customer.phone!),
                         ),
                       _ActionButton(
                         icon: Icons.shopping_cart_outlined,
@@ -158,7 +163,7 @@ class _CustomerDetailPageState extends State<CustomerDetailPage> {
                             storeId: widget.storeId,
                           ));
                           AppSnackbar.info(context, AppLocalizations.of(context)!.snackCustomerSelectedForSale(customer.name));
-                          context.go('/home');
+                          context.go('/home', extra: HomeTab.till());
                         },
                       ),
                       _ActionButton(
@@ -217,7 +222,7 @@ class _CustomerDetailPageState extends State<CustomerDetailPage> {
                       text: l10n.viewDebts,
                       type: AppButtonType.outlined,
                       icon: Icons.account_balance_wallet,
-                      onPressed: () => context.push('/debts/customer', extra: {
+                      onPressed: () => _pushAndReload('/debts/customer', {
                         'storeId': widget.storeId,
                         'customerId': widget.customerId,
                         'customerName': customer.name,
@@ -334,29 +339,12 @@ class _CustomerDetailPageState extends State<CustomerDetailPage> {
     }
   }
 
-  Future<void> _launchPhone(String phone) async {
-    final uri = Uri.parse('tel:$phone');
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(uri);
-    }
-  }
-
-  Future<void> _launchSms(String phone) async {
-    final uri = Uri.parse('sms:$phone');
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(uri);
-    }
-  }
-
   void _showEditCustomerDialog(Customer customer) {
-    context.push(
-      RouteNames.customerForm,
-      extra: {
-        'customerId': customer.id,
-        'storeId': widget.storeId,
-        'customer': customer,
-      },
-    );
+    _pushAndReload(RouteNames.customerForm, {
+      'customerId': customer.id,
+      'storeId': widget.storeId,
+      'customer': customer,
+    });
   }
 }
 

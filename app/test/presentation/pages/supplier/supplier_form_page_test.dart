@@ -40,13 +40,13 @@ class FakeSupplierRepository extends Fake implements SupplierRepository {
   }
 
   @override
-  Future<({List<Supplier> data, int total, int totalPages})> getSuppliers(
+  Future<({List<Supplier> data, int total, int totalPages, double? totalDebt})> getSuppliers(
     String storeId, {
     int page = 1,
     int limit = 20,
     String? search,
   }) async {
-    return (data: <Supplier>[], total: 0, totalPages: 0);
+    return (data: <Supplier>[], total: 0, totalPages: 0, totalDebt: null);
   }
 
   @override

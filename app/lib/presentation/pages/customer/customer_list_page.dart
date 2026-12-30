@@ -1,15 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/semantics.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/utils/money.dart';
 import '../../../core/constants/app_colors.dart';
-import '../../../core/errors/error_messages.dart';
 import '../../../core/theme/theme_extensions.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../widgets/common/add_contact_dialog.dart';
 import '../../widgets/common/app_empty_state.dart';
 import '../../widgets/common/app_error_widget.dart';
-import '../../../domain/entities/customer.dart';
 import '../../../domain/repositories/customer_repository.dart';
 import '../../../injection.dart';
 import '../../blocs/customer/customer_list_bloc.dart';
@@ -18,6 +16,7 @@ import '../../blocs/customer/customer_list_state.dart';
 import '../../blocs/store/store_bloc.dart';
 import '../../blocs/store/store_state.dart';
 import '../../l10n/app_message_l10n.dart';
+import '../../widgets/common/list_end.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
 
 class CustomerListPage extends StatefulWidget {
@@ -29,34 +28,14 @@ class CustomerListPage extends StatefulWidget {
 
 class _CustomerListPageState extends State<CustomerListPage> {
   final _searchController = TextEditingController();
-  final _nameController = TextEditingController();
-  final _phoneController = TextEditingController();
-  String _selectedFilter = 'all';
 
-  // "Новые" chip: customers created within the last 30 days. The backend/
-  // entity has no separate "is new" flag, so this mirrors the 30-day
-  // window already used elsewhere in the app (e.g. the "month" sales
-  // period and the overdue-debt threshold) as the closest existing
-  // convention for "recent".
-  static const _newCustomerWindow = Duration(days: 30);
+  /// `debt`, `vip` or `new`; null shows everyone. The server filters: the app
+  /// has only the page it loaded.
+  String? _selectedFilter;
 
-  List<Customer> _applyFilter(List<Customer> customers) {
-    switch (_selectedFilter) {
-      case 'debt':
-        return customers.where((c) => c.debt > 0).toList();
-      case 'vip':
-        return customers
-            .where((c) => c.loyaltyPoints > 1000 || c.totalSpent > 50000)
-            .toList();
-      case 'new':
-        final cutoff = DateTime.now().subtract(_newCustomerWindow);
-        return customers
-            .where((c) => c.createdAt != null && c.createdAt!.isAfter(cutoff))
-            .toList();
-      case 'all':
-      default:
-        return customers;
-    }
+  void _selectFilter(String? filter) {
+    setState(() => _selectedFilter = filter);
+    _loadCustomers();
   }
 
   String _formatPrice(double value) {
@@ -77,8 +56,6 @@ class _CustomerListPageState extends State<CustomerListPage> {
   @override
   void dispose() {
     _searchController.dispose();
-    _nameController.dispose();
-    _phoneController.dispose();
     super.dispose();
   }
 
@@ -86,6 +63,7 @@ class _CustomerListPageState extends State<CustomerListPage> {
     context.read<CustomerListBloc>().add(CustomerListLoadRequested(
       storeId: _getStoreId(),
       search: _searchController.text.trim().isEmpty ? null : _searchController.text.trim(),
+      filter: _selectedFilter,
     ));
   }
 
@@ -102,76 +80,18 @@ class _CustomerListPageState extends State<CustomerListPage> {
   }
 
   void _showAddCustomerDialog() {
-    _nameController.clear();
-    _phoneController.clear();
-    showDialog(
+    final l10n = AppLocalizations.of(context)!;
+    showDialog<void>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(AppLocalizations.of(dialogContext)!.newCustomer),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: _nameController,
-              decoration: InputDecoration(
-                labelText: AppLocalizations.of(context)!.name,
-                hintText: AppLocalizations.of(context)!.customerListNameHint,
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppConstants.radiusMd)),
-              ),
-              textCapitalization: TextCapitalization.words,
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _phoneController,
-              decoration: InputDecoration(
-                labelText: AppLocalizations.of(context)!.phoneLabel,
-                hintText: '+992 XX XXX XXXX',
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppConstants.radiusMd)),
-              ),
-              keyboardType: TextInputType.phone,
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(AppLocalizations.of(dialogContext)!.cancel),
-          ),
-          FilledButton(
-            onPressed: () async {
-              final name = _nameController.text.trim();
-              if (name.isEmpty) return;
-              final phone = _phoneController.text.trim();
-              // Capture refs before the await so we do not touch BuildContext
-              // across the async gap (FE-P1-003).
-              final navigator = Navigator.of(dialogContext);
-              // Pre-capture BuildContext-derived objects before the
-              // async gap to satisfy use_build_context_synchronously.
-              final messenger = ScaffoldMessenger.of(context);
-              final view = View.of(context);
-              final dir = Directionality.of(context);
-              final l10n = AppLocalizations.of(context)!;
-              try {
-                await sl<CustomerRepository>().createCustomer(
-                  _getStoreId(),
-                  {'name': name, if (phone.isNotEmpty) 'phone': phone},
-                );
-                navigator.pop();
-                if (!mounted) return;
-                _loadCustomers();
-              } catch (e) {
-                navigator.pop();
-                final msg = mapErrorToAppMessage(e).resolve(l10n);
-                messenger.showSnackBar(SnackBar(
-                  content: Text(msg),
-                  backgroundColor: AppColors.error,
-                ));
-                SemanticsService.sendAnnouncement(view, msg, dir);
-              }
-            },
-            child: Text(AppLocalizations.of(dialogContext)!.customerListAddConfirm),
-          ),
-        ],
+      builder: (_) => AddContactDialog(
+        title: l10n.newCustomer,
+        nameLabel: l10n.name,
+        nameHint: l10n.customerListNameHint,
+        confirmLabel: l10n.customerListAddConfirm,
+        onSave: (data) async {
+          await sl<CustomerRepository>().createCustomer(_getStoreId(), data);
+          if (mounted) _loadCustomers();
+        },
       ),
     );
   }
@@ -219,7 +139,7 @@ class _CustomerListPageState extends State<CustomerListPage> {
                   controller: _searchController,
                   onChanged: (query) => context
                       .read<CustomerListBloc>()
-                      .add(CustomerListSearchChanged(query)),
+                      .add(CustomerListSearchChanged(query, filter: _selectedFilter)),
                   decoration: InputDecoration(
                     hintText: l10n.customerListSearchHint,
                     hintStyle: TextStyle(color: context.textSecondary, fontSize: 14),
@@ -240,7 +160,7 @@ class _CustomerListPageState extends State<CustomerListPage> {
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   children: [
-                    _filterChip(l10n.all, 'all'),
+                    _filterChip(l10n.all, null),
                     const SizedBox(width: 8),
                     _filterChip(l10n.customerListFilterDebt, 'debt'),
                     const SizedBox(width: 8),
@@ -266,9 +186,9 @@ class _CustomerListPageState extends State<CustomerListPage> {
                     );
                   }
                   if (state is CustomerListLoaded) {
-                    final customers = _applyFilter(state.customers);
+                    final customers = state.customers;
                     if (customers.isEmpty) {
-                      if (state.customers.isEmpty) {
+                      if (state.filter == null) {
                         return AppEmptyState(
                           icon: Icons.people_outline,
                           title: l10n.customerListEmptyTitle,
@@ -282,11 +202,12 @@ class _CustomerListPageState extends State<CustomerListPage> {
                         title: l10n.customerListFilterEmptyTitle,
                         subtitle: l10n.customerListFilterEmptySubtitle,
                         buttonText: l10n.customerListResetFilterButton,
-                        onButtonPressed: () => setState(() => _selectedFilter = 'all'),
+                        onButtonPressed: () => _selectFilter(null),
                       );
                     }
 
-                    final totalDebt = customers.fold<double>(0, (sum, c) => sum + c.debt);
+                    final totalDebt = state.totalDebt ??
+                        customers.fold<double>(0, (sum, c) => sum + c.debt);
 
                     return RefreshIndicator(
                       onRefresh: () async => _loadCustomers(),
@@ -302,7 +223,7 @@ class _CustomerListPageState extends State<CustomerListPage> {
                               borderRadius: BorderRadius.circular(AppConstants.radiusMd),
                             ),
                             child: Text(
-                              l10n.customerListStatsLine(customers.length.toString(), _formatPrice(totalDebt)),
+                              l10n.customerListStatsLine(state.total.toString(), _formatPrice(totalDebt)),
                               style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.primary),
                               textAlign: TextAlign.center,
                             ),
@@ -391,6 +312,13 @@ class _CustomerListPageState extends State<CustomerListPage> {
                               ),
                             ),
                           )),
+                          ListEnd(
+                            hasMore: state.hasMore,
+                            loadMoreFailed: state.loadMoreFailed,
+                            currentPage: state.currentPage,
+                            onLoadMore: () =>
+                                context.read<CustomerListBloc>().add(CustomerListLoadMore()),
+                          ),
                         ],
                       ),
                     );
@@ -405,10 +333,10 @@ class _CustomerListPageState extends State<CustomerListPage> {
     );
   }
 
-  Widget _filterChip(String label, String filter) {
+  Widget _filterChip(String label, String? filter) {
     final isSelected = _selectedFilter == filter;
     return GestureDetector(
-      onTap: () => setState(() => _selectedFilter = filter),
+      onTap: () => _selectFilter(filter),
       child: Container(
         constraints: const BoxConstraints(minHeight: 44),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),

@@ -104,6 +104,7 @@ function makePrismaFake() {
         });
         return all.slice(skip, skip + take);
       }),
+      aggregate: jest.fn(async () => ({ _sum: { debt: 0 } })),
       count: jest.fn(async ({ where }: any = {}) => {
         return Array.from(suppliers.values()).filter((s) => {
           if (where?.storeId && s.storeId !== where.storeId) return false;

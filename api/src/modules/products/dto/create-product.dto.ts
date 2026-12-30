@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsString, IsOptional, IsNumber, IsEnum, IsBoolean, Min } from 'class-validator';
-import { Type } from 'class-transformer';
+import { IsString, IsOptional, IsNumber, IsEnum, Min } from 'class-validator';
+import { Transform, Type } from 'class-transformer';
 
 export enum ProductUnit {
   PCS = 'PCS',
@@ -8,7 +8,15 @@ export enum ProductUnit {
   L = 'L',
   M = 'M',
   PACK = 'PACK',
+  BOX = 'BOX',
 }
+
+// Codes are unique in a shop, and an empty string is a value like any other: a
+// second product without a code was refused as a duplicate of the first.
+const EmptyToNull = () =>
+  Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim() || null : value,
+  );
 
 export class CreateProductDto {
   @ApiProperty()
@@ -17,11 +25,13 @@ export class CreateProductDto {
 
   @ApiPropertyOptional()
   @IsOptional()
+  @EmptyToNull()
   @IsString()
   sku?: string;
 
   @ApiPropertyOptional()
   @IsOptional()
+  @EmptyToNull()
   @IsString()
   barcode?: string;
 

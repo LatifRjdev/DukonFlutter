@@ -31,6 +31,7 @@ class CartLocalDatasource {
           .toList(),
       'discount': state.discount,
       'discountType': state.discountType,
+      'discountMinTotal': state.discountMinTotal,
       'customerId': state.customerId,
       'customerName': state.customerName,
     };
@@ -68,6 +69,7 @@ class CartLocalDatasource {
         items: items,
         discount: (json['discount'] as num? ?? 0).toDouble(),
         discountType: (json['discountType'] as String?) ?? 'FIXED',
+        discountMinTotal: (json['discountMinTotal'] as num? ?? 0).toDouble(),
         customerId: json['customerId'] as String?,
         customerName: json['customerName'] as String?,
       );

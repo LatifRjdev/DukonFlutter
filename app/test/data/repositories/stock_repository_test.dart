@@ -67,13 +67,11 @@ void main() {
             )).thenAnswer(
           (_) async => Response(
             data: {
-              'data': {
-                'id': 'srv-1',
-                'productId': 'prod-1',
-                'type': 'PURCHASE',
-                'quantity': 10,
-                'createdAt': DateTime.now().toIso8601String(),
-              },
+              'id': 'srv-1',
+              'productId': 'prod-1',
+              'type': 'PURCHASE',
+              'quantity': 10,
+              'createdAt': DateTime.now().toIso8601String(),
             },
             requestOptions: RequestOptions(path: '/x'),
           ),
@@ -158,15 +156,13 @@ void main() {
             )).thenAnswer(
           (_) async => Response(
             data: {
-              'data': {
-                'id': 'srv-123',
-                'productId': 'prod-1',
-                'type': 'PURCHASE',
-                'quantity': 15,
-                'unitCost': 10.5,
-                'totalCost': 157.5,
-                'createdAt': '2026-05-12T12:00:00Z',
-              },
+              'id': 'srv-123',
+              'productId': 'prod-1',
+              'type': 'PURCHASE',
+              'quantity': 15,
+              'unitCost': 10.5,
+              'totalCost': 157.5,
+              'createdAt': '2026-05-12T12:00:00Z',
             },
             requestOptions: RequestOptions(path: '/x'),
           ),
@@ -186,6 +182,35 @@ void main() {
         expect(movement.unitCost, 10.5);
         expect(movement.totalCost, 157.5);
       });
+    });
+
+    test('should read the page of movements the API answers with', () async {
+      when(() => dioClient.get(any(),
+              queryParameters: any(named: 'queryParameters')))
+          .thenAnswer((_) async => Response(
+                data: {
+                  'data': [
+                    {
+                      'id': 'm1',
+                      'productId': 'prod-1',
+                      'type': 'PURCHASE',
+                      'quantity': 15,
+                      'createdAt': '2026-05-12T12:00:00Z',
+                    },
+                  ],
+                  'total': 21,
+                  'page': 1,
+                  'limit': 20,
+                  'totalPages': 2,
+                },
+                requestOptions: RequestOptions(path: '/x'),
+              ));
+
+      final page = await repo.getStockMovements('store-1', 'prod-1');
+
+      expect(page.data.single.quantity, 15);
+      expect(page.total, 21);
+      expect(page.totalPages, 2);
     });
   });
 }

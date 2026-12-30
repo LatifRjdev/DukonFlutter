@@ -2,11 +2,13 @@ import 'package:dio/dio.dart';
 import 'package:path_provider/path_provider.dart';
 import '../../../core/constants/api_endpoints.dart';
 import '../../../core/errors/exceptions.dart';
+import '../../../core/network/api_list_response.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../domain/entities/product.dart';
+import '../../../domain/repositories/product_repository.dart';
 
 abstract class ProductRemoteDatasource {
-  Future<({List<Product> data, int total, int totalPages})> getProducts(
+  Future<({List<Product> data, int total, int totalPages, StockSummary? summary})> getProducts(
     String storeId, {
     int page = 1,
     int limit = 20,
@@ -14,6 +16,7 @@ abstract class ProductRemoteDatasource {
     String? categoryId,
     bool? inStock,
     bool? lowStock,
+    String? stock,
     String? sortBy,
     String? sortOrder,
   });
@@ -26,6 +29,7 @@ abstract class ProductRemoteDatasource {
     String id,
     Map<String, dynamic> data,
   );
+  Future<void> uploadPhoto(String storeId, String id, String filePath);
   Future<void> deleteProduct(String storeId, String id);
   Future<String> downloadTemplatePath(String storeId);
   Future<Map<String, dynamic>> importPreview(String storeId, String filePath);
@@ -39,7 +43,7 @@ class ProductRemoteDatasourceImpl implements ProductRemoteDatasource {
       : _dioClient = dioClient;
 
   @override
-  Future<({List<Product> data, int total, int totalPages})> getProducts(
+  Future<({List<Product> data, int total, int totalPages, StockSummary? summary})> getProducts(
     String storeId, {
     int page = 1,
     int limit = 20,
@@ -47,6 +51,7 @@ class ProductRemoteDatasourceImpl implements ProductRemoteDatasource {
     String? categoryId,
     bool? inStock,
     bool? lowStock,
+    String? stock,
     String? sortBy,
     String? sortOrder,
   }) async {
@@ -60,6 +65,7 @@ class ProductRemoteDatasourceImpl implements ProductRemoteDatasource {
           'categoryId': ?categoryId,
           'inStock': ?inStock,
           'lowStock': ?lowStock,
+          'stock': ?stock,
           'sortBy': ?sortBy,
           'sortOrder': ?sortOrder,
         },
@@ -74,6 +80,7 @@ class ProductRemoteDatasourceImpl implements ProductRemoteDatasource {
             .toList(),
         total: responseData['total'] as int? ?? 0,
         totalPages: responseData['totalPages'] as int? ?? 1,
+        summary: _mapStockSummary(responseData),
       );
     } on DioException catch (e) {
       throw _handleDioError(e);
@@ -132,6 +139,21 @@ class ProductRemoteDatasourceImpl implements ProductRemoteDatasource {
         data: data,
       );
       return _mapProduct(response.data as Map<String, dynamic>);
+    } on DioException catch (e) {
+      throw _handleDioError(e);
+    }
+  }
+
+  @override
+  Future<void> uploadPhoto(String storeId, String id, String filePath) async {
+    try {
+      await _dioClient.post(
+        ApiEndpoints.productPhoto(storeId, id),
+        data: FormData.fromMap({
+          'file': await MultipartFile.fromFile(filePath),
+        }),
+        options: Options(contentType: 'multipart/form-data'),
+      );
     } on DioException catch (e) {
       throw _handleDioError(e);
     }
@@ -201,6 +223,12 @@ class ProductRemoteDatasourceImpl implements ProductRemoteDatasource {
     }
   }
 
+  StockSummary? _mapStockSummary(dynamic response) {
+    final value = listSummary(response, 'stockValue');
+    if (value == null) return null;
+    return (value: value, cost: listSummary(response, 'stockCost'));
+  }
+
   Product _mapProduct(Map<String, dynamic> json) {
     return Product(
       id: json['id'] as String,
@@ -251,6 +279,11 @@ class ProductRemoteDatasourceImpl implements ProductRemoteDatasource {
       return UnauthorizedException(message);
     }
 
-    return ServerException(message, statusCode: statusCode);
+    final code = (e.response?.data is Map) ? e.response?.data['code'] : null;
+    return ServerException(
+      message,
+      statusCode: statusCode,
+      code: code is String ? code : null,
+    );
   }
 }

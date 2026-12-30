@@ -22,5 +22,14 @@ class Supplier extends Equatable {
   });
 
   @override
-  List<Object?> get props => [id, storeId, name, phone, debt];
+  List<Object?> get props => [
+        id,
+        storeId,
+        name,
+        phone,
+        email,
+        address,
+        notes,
+        debt,
+      ];
 }

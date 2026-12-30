@@ -4,7 +4,7 @@ import 'package:dukonpro/domain/entities/supplier.dart';
 
 void main() {
   group('Supplier', () {
-    test('two suppliers with same id/storeId/name/phone/debt are equal', () {
+    test('suppliers with different contacts or notes are not equal', () {
       const a = Supplier(
         id: 's1',
         storeId: 'store-1',
@@ -18,15 +18,12 @@ void main() {
         name: 'ACME',
         phone: '+992900000000',
         debt: 100,
-        // email/address/notes differ but are excluded from props, so
-        // equality should still hold.
         email: 'different@example.com',
         address: 'different address',
         notes: 'different notes',
       );
 
-      expect(a, equals(b));
-      expect(a.hashCode, equals(b.hashCode));
+      expect(a, isNot(equals(b)));
     });
 
     test('suppliers with different id are not equal', () {

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'package:dio/dio.dart';
 import '../../core/network/dio_client.dart';
 import '../../core/network/network_info.dart';
 import '../../core/constants/api_endpoints.dart';
@@ -88,6 +89,9 @@ class SyncEngine {
     _syncStatusController.add(SyncStatus.syncing);
 
     try {
+      // Nothing else sends, so anything still marked as being sent was cut
+      // short by the app closing.
+      await _syncQueue.recoverInterrupted();
       final pendingItems = await _syncQueue.getPendingItems();
 
       if (pendingItems.isEmpty) {
@@ -98,27 +102,46 @@ class SyncEngine {
 
       int failCount = 0;
 
-      for (final item in pendingItems) {
-        if (item.id == null) continue;
+      final realIds = <String, String>{};
+
+      for (final queued in pendingItems) {
+        if (queued.id == null) continue;
+        // Read before this pass began, so it may still name something that was
+        // only created during it.
+        final item = queued.withRealIds(realIds);
 
         await _syncQueue.markProcessing(item.id!);
 
         try {
-          await _processItem(item);
+          final realId = await _processItem(item);
           await _syncQueue.markCompleted(item.id!);
+          final tempId = item.entityId.split(':').last;
+          if (realId != null && tempId.startsWith('temp_')) {
+            realIds[tempId] = realId;
+            await _syncQueue.replaceTempId(tempId, realId);
+          }
         } catch (e) {
-          await _syncQueue.markFailed(item.id!);
           failCount++;
-          // Gate the next retry with exponential backoff so a connectivity
-          // flap doesn't hammer the server with simultaneous re-queues.
-          // 1st retry: 2s, 2nd: 4s, 3rd: 8s, 4th: 16s, 5th: 32s (capped 60s).
-          final delay = _backoffFor(item.retryCount + 1);
-          await Future.delayed(delay);
+          final status = e is DioException ? e.response?.statusCode : null;
+          if (e is DioException && (e.response == null || status == 401)) {
+            // No answer, or not signed in: not this operation's fault, and the
+            // ones after it would fail the same way.
+            await _syncQueue.release(item.id!);
+            break;
+          }
+          if (status != null && (status >= 500 || status == 408 || status == 429)) {
+            await _syncQueue.markFailed(item.id!,
+                statusCode: status, error: _reason(e));
+            // Gate the next retry with exponential backoff so a connectivity
+            // flap doesn't hammer the server with simultaneous re-queues.
+            // 1st retry: 2s, 2nd: 4s, 3rd: 8s, 4th: 16s, 5th: 32s (capped 60s).
+            await Future.delayed(_backoffFor(item.retryCount + 1));
+          } else {
+            await _syncQueue.markRejected(item.id!,
+                statusCode: status, error: _reason(e));
+          }
         }
       }
-
-      // Clean up items that exceeded max retries
-      await _syncQueue.cleanup();
 
       if (failCount > 0) {
         _syncStatusController.add(SyncStatus.error);
@@ -132,10 +155,18 @@ class SyncEngine {
     }
   }
 
+  String? _reason(Object error) {
+    if (error is! DioException) return error.toString();
+    final data = error.response?.data;
+    final message = data is Map ? data['message'] : null;
+    return message is List ? message.join(', ') : message?.toString();
+  }
+
   /// Get the number of pending sync operations.
   Future<int> pendingCount() => _syncQueue.pendingCount();
 
-  Future<void> _processItem(SyncQueueItem item) async {
+  /// Returns the id the server gave to something it has just created.
+  Future<String?> _processItem(SyncQueueItem item) async {
     final payload = item.payload != null
         ? jsonDecode(item.payload!) as Map<String, dynamic>
         : <String, dynamic>{};
@@ -147,8 +178,9 @@ class SyncEngine {
 
     switch (item.operation) {
       case 'CREATE':
-        await _dioClient.post(endpoint, data: payload);
-        break;
+        final response = await _dioClient.post(endpoint, data: payload);
+        final created = response.data;
+        return created is Map ? created['id'] as String? : null;
       case 'UPDATE':
         await _dioClient.put(endpoint, data: payload);
         break;
@@ -158,6 +190,7 @@ class SyncEngine {
       default:
         throw Exception('Unknown sync operation: ${item.operation}');
     }
+    return null;
   }
 
   /// Resolve the API endpoint for a given sync queue item.
@@ -212,6 +245,14 @@ class SyncEngine {
           return ApiEndpoints.suppliers(storeId);
         }
         return ApiEndpoints.supplier(storeId, supplierId);
+
+      case 'expense':
+        if (parts.length < 2) return null;
+        final storeId = parts[0];
+        if (item.operation == 'CREATE') {
+          return ApiEndpoints.expenses(storeId);
+        }
+        return ApiEndpoints.expense(storeId, parts[1]);
 
       case 'store':
         if (item.operation == 'CREATE') {

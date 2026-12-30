@@ -12,6 +12,29 @@ import { UpdateCustomerDto } from './dto/update-customer.dto';
 import { CreateCustomerPaymentDto } from './dto/create-payment.dto';
 import { Prisma } from '@prisma/client';
 
+export const CUSTOMER_FILTERS = ['debt', 'vip', 'new'] as const;
+export type CustomerFilter = (typeof CUSTOMER_FILTERS)[number];
+
+const NEW_CUSTOMER_DAYS = 30;
+
+/** Filtered here rather than in the app: the app only has one page. */
+function customerFilter(filter: CustomerFilter): Prisma.CustomerWhereInput {
+  switch (filter) {
+    case 'debt':
+      return { debt: { gt: 0 } };
+    case 'vip':
+      return {
+        OR: [{ loyaltyPoints: { gt: 1000 } }, { totalSpent: { gt: 50000 } }],
+      };
+    case 'new':
+      return {
+        createdAt: {
+          gt: new Date(Date.now() - NEW_CUSTOMER_DAYS * 86_400_000),
+        },
+      };
+  }
+}
+
 @Injectable()
 export class CustomersService {
   constructor(
@@ -41,8 +64,15 @@ export class CustomersService {
     });
   }
 
-  async findAll(storeId: string, page = 1, limit = 20, search?: string) {
+  async findAll(
+    storeId: string,
+    page = 1,
+    limit = 20,
+    search?: string,
+    filter?: CustomerFilter,
+  ) {
     const where: Prisma.CustomerWhereInput = { storeId, isActive: true };
+    if (filter) where.AND = customerFilter(filter);
 
     if (search) {
       where.OR = [
@@ -51,17 +81,25 @@ export class CustomersService {
       ];
     }
 
-    const [data, total] = await Promise.all([
+    const [data, total, sums] = await Promise.all([
       this.prisma.customer.findMany({
         where,
-        orderBy: { createdAt: 'desc' },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         skip: (page - 1) * limit,
         take: limit,
       }),
       this.prisma.customer.count({ where }),
+      this.prisma.customer.aggregate({ where, _sum: { debt: true } }),
     ]);
 
-    return { data, total, page, limit, totalPages: Math.ceil(total / limit) };
+    return {
+      data,
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit),
+      summary: { debt: Number(sums._sum.debt ?? 0) },
+    };
   }
 
   async findOne(storeId: string, id: string) {
@@ -145,6 +183,7 @@ export class CustomersService {
     storeId: string,
     customerId: string,
     dto: CreateCustomerPaymentDto,
+    receivedBy?: string,
   ) {
     await this.findOne(storeId, customerId);
 
@@ -199,6 +238,7 @@ export class CustomersService {
 
       const payment = await tx.debtPayment.create({
         data: {
+          shiftId: await this.lockOpenShift(tx, storeId, receivedBy),
           saleId: dto.saleId,
           amount: dto.amount,
           method: dto.method,
@@ -239,6 +279,27 @@ export class CustomersService {
     });
   }
 
+  /**
+   * The shift whose drawer the money goes into: the open one of whoever takes
+   * it. Locked like a sale's, so it cannot close without counting this.
+   */
+  private async lockOpenShift(
+    tx: Prisma.TransactionClient,
+    storeId: string,
+    userId?: string,
+  ): Promise<string | undefined> {
+    if (!userId) return undefined;
+    const open = { storeId, status: 'OPEN' as const, staff: { userId } };
+    const shift = await tx.shift.findFirst({
+      where: open,
+      select: { id: true },
+    });
+    if (!shift) return undefined;
+    await tx.$queryRaw`SELECT id FROM shifts WHERE id = ${shift.id} FOR UPDATE`;
+    const still = await tx.shift.count({ where: { ...open, id: shift.id } });
+    return still ? shift.id : undefined;
+  }
+
   async getPayments(storeId: string, customerId: string) {
     await this.findOne(storeId, customerId);
 
@@ -263,14 +324,21 @@ export class CustomersService {
     });
   }
 
-  async linkTelegram(storeId: string, customerId: string, username: string): Promise<void> {
+  async linkTelegram(
+    storeId: string,
+    customerId: string,
+    username: string,
+  ): Promise<void> {
     const customer = await this.prisma.customer.findFirst({
       where: { id: customerId, storeId, isActive: true },
     });
     if (!customer) throw new NotFoundException('Customer not found');
 
     const chatId = await this.telegram.resolveUsername(username);
-    if (!chatId) throw new NotFoundException('Telegram user not found or account is private');
+    if (!chatId)
+      throw new NotFoundException(
+        'Telegram user not found or account is private',
+      );
 
     await this.prisma.customer.update({
       where: { id: customerId },

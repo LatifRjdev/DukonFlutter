@@ -77,23 +77,17 @@ void main() {
       expect(_makeItem(total: 20), isNot(_makeItem(total: 30)));
     });
 
-    // NOTE: props deliberately excludes productName/unitPrice/costPrice/
-    // discount, so two otherwise-different-looking items compare equal as
-    // long as id/saleId/productId/quantity/total match. Documenting this
-    // rather than asserting it's a "bug" since Sale has the same pattern.
-    test('is equal even when productName differs, because productName is '
-        'not part of props', () {
+    test('differs when productName differs', () {
       expect(
         _makeItem(productName: 'Apple'),
-        _makeItem(productName: 'Banana'),
+        isNot(_makeItem(productName: 'Banana')),
       );
     });
 
-    test('is equal even when unitPrice/costPrice/discount differ, because '
-        'they are not part of props', () {
+    test('differs when price, cost or discount differ', () {
       expect(
         _makeItem(unitPrice: 10, costPrice: 5, discount: 0),
-        _makeItem(unitPrice: 999, costPrice: 1, discount: 50),
+        isNot(_makeItem(unitPrice: 999, costPrice: 1, discount: 50)),
       );
     });
   });

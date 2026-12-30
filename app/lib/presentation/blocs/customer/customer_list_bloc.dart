@@ -11,6 +11,7 @@ class CustomerListBloc extends Bloc<CustomerListEvent, CustomerListState> {
       : _customerRepository = customerRepository,
         super(CustomerListInitial()) {
     on<CustomerListLoadRequested>(_onLoadRequested);
+    on<CustomerListLoadMore>(_onLoadMore);
     on<CustomerListSearchChanged>(_onSearchChanged);
     on<CustomerCreateRequested>(_onCreateRequested);
     on<CustomerUpdateRequested>(_onUpdateRequested);
@@ -24,9 +25,9 @@ class CustomerListBloc extends Bloc<CustomerListEvent, CustomerListState> {
   /// Tells a waiting search that something newer has replaced it.
   int _searchNo = 0;
 
-  /// The latest request. An answer to an older one is dropped, or a slow reply
-  /// for "A" would replace the list for "Ali".
-  CustomerListLoadRequested? _latest;
+  /// Counts the lists asked for. An answer to an earlier one is dropped, or a
+  /// slow reply for "A" would replace, or extend, the list for "Ali".
+  int _listNo = 0;
 
   Future<void> _onLoadRequested(
     CustomerListLoadRequested event,
@@ -40,7 +41,7 @@ class CustomerListBloc extends Bloc<CustomerListEvent, CustomerListState> {
     CustomerListLoadRequested event,
     Emitter<CustomerListState> emit,
   ) async {
-    _latest = event;
+    final listNo = ++_listNo;
     emit(CustomerListLoading());
     _storeId = event.storeId;
     try {
@@ -48,18 +49,55 @@ class CustomerListBloc extends Bloc<CustomerListEvent, CustomerListState> {
         event.storeId,
         page: event.page,
         search: event.search,
+        filter: event.filter,
       );
-      if (_latest != event) return;
+      if (listNo != _listNo) return;
       emit(CustomerListLoaded(
         customers: result.data,
         total: result.total,
         totalPages: result.totalPages,
         currentPage: event.page,
         search: event.search,
+        filter: event.filter,
+        totalDebt: result.totalDebt,
       ));
     } catch (e) {
-      if (_latest != event) return;
+      if (listNo != _listNo) return;
       emit(CustomerListError(mapErrorToAppMessage(e)));
+    }
+  }
+
+  Future<void> _onLoadMore(CustomerListLoadMore event, Emitter<CustomerListState> emit) async {
+    final asked = state;
+    if (asked is! CustomerListLoaded || !asked.hasMore || asked.isLoadingMore) return;
+    final listNo = _listNo;
+    emit(asked.copyWith(isLoadingMore: true, loadMoreFailed: false));
+    try {
+      final nextPage = asked.currentPage + 1;
+      final result = await _customerRepository.getCustomers(
+        _storeId,
+        page: nextPage,
+        search: asked.search,
+        filter: asked.filter,
+      );
+      final now = state;
+      if (listNo != _listNo || now is! CustomerListLoaded) return;
+      // A row added since the first page pushes the last ones onto this one.
+      final shown = {for (final item in now.customers) item.id};
+      emit(now.copyWith(
+        customers: [
+          ...now.customers,
+          ...result.data.where((item) => !shown.contains(item.id)),
+        ],
+        total: result.total,
+        totalPages: result.totalPages,
+        currentPage: nextPage,
+        isLoadingMore: false,
+      ));
+    } catch (e) {
+      final now = state;
+      if (listNo != _listNo || now is! CustomerListLoaded) return;
+      emit(now.copyWith(isLoadingMore: false, loadMoreFailed: true));
     }
   }
 
@@ -75,6 +113,7 @@ class CustomerListBloc extends Bloc<CustomerListEvent, CustomerListState> {
       CustomerListLoadRequested(
         storeId: _storeId,
         search: query.isEmpty ? null : query,
+        filter: event.filter,
       ),
       emit,
     );

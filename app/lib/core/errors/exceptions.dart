@@ -6,7 +6,8 @@
 ///
 /// 1. `mapErrorToAppMessage` (lib/core/errors/error_messages.dart) is the only
 ///    thing that turns these into user-facing text, and it dispatches purely on
-///    runtime type and [ServerException.statusCode]. It never reads `message`.
+///    runtime type, [ServerException.statusCode] and [ServerException.code]. It
+///    never reads `message`.
 /// 2. The field is written at 108 construction sites and read at none. **38** of
 ///    those receive a genuine server-derived string — the 16 remote datasources
 ///    each decode one and feed it to both a `ServerException` and an
@@ -24,7 +25,10 @@
 class ServerException implements Exception {
   final String message;
   final int? statusCode;
-  const ServerException(this.message, {this.statusCode});
+
+  /// Which of several reasons a status stands for, e.g. `BARCODE_TAKEN`.
+  final String? code;
+  const ServerException(this.message, {this.statusCode, this.code});
 }
 
 class CacheException implements Exception {

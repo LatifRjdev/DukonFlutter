@@ -52,8 +52,9 @@ class _EcommerceSettingsPageState extends State<EcommerceSettingsPage> {
     try {
       final res = await _dioClient
           .get('/stores/${widget.storeId}/ecommerce/integration');
-      final data = res.data as Map<String, dynamic>?;
-      if (data != null) {
+      // Before the first save the server answers with an empty body.
+      final data = res.data;
+      if (data is Map<String, dynamic>) {
         setState(() {
           _configured = true;
           _apiKey = data['apiKey'] as String?;
@@ -100,6 +101,24 @@ class _EcommerceSettingsPageState extends State<EcommerceSettingsPage> {
   }
 
   Future<void> _regenerateKey(AppLocalizations l10n) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.ecommerceSettingsRegenerateKeyTitle),
+        content: Text(l10n.ecommerceSettingsRegenerateKeyBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(l10n.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(l10n.confirm),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
     try {
       final res = await _dioClient.post(
         '/stores/${widget.storeId}/ecommerce/integration/regenerate-key',

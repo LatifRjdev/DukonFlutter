@@ -33,7 +33,9 @@ import 'package:dukonpro/presentation/blocs/store/store_bloc.dart';
 import 'package:dukonpro/presentation/blocs/subscription/subscription_bloc.dart';
 import 'package:dukonpro/presentation/blocs/subscription/subscription_event.dart';
 import 'package:dukonpro/presentation/blocs/subscription/subscription_state.dart';
+import 'package:dukonpro/core/router/home_tab.dart';
 import 'package:dukonpro/presentation/pages/dashboard/home_page.dart';
+import 'package:dukonpro/presentation/widgets/common/app_bottom_nav_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -234,6 +236,35 @@ void main() {
     );
     await tester.pumpAndSettle();
   }
+
+  testWidgets('should open the till when asked to, as often as asked',
+      (tester) async {
+    int shown() =>
+        tester.widget<AppBottomNavBar>(find.byType(AppBottomNavBar)).currentIndex;
+    Future<void> show(HomeTab? tab) async {
+      await tester.pumpWidget(MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: wrapWithBlocs(HomePage(tab: tab)),
+      ));
+      await tester.pumpAndSettle();
+    }
+
+    await show(null);
+    expect(shown(), 0);
+    final first = HomeTab.till();
+    await show(first);
+    expect(shown(), 2);
+
+    tester.widget<AppBottomNavBar>(find.byType(AppBottomNavBar)).onTap(1);
+    await tester.pumpAndSettle();
+    // The router builds the page again whenever anything is opened over it.
+    await show(first);
+    expect(shown(), 1);
+
+    await show(HomeTab.till());
+    expect(shown(), 2);
+  });
 
   group('HomePage goldens', () {
     testGoldens('light theme', (tester) async {

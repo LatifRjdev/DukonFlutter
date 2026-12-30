@@ -42,4 +42,6 @@ class AuthOtpSent extends AuthState {
   List<Object?> get props => [phone, emailedTo];
 }
 
+class AuthResetCodeAccepted extends AuthState {}
+
 class AuthPasswordResetSuccess extends AuthState {}

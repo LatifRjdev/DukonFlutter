@@ -19,17 +19,19 @@ class CustomerRepositoryImpl implements CustomerRepository {
         _syncQueue = syncQueue;
 
   @override
-  Future<({List<Customer> data, int total, int totalPages})> getCustomers(
+  Future<({List<Customer> data, int total, int totalPages, double? totalDebt})> getCustomers(
     String storeId, {
     int page = 1,
     int limit = 20,
     String? search,
+    String? filter,
   }) async {
     return await _remoteDatasource.getCustomers(
       storeId,
       page: page,
       limit: limit,
       search: search,
+      filter: filter,
     );
   }
 

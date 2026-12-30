@@ -497,7 +497,7 @@ void main() {
         ),
         expect: () => [
           isA<CartState>()
-              .having((s) => s.discountAmount, 'discountAmount', 100)
+              .having((s) => s.discountAmount, 'discountAmount', 20)
               .having((s) => s.total, 'total', 0),
         ],
       );
@@ -516,7 +516,7 @@ void main() {
         ),
         expect: () => [
           isA<CartState>()
-              .having((s) => s.discountAmount, 'discountAmount', 100)
+              .having((s) => s.discountAmount, 'discountAmount', 20)
               .having((s) => s.total, 'total', 0),
         ],
       );

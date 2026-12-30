@@ -187,41 +187,17 @@ void main() {
 
     group('DeleteStaff', () {
       blocTest<StaffBloc, StaffState>(
-        'deletes then re-triggers LoadStaff for the same store, emitting '
-        'StaffLoaded (the second StaffLoading is a no-op: Bloc skips '
-        're-emitting an equal consecutive state)',
-        setUp: () {
-          when(() => repository.deleteStaff(any(), any()))
-              .thenAnswer((_) async {});
-          when(() => repository.getStaff(
-                any(),
-                page: any(named: 'page'),
-                search: any(named: 'search'),
-                role: any(named: 'role'),
-              )).thenAnswer((_) async => (
-                data: <StaffMember>[],
-                total: 0,
-                totalPages: 0,
-              ));
-        },
+        'should say the employee is gone when the server removed them',
+        setUp: () => when(() => repository.deleteStaff(any(), any()))
+            .thenAnswer((_) async {}),
         build: () => StaffBloc(staffRepository: repository),
         act: (bloc) => bloc.add(
           const DeleteStaff(storeId: 'store-1', id: 'staff-1'),
         ),
-        expect: () => [
-          isA<StaffLoading>(),
-          isA<StaffLoaded>(),
-        ],
-        verify: (_) {
-          verify(() => repository.deleteStaff('store-1', 'staff-1'))
-              .called(1);
-          verify(() => repository.getStaff(
-                'store-1',
-                page: 1,
-                search: null,
-                role: null,
-              )).called(1);
-        },
+        expect: () => [isA<StaffLoading>(), isA<StaffDeleted>()],
+        verify: (_) => verify(
+                () => repository.deleteStaff('store-1', 'staff-1'))
+            .called(1),
       );
 
       blocTest<StaffBloc, StaffState>(

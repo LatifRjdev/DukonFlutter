@@ -7,6 +7,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/theme_extensions.dart';
 import '../../../core/router/route_names.dart';
+import '../../../core/utils/photo_url.dart';
 import '../../../domain/entities/staff_member.dart';
 import '../../../domain/repositories/staff_repository.dart';
 import '../../blocs/auth/auth_bloc.dart';
@@ -23,8 +24,10 @@ import '../../blocs/subscription/subscription_event.dart';
 import '../../blocs/subscription/subscription_state.dart';
 import '../../l10n/app_message_l10n.dart';
 import '../../../core/network/dio_client.dart';
+import '../../../data/sync/sync_queue.dart';
 import '../../../injection.dart';
-import '../../widgets/common/app_snackbar.dart';
+import '../../widgets/common/reload_on_reconnect.dart';
+import '../../widgets/common/header_back_button.dart';
 import 'plan_gate.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
 
@@ -55,9 +58,8 @@ class SettingsPage extends StatefulWidget {
   State<SettingsPage> createState() => _SettingsPageState();
 }
 
-class _SettingsPageState extends State<SettingsPage> {
-  bool _notificationsEnabled = true;
-
+class _SettingsPageState extends State<SettingsPage>
+    with ReloadOnReconnect {
   // SPEC.md #13 step 1 — role badge. Resolved from already-loaded StoreBloc
   // (store.ownerId) for owners; falls back to a StaffRepository lookup for
   // non-owners. Null while unresolved — the badge is simply hidden rather
@@ -74,10 +76,10 @@ class _SettingsPageState extends State<SettingsPage> {
   // ('app_language') language_settings_page.dart reads/writes.
   String _languageCode = 'ru';
 
-  // SPEC.md #13 step 4 — offline/sync status, same GET /sync/status call
-  // offline_mode_page.dart makes. Defaults to 0 (i.e. "synced"), matching
-  // that page's own fallback-on-failure behavior.
+  // SPEC.md #13 step 4 — offline/sync status, read from the same queue as
+  // offline_mode_page.dart. Defaults to 0 (i.e. "synced").
   int _pendingSyncOps = 0;
+  int _failedSyncOps = 0;
 
   @override
   void initState() {
@@ -89,6 +91,15 @@ class _SettingsPageState extends State<SettingsPage> {
       _loadTelegramStatus(storeId);
     }
     _loadLanguagePreference();
+    _loadSyncStatus();
+  }
+
+  @override
+  void onReconnected() {
+    final settings = context.read<SettingsBloc>();
+    if (settings.state is! SettingsLoaded) {
+      settings.add(SettingsProfileRequested());
+    }
     _loadSyncStatus();
   }
 
@@ -177,13 +188,16 @@ class _SettingsPageState extends State<SettingsPage> {
 
   Future<void> _loadSyncStatus() async {
     try {
-      final res = await sl<DioClient>().get('/sync/status');
-      final data = res.data as Map<String, dynamic>? ?? {};
-      final pending = data['pendingOperations'] as int? ?? 0;
-      if (mounted) setState(() => _pendingSyncOps = pending);
+      final pending = await sl<SyncQueue>().pendingCount();
+      final failed = await sl<SyncQueue>().failedCount();
+      if (mounted) {
+        setState(() {
+          _pendingSyncOps = pending;
+          _failedSyncOps = failed;
+        });
+      }
     } catch (_) {
-      // Leave the optimistic default — matches offline_mode_page.dart's
-      // own fallback for this same endpoint.
+      // The queue could not be read; the screen itself says more.
     }
   }
 
@@ -271,6 +285,19 @@ class _SettingsPageState extends State<SettingsPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final (syncColor, syncIcon, syncText) = _failedSyncOps > 0
+        ? (
+            AppColors.error,
+            Icons.sync_problem,
+            l10n.offlineFailedOpsCount(_failedSyncOps.toString())
+          )
+        : _pendingSyncOps > 0
+            ? (
+                AppColors.warning,
+                Icons.cloud_upload_outlined,
+                l10n.settingsPendingSyncOps(_pendingSyncOps.toString())
+              )
+            : (AppColors.success, Icons.check, l10n.settingsSynced);
     return Scaffold(
       backgroundColor: context.bg,
       body: SafeArea(
@@ -279,10 +306,12 @@ class _SettingsPageState extends State<SettingsPage> {
             // Header
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Text(l10n.settings,
-                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+              child: Row(
+                children: [
+                  const HeaderBackButton(),
+                  Text(l10n.settings,
+                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+                ],
               ),
             ),
             const SizedBox(height: 12),
@@ -325,10 +354,13 @@ class _SettingsPageState extends State<SettingsPage> {
                                 CircleAvatar(
                                   radius: 24,
                                   backgroundColor: AppColors.primary.withValues(alpha: 0.1),
-                                  child: Text(
-                                    user.name.isNotEmpty ? user.name[0].toUpperCase() : '?',
-                                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.primary),
-                                  ),
+                                  backgroundImage: user.avatar != null ? NetworkImage(photoUrl(user.avatar!)) : null,
+                                  child: user.avatar == null
+                                      ? Text(
+                                          user.name.isNotEmpty ? user.name[0].toUpperCase() : '?',
+                                          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.primary),
+                                        )
+                                      : null,
                                 ),
                                 const SizedBox(width: 12),
                                 Expanded(
@@ -428,21 +460,8 @@ class _SettingsPageState extends State<SettingsPage> {
                         _buildSectionLabel(l10n.settingsSectionApp),
                         const SizedBox(height: 8),
                         _buildSectionCard([
-                          _buildToggleTile(Icons.notifications_outlined, l10n.notifications,
-                            value: _notificationsEnabled,
-                            onChanged: (v) async {
-                              setState(() => _notificationsEnabled = v);
-                              try {
-                                await sl<DioClient>().put(
-                                  '/stores/${_getStoreId()}/notification-settings',
-                                  data: {'enabled': v},
-                                );
-                              } catch (e) {
-                                if (!context.mounted) return;
-                                setState(() => _notificationsEnabled = !v);
-                                AppSnackbar.info(context, AppLocalizations.of(context)!.snackSettingSaveFailed);
-                              }
-                            }),
+                          _buildTile(Icons.notifications_outlined, l10n.notifications,
+                            onTap: () => context.push(RouteNames.notificationSettings, extra: _getStoreId())),
                           _buildDivider(),
                           BlocBuilder<SettingsBloc, SettingsState>(
                             builder: (context, state) {
@@ -471,20 +490,11 @@ class _SettingsPageState extends State<SettingsPage> {
                             trailing: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(
-                                  _pendingSyncOps == 0 ? Icons.check : Icons.cloud_upload_outlined,
-                                  size: 14,
-                                  color: _pendingSyncOps == 0 ? AppColors.success : AppColors.warning,
-                                ),
+                                Icon(syncIcon, size: 14, color: syncColor),
                                 const SizedBox(width: 4),
                                 Text(
-                                  _pendingSyncOps == 0
-                                      ? l10n.settingsSynced
-                                      : l10n.settingsPendingSyncOps(_pendingSyncOps.toString()),
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: _pendingSyncOps == 0 ? AppColors.success : AppColors.warning,
-                                  ),
+                                  syncText,
+                                  style: TextStyle(fontSize: 12, color: syncColor),
                                 ),
                               ],
                             ),

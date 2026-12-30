@@ -18,6 +18,10 @@ class InvestmentLoaded extends InvestmentState {
   final int currentPage;
   final String? selectedStatus;
   final bool isRefreshing;
+  final bool isLoadingMore;
+
+  /// The next page did not arrive. It is not asked for again by itself.
+  final bool loadMoreFailed;
   const InvestmentLoaded({
     required this.investments,
     required this.total,
@@ -25,7 +29,11 @@ class InvestmentLoaded extends InvestmentState {
     this.currentPage = 1,
     this.selectedStatus,
     this.isRefreshing = false,
+    this.isLoadingMore = false,
+    this.loadMoreFailed = false,
   });
+
+  bool get hasMore => currentPage < totalPages;
 
   InvestmentLoaded copyWith({
     List<Investment>? investments,
@@ -34,6 +42,8 @@ class InvestmentLoaded extends InvestmentState {
     int? currentPage,
     String? selectedStatus,
     bool? isRefreshing,
+    bool? isLoadingMore,
+    bool? loadMoreFailed,
   }) {
     return InvestmentLoaded(
       investments: investments ?? this.investments,
@@ -42,11 +52,22 @@ class InvestmentLoaded extends InvestmentState {
       currentPage: currentPage ?? this.currentPage,
       selectedStatus: selectedStatus ?? this.selectedStatus,
       isRefreshing: isRefreshing ?? this.isRefreshing,
+      isLoadingMore: isLoadingMore ?? this.isLoadingMore,
+      loadMoreFailed: loadMoreFailed ?? this.loadMoreFailed,
     );
   }
 
   @override
-  List<Object?> get props => [investments, total, totalPages, currentPage, selectedStatus, isRefreshing];
+  List<Object?> get props => [
+        investments,
+        total,
+        totalPages,
+        currentPage,
+        selectedStatus,
+        isRefreshing,
+        isLoadingMore,
+        loadMoreFailed,
+      ];
 }
 
 class InvestmentSummaryLoaded extends InvestmentState {

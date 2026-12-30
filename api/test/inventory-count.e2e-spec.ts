@@ -136,4 +136,30 @@ describe('Inventory count while selling (e2e)', () => {
 
     expect(await stock(bread)).toBe(0);
   });
+
+  it('should leave a trace of the correction in the product history', async () => {
+    const { id } = await counts.create(storeId);
+    await count(id, bread, 8); // two are missing
+    await count(id, milk, 13); // three too many
+    await counts.apply(storeId, id);
+
+    const history = async (productId: string) =>
+      (await prisma.stockMovement.findMany({ where: { productId } })).map(
+        (m) => [m.type, m.quantity],
+      );
+    expect(await history(bread)).toEqual([['ADJUSTMENT', -2]]);
+    expect(await history(milk)).toEqual([['ADJUSTMENT', 3]]);
+  });
+
+  it('should record only what was really taken off', async () => {
+    const { id } = await counts.create(storeId);
+    await count(id, bread, 1); // nine are missing
+    await sell(bread, 5);
+    await counts.apply(storeId, id);
+
+    const [move] = await prisma.stockMovement.findMany({
+      where: { productId: bread, type: 'ADJUSTMENT' },
+    });
+    expect(move.quantity).toBe(-5);
+  });
 });

@@ -1,9 +1,7 @@
 // app/test/presentation/pages/customer/customer_list_filter_test.dart
-import 'package:bloc_test/bloc_test.dart';
 import 'package:dukonpro/domain/entities/customer.dart';
+import 'package:dukonpro/domain/repositories/customer_repository.dart';
 import 'package:dukonpro/presentation/blocs/customer/customer_list_bloc.dart';
-import 'package:dukonpro/presentation/blocs/customer/customer_list_event.dart';
-import 'package:dukonpro/presentation/blocs/customer/customer_list_state.dart';
 import 'package:dukonpro/presentation/blocs/store/store_bloc.dart';
 import 'package:dukonpro/presentation/pages/customer/customer_list_page.dart';
 import 'package:flutter/material.dart';
@@ -14,13 +12,11 @@ import 'package:mocktail/mocktail.dart';
 import '../../../fixtures/mock_blocs.dart';
 import '../../../helpers/golden_pump_helper.dart';
 
-class MockCustomerListBloc
-    extends MockBloc<CustomerListEvent, CustomerListState>
-    implements CustomerListBloc {}
+class _Customers extends Mock implements CustomerRepository {}
 
 void main() {
   late MockStoreBloc storeBloc;
-  late MockCustomerListBloc customerListBloc;
+  late _Customers repository;
 
   final now = DateTime.now();
 
@@ -67,22 +63,31 @@ void main() {
 
   setUp(() {
     storeBloc = MockStoreBloc();
-    customerListBloc = MockCustomerListBloc();
+    repository = _Customers();
     when(() => storeBloc.state).thenReturn(fakeStoreLoaded());
-    when(() => customerListBloc.state).thenReturn(
-      CustomerListLoaded(
-        customers: [alice, bob, carol, dave],
-        total: 4,
-        totalPages: 1,
-        currentPage: 1,
-      ),
-    );
+    final matching = {
+      null: [alice, bob, carol, dave],
+      'debt': [bob],
+      'vip': [carol],
+      'new': [alice],
+    };
+    for (final MapEntry(key: filter, value: customers) in matching.entries) {
+      when(() => repository.getCustomers('test-store-id', filter: filter))
+          .thenAnswer((_) async => (
+                data: customers,
+                total: customers.length,
+                totalPages: 1,
+                totalDebt: null,
+              ));
+    }
   });
 
   Widget wrapWithBlocs(Widget child) => MultiBlocProvider(
         providers: [
           BlocProvider<StoreBloc>.value(value: storeBloc),
-          BlocProvider<CustomerListBloc>.value(value: customerListBloc),
+          BlocProvider<CustomerListBloc>(
+            create: (_) => CustomerListBloc(customerRepository: repository),
+          ),
         ],
         child: child,
       );

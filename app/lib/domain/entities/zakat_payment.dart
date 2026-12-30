@@ -24,5 +24,15 @@ class ZakatPayment extends Equatable {
   });
 
   @override
-  List<Object?> get props => [id, storeId, amount, zakatDue, paidAt];
+  List<Object?> get props => [
+        id,
+        storeId,
+        amount,
+        totalAssets,
+        zakatDue,
+        breakdown,
+        notes,
+        paidAt,
+        createdAt,
+      ];
 }

@@ -141,6 +141,41 @@ describe('SubscriptionsService — read paths', () => {
   });
 
   describe('getSubscription', () => {
+    describe('where to send the money', () => {
+      const env = { ...process.env };
+      afterEach(() => {
+        process.env = { ...env };
+      });
+      const load = async () => {
+        prisma._subsByStore.set('store-A', {
+          id: 'sub-1',
+          storeId: 'store-A',
+          plan: 'START',
+          status: 'ACTIVE',
+        } as any);
+        return (await service.getSubscription('store-A')) as any;
+      };
+
+      it('should send the details the server was set up with', async () => {
+        process.env.PAYMENT_CARD_NUMBER = '0000 1111 2222 3333';
+        process.env.PAYMENT_RECIPIENT = 'Получатель';
+        process.env.PAYMENT_BANK = 'Банк';
+
+        expect((await load()).paymentDetails).toEqual({
+          card: '0000 1111 2222 3333',
+          recipient: 'Получатель',
+          bank: 'Банк',
+        });
+      });
+
+      it('should send nothing when no card was set', async () => {
+        process.env.PAYMENT_CARD_NUMBER = ' ';
+        process.env.PAYMENT_BANK = 'Банк';
+
+        expect((await load()).paymentDetails).toBeNull();
+      });
+    });
+
     it('should return active or trial subscription for store when one exists', async () => {
       const now = new Date();
       const in30 = new Date(now);

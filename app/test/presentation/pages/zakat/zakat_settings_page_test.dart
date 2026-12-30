@@ -352,4 +352,31 @@ void main() {
       );
     });
   });
+
+  testWidgets('should count the nisab hints from the price that is typed',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    whenListen<ZakatState>(
+      zakatBloc,
+      Stream.value(ZakatSettingsLoaded(loadedSettings)),
+      initialState: ZakatLoading(),
+    );
+    await tester.binding.setSurfaceSize(const Size(412, 1600));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(wrap(const ZakatSettingsPage(storeId: storeId)));
+    await tester.pumpAndSettle();
+    expect(find.text('~ 78\u00a0200 TJS'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextFormField).first, '10');
+    await tester.pump();
+
+    expect(find.text('~ 850 TJS'), findsOneWidget);
+    expect(find.text('~ 70 TJS'), findsOneWidget);
+    await tester.tap(find.text('Сохранить'));
+    final saved = verify(() => zakatBloc.add(
+            captureAny(that: isA<ZakatSettingsUpdated>())))
+        .captured
+        .single as ZakatSettingsUpdated;
+    expect(saved.data['nisabAmount'], 850);
+  });
 }

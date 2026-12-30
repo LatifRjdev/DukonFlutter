@@ -72,6 +72,14 @@ class ApiListResponse<T> {
   }
 }
 
+/// A sum the server counted over the whole list, not just the page returned.
+/// Null when the server sent none.
+double? listSummary(dynamic data, String key) {
+  final summary = data is Map<String, dynamic> ? data['summary'] : null;
+  final value = summary is Map<String, dynamic> ? summary[key] : null;
+  return value is num ? value.toDouble() : null;
+}
+
 /// Decode a single-object API response that may arrive as either a plain JSON
 /// object or wrapped in `{"data": {...}}`. Returns null when the payload is not
 /// a map at all (e.g. empty 200 body, bare string) — callers can decide how to

@@ -1,9 +1,14 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
+import '../../../core/utils/phone_number.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/theme_extensions.dart';
+import '../../../core/utils/money.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../blocs/pos/cart_bloc.dart';
 import '../../blocs/pos/cart_state.dart';
@@ -16,10 +21,12 @@ import '../../blocs/customer/customer_list_state.dart';
 import '../../blocs/store/store_bloc.dart';
 import '../../blocs/store/store_state.dart';
 import '../../l10n/app_message_l10n.dart';
+import '../../l10n/phone_l10n.dart';
 import '../../widgets/common/app_button.dart';
 import '../../widgets/common/app_card.dart';
 import '../../widgets/common/app_text_field.dart';
 import '../../widgets/common/app_snackbar.dart';
+import '../../widgets/common/list_end.dart';
 
 class CreditSalePage extends StatefulWidget {
   /// Optional clock for deterministic golden tests. Defaults to [DateTime.now].
@@ -33,6 +40,7 @@ class CreditSalePage extends StatefulWidget {
 
 class _CreditSalePageState extends State<CreditSalePage> {
   final _notesController = TextEditingController();
+  final _paidNowController = TextEditingController();
   String? _selectedCustomerId;
   String? _selectedCustomerName;
   late DateTime _dueDate;
@@ -52,6 +60,7 @@ class _CreditSalePageState extends State<CreditSalePage> {
   @override
   void dispose() {
     _notesController.dispose();
+    _paidNowController.dispose();
     super.dispose();
   }
 
@@ -122,9 +131,18 @@ class _CreditSalePageState extends State<CreditSalePage> {
                           }
                           return ListView.separated(
                             controller: scrollController,
-                            itemCount: state.customers.length,
+                            itemCount: state.customers.length + 1,
                             separatorBuilder: (_, _) => const Divider(height: 1),
                             itemBuilder: (context, index) {
+                              if (index == state.customers.length) {
+                                return ListEnd(
+                                  hasMore: state.hasMore,
+                                  loadMoreFailed: state.loadMoreFailed,
+                                  currentPage: state.currentPage,
+                                  onLoadMore: () =>
+                                      context.read<CustomerListBloc>().add(CustomerListLoadMore()),
+                                );
+                              }
                               final customer = state.customers[index];
                               return ListTile(
                                 leading: CircleAvatar(
@@ -213,7 +231,7 @@ class _CreditSalePageState extends State<CreditSalePage> {
     );
   }
 
-  void _confirm(double total) {
+  void _confirm({required bool isMixed}) {
     if (_selectedCustomerId == null) return;
 
     final storeState = context.read<StoreBloc>().state;
@@ -222,8 +240,9 @@ class _CreditSalePageState extends State<CreditSalePage> {
         : '';
 
     context.read<CheckoutBloc>()
-      ..add(CheckoutPaymentMethodSelected('DEBT'))
-      ..add(CheckoutPaidAmountChanged(0))
+      ..add(CheckoutPaymentMethodSelected(isMixed ? 'MIXED' : 'DEBT'))
+      ..add(CheckoutPaidAmountChanged(
+          isMixed ? parseMoneyInput(_paidNowController.text) : 0))
       ..add(CheckoutDebtDetailsChanged(
         dueDate: _dueDate,
         notes: _notesController.text.trim().isEmpty
@@ -255,7 +274,10 @@ class _CreditSalePageState extends State<CreditSalePage> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: Text(l10n.creditSaleTitle),
+          title: Text(
+              context.watch<CheckoutBloc>().state.paymentMethod == 'MIXED'
+                  ? l10n.mixed
+                  : l10n.creditSaleTitle),
           leading: IconButton(
             tooltip: l10n.back,
             icon: const Icon(Icons.arrow_back),
@@ -264,8 +286,18 @@ class _CreditSalePageState extends State<CreditSalePage> {
         ),
         body: BlocBuilder<CartBloc, CartState>(
           builder: (context, cart) {
-            final total = cart.total;
-            final isProcessing = context.watch<CheckoutBloc>().state.isProcessing;
+            final checkout = context.watch<CheckoutBloc>().state;
+            // Another customer picked here takes the first one's points and
+            // birthday off the price, which the cart does not know.
+            final total =
+                checkout.items.isEmpty ? cart.total : checkout.total;
+            final isProcessing = checkout.isProcessing;
+            final isMixed = checkout.paymentMethod == 'MIXED';
+            final paidNow =
+                isMixed ? parseMoneyInput(_paidNowController.text) : 0.0;
+            final canConfirm = !isProcessing &&
+                _selectedCustomerId != null &&
+                (!isMixed || paidNow > 0 && paidNow < total);
 
             return SafeArea(
               child: Column(
@@ -280,13 +312,19 @@ class _CreditSalePageState extends State<CreditSalePage> {
                             color: AppColors.warning.withValues(alpha: 0.08),
                             child: Column(
                               children: [
-                                Text(l10n.debtAmount,
+                                Text(
+                                    isMixed
+                                        ? l10n.creditSaleRemainingDebtLabel
+                                        : l10n.debtAmount,
                                     style: TextStyle(
                                         fontSize: 16,
                                         color: context.textSecondary)),
                                 const SizedBox(height: 8),
                                 Text(
-                                  l10n.creditSaleAmountLabel(total.toStringAsFixed(2)),
+                                  isMixed
+                                      ? '${formatMoney(math.max(0, total - paidNow))} TJS'
+                                      : l10n.creditSaleAmountLabel(
+                                          total.toStringAsFixed(2)),
                                   style: const TextStyle(
                                     fontSize: 32,
                                     fontWeight: FontWeight.w700,
@@ -297,6 +335,26 @@ class _CreditSalePageState extends State<CreditSalePage> {
                             ),
                           ),
                           const SizedBox(height: 24),
+                          if (isMixed) ...[
+                            Text(l10n.creditSalePaidNowLabel,
+                                style: const TextStyle(
+                                    fontSize: 16, fontWeight: FontWeight.w600)),
+                            const SizedBox(height: 12),
+                            AppTextField(
+                              controller: _paidNowController,
+                              hint: '0',
+                              prefixIcon: Icons.payments_outlined,
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                      decimal: true),
+                              inputFormatters: [
+                                FilteringTextInputFormatter.allow(
+                                    RegExp(r'[\d.,]')),
+                              ],
+                              onChanged: (_) => setState(() {}),
+                            ),
+                            const SizedBox(height: 20),
+                          ],
                           Text(l10n.creditSaleCustomerRequiredLabel,
                               style: const TextStyle(
                                   fontSize: 16, fontWeight: FontWeight.w600)),
@@ -380,10 +438,14 @@ class _CreditSalePageState extends State<CreditSalePage> {
                   Padding(
                     padding: const EdgeInsets.all(AppConstants.spacingLg),
                     child: AppButton(
-                      text: isProcessing ? l10n.processing : l10n.creditSaleConfirmButton,
+                      text: isProcessing
+                          ? l10n.processing
+                          : isMixed
+                              ? l10n.checkout
+                              : l10n.creditSaleConfirmButton,
                       icon: Icons.check,
-                      onPressed: !isProcessing && _selectedCustomerId != null
-                          ? () => _confirm(total)
+                      onPressed: canConfirm
+                          ? () => _confirm(isMixed: isMixed)
                           : null,
                     ),
                   ),
@@ -412,6 +474,7 @@ class _CreateCustomerDialogContent extends StatefulWidget {
 
 class _CreateCustomerDialogContentState
     extends State<_CreateCustomerDialogContent> {
+  final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _phoneController = TextEditingController();
 
@@ -429,13 +492,17 @@ class _CreateCustomerDialogContentState
         context.watch<CustomerListBloc>().state is CustomerFormLoading;
     return AlertDialog(
       title: Text(l10n.newCustomer),
-      content: Column(
+      content: Form(
+        key: _formKey,
+        child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           AppTextField(
             controller: _nameController,
             label: l10n.name,
             prefixIcon: Icons.person_outline,
+            validator: (v) =>
+                (v ?? '').trim().isEmpty ? l10n.enterName : null,
           ),
           const SizedBox(height: 12),
           AppTextField(
@@ -443,8 +510,10 @@ class _CreateCustomerDialogContentState
             label: l10n.phoneLabel,
             prefixIcon: Icons.phone_outlined,
             keyboardType: TextInputType.phone,
+            validator: (v) => phoneFieldError(l10n, v),
           ),
         ],
+        ),
       ),
       actions: [
         TextButton(
@@ -455,15 +524,15 @@ class _CreateCustomerDialogContentState
           onPressed: isSaving
               ? null
               : () {
+                  if (!_formKey.currentState!.validate()) return;
                   final name = _nameController.text.trim();
-                  if (name.isEmpty) return;
-                  final phone = _phoneController.text.trim();
+                  final phone = normalizePhone(_phoneController.text);
                   context.read<CustomerListBloc>().add(
                         CustomerCreateRequested(
                           storeId: widget.storeId,
                           data: {
                             'name': name,
-                            if (phone.isNotEmpty) 'phone': phone,
+                            'phone': ?phone,
                           },
                         ),
                       );

@@ -67,6 +67,10 @@ abstract class AuthRepository {
   /// Throws a `ServerException` with 422 when there is nowhere to send it.
   Future<String?> forgotPassword(String phone);
 
+  /// Throws a `ServerException` with 400 when the code is wrong or has expired.
+  /// The code stays valid for [resetPassword].
+  Future<void> verifyResetCode(String phone, String code);
+
   Future<void> resetPassword(String phone, String code, String newPassword);
 
   /// Sends a code to [email]. [password] is the current one; the server answers

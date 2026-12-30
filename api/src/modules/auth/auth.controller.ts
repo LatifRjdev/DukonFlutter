@@ -108,6 +108,14 @@ export class AuthController {
     return this.authService.forgotPassword(dto.phone);
   }
 
+  @Post('verify-reset-code')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { ttl: 60000, limit: 5 } })
+  @ApiOperation({ summary: 'Check a password reset code without using it' })
+  async verifyResetCode(@Body() dto: VerifyOtpDto) {
+    return this.authService.verifyResetCode(dto.phone, dto.code);
+  }
+
   @Post('reset-password')
   @HttpCode(HttpStatus.OK)
   @Throttle({ default: { ttl: 60000, limit: 3 } })

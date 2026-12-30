@@ -45,13 +45,14 @@ class FakeCustomerRepository extends Fake implements CustomerRepository {
   }
 
   @override
-  Future<({List<Customer> data, int total, int totalPages})> getCustomers(
+  Future<({List<Customer> data, int total, int totalPages, double? totalDebt})> getCustomers(
     String storeId, {
     int page = 1,
     int limit = 20,
     String? search,
+    String? filter,
   }) async {
-    return (data: <Customer>[], total: 0, totalPages: 0);
+    return (data: <Customer>[], total: 0, totalPages: 0, totalDebt: null);
   }
 
   @override
@@ -213,6 +214,19 @@ void main() {
       await tester.pump();
       tester.takeException();
     }
+
+    testWidgets('should add the country code to the phone', (tester) async {
+      await tester.pumpWidget(buildTestWidget(
+        customerListBloc: customerListBloc,
+        customerDetailBloc: customerDetailBloc,
+        customerId: 'cust-1',
+        existingCustomer: existingCustomer,
+      ));
+      await tester.enterText(find.byType(TextField).at(1), '927001122');
+      await save(tester);
+
+      expect(fakeRepository.sent?['phone'], '+992927001122');
+    });
 
     testWidgets('should show the birthday and send it back as a plain date',
         (tester) async {

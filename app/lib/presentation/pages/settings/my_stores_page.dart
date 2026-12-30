@@ -1,15 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../core/utils/phone_number.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/theme_extensions.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../core/errors/error_messages.dart';
 import '../../../injection.dart';
+import '../../blocs/auth/auth_bloc.dart';
+import '../../blocs/auth/auth_state.dart';
 import '../../blocs/store/store_bloc.dart';
 import '../../blocs/store/store_event.dart';
 import '../../blocs/store/store_state.dart';
 import '../../l10n/app_message_l10n.dart';
+import '../../l10n/phone_l10n.dart';
 import '../../widgets/common/app_snackbar.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
 
@@ -25,6 +29,9 @@ class _MyStoresPageState extends State<MyStoresPage> {
   List<Map<String, dynamic>> _stores = [];
   bool _loading = true;
   String? _error;
+
+  /// Kept while the stores are loaded again, when the bloc knows of none.
+  String? _selectedId;
 
   @override
   void initState() {
@@ -57,9 +64,11 @@ class _MyStoresPageState extends State<MyStoresPage> {
     }
   }
 
-  String? _selectedStoreId() {
-    final storeState = context.read<StoreBloc>().state;
-    return storeState is StoreLoaded ? storeState.selectedStore?.id : null;
+  /// The server lets an administrator delete it too, but a shop is not theirs
+  /// to close.
+  bool _isMine(Map<String, dynamic> store) {
+    final auth = context.read<AuthBloc>().state;
+    return auth is AuthAuthenticated && auth.user.id == store['ownerId'];
   }
 
   Map<String, String> _categoryLabels(BuildContext context) {
@@ -163,8 +172,11 @@ class _MyStoresPageState extends State<MyStoresPage> {
                   ),
                 ),
                 const SizedBox(height: 12),
-                TextField(
+                TextFormField(
                   controller: phoneCtrl,
+                  autovalidateMode: AutovalidateMode.onUserInteraction,
+                  validator: (v) =>
+                      phoneFieldError(AppLocalizations.of(context)!, v),
                   decoration: InputDecoration(
                     labelText: AppLocalizations.of(context)!.phoneLabel,
                     border: const OutlineInputBorder(),
@@ -192,7 +204,7 @@ class _MyStoresPageState extends State<MyStoresPage> {
                         name: nameCtrl.text.trim(),
                         category: selectedCategory,
                         address: addressCtrl.text.trim(),
-                        phone: phoneCtrl.text.trim(),
+                        phone: normalizePhone(phoneCtrl.text),
                       );
                       // Only close the sheet on success — on failure the user's
                       // input (and the error shown via snackbar) stays visible
@@ -211,6 +223,22 @@ class _MyStoresPageState extends State<MyStoresPage> {
                     ),
                   ),
                 ),
+                if (isEdit && _isMine(existing)) ...[
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    width: double.infinity,
+                    child: TextButton(
+                      onPressed: () async {
+                        final deleted = await _deleteStore(existing);
+                        if (deleted && ctx.mounted) Navigator.pop(ctx);
+                      },
+                      style: TextButton.styleFrom(
+                          foregroundColor: AppColors.error),
+                      child: Text(
+                          AppLocalizations.of(context)!.myStoresDeleteAction),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -219,12 +247,48 @@ class _MyStoresPageState extends State<MyStoresPage> {
     );
   }
 
+  Future<bool> _deleteStore(Map<String, dynamic> store) async {
+    final l10n = AppLocalizations.of(context)!;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.myStoresDeleteTitle),
+        content: Text(l10n.myStoresDeleteBody(store['name'] as String? ?? '')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(l10n.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: TextButton.styleFrom(foregroundColor: AppColors.error),
+            child: Text(l10n.delete),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return false;
+    try {
+      await _dioClient.delete('/stores/${store['id']}');
+      if (!mounted) return true;
+      await _loadStores();
+      if (!mounted) return true;
+      context.read<StoreBloc>().add(StoreLoadRequested());
+      return true;
+    } catch (e) {
+      if (mounted) {
+        AppSnackbar.error(context, mapErrorToAppMessage(e).resolve(l10n));
+      }
+      return false;
+    }
+  }
+
   Future<bool> _saveStore({
     String? id,
     required String name,
     required String category,
     required String address,
-    required String phone,
+    required String? phone,
   }) async {
     try {
       final payload = {
@@ -263,7 +327,8 @@ class _MyStoresPageState extends State<MyStoresPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final selectedId = _selectedStoreId();
+    final storeState = context.watch<StoreBloc>().state;
+    if (storeState is StoreLoaded) _selectedId = storeState.selectedStore?.id;
 
     return Scaffold(
       backgroundColor: context.bg,
@@ -334,7 +399,7 @@ class _MyStoresPageState extends State<MyStoresPage> {
                 final id = store['id'] as String? ?? '';
                 final name = store['name'] as String? ?? '';
                 final address = store['address'] as String? ?? '';
-                final isActive = id == selectedId;
+                final isActive = id == _selectedId;
 
                 return Semantics(
                   label: l10n.a11ySelectStore(name),

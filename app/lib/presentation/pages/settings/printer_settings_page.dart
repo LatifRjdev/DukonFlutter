@@ -129,6 +129,10 @@ class _PrinterSettingsPageState extends State<PrinterSettingsPage> {
                 if (state.isScanning)
                   const Center(child: Padding(padding: EdgeInsets.all(20), child: CircularProgressIndicator())),
 
+                if (state.nothingFound)
+                  Text(l10n.printerSettingsNothingFound,
+                      style: TextStyle(fontSize: 14, color: context.textSecondary)),
+
                 // Device list
                 if (state.devices.isNotEmpty) ...[
                   Text(l10n.printerSettingsFoundDevicesTitle, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),

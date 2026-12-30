@@ -99,10 +99,15 @@ class _ZakatSettingsPageState extends State<ZakatSettingsPage> {
     }
   }
 
+  /// The nisab by [standard] at the gold price that is typed now.
+  double _nisabBy(String standard) {
+    final goldPrice = tryParseAmount(_goldPriceController.text) ?? 920;
+    return standard == 'gold' ? goldPrice * 85 : goldPrice * 595 / 85;
+  }
+
   void _save() {
     if (!(_formKey.currentState?.validate() ?? false)) return;
-    final goldPrice = tryParseAmount(_goldPriceController.text);
-    final nisabAmount = _nisabStandard == 'gold' ? (goldPrice ?? 920) * 85 : (goldPrice ?? 920) * 595 / 85;
+    final nisabAmount = _nisabBy(_nisabStandard);
 
     // Local-only settings (see fields' doc comment above) — not part of
     // the backend-facing payload.
@@ -202,14 +207,14 @@ class _ZakatSettingsPageState extends State<ZakatSettingsPage> {
                           ),
                           RadioListTile<String>(
                             title: Text(l10n.zakatSettingsNisabGoldOption, style: TextStyle(fontSize: 14)),
-                            subtitle: Text('~ 78,200 $currency', style: TextStyle(fontSize: 12, color: context.textSecondary)),
+                            subtitle: Text('~ ${formatMoney(_nisabBy('gold'))} $currency', style: TextStyle(fontSize: 12, color: context.textSecondary)),
                             value: 'gold',
                             activeColor: AppColors.primary,
                             dense: true,
                           ),
                           RadioListTile<String>(
                             title: Text(l10n.zakatSettingsNisabSilverOption, style: TextStyle(fontSize: 14)),
-                            subtitle: Text('~ 5,400 $currency', style: TextStyle(fontSize: 12, color: context.textSecondary)),
+                            subtitle: Text('~ ${formatMoney(_nisabBy('silver'))} $currency', style: TextStyle(fontSize: 12, color: context.textSecondary)),
                             value: 'silver',
                             activeColor: AppColors.primary,
                             dense: true,
@@ -231,6 +236,7 @@ class _ZakatSettingsPageState extends State<ZakatSettingsPage> {
                                     const SizedBox(height: 8),
                                     TextFormField(
                                       controller: _goldPriceController,
+                                      onChanged: (_) => setState(() {}),
                                       keyboardType: TextInputType.number,
                                       validator: (v) {
                                         if (v == null || v.isEmpty) return l10n.requiredFieldError;

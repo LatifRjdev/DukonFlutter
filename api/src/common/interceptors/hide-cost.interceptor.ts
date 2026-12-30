@@ -9,7 +9,7 @@ import { map, mergeMap } from 'rxjs/operators';
 import { PrismaService } from '../../prisma/prisma.service';
 import { grantedPermissions } from '../guards/permission-check.helper';
 
-const COST_KEYS = new Set(['costPrice', 'unitCost', 'totalCost']);
+const COST_KEYS = new Set(['costPrice', 'unitCost', 'totalCost', 'stockCost']);
 
 const isPlain = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' &&
@@ -56,17 +56,19 @@ export class HideCostInterceptor implements NestInterceptor {
     const userId = request?.user?.id;
     if (!storeId || !userId) return next.handle();
 
-    return next.handle().pipe(
-      mergeMap((data) =>
-        carriesCost(data)
-          ? from(
-              grantedPermissions(this.prisma, storeId, userId, [
-                'finances.view',
-                'products.manage',
-              ]),
-            ).pipe(map((held) => (held.length ? data : withoutCost(data))))
-          : of(data),
-      ),
-    );
+    return next
+      .handle()
+      .pipe(
+        mergeMap((data) =>
+          carriesCost(data)
+            ? from(
+                grantedPermissions(this.prisma, storeId, userId, [
+                  'finances.view',
+                  'products.manage',
+                ]),
+              ).pipe(map((held) => (held.length ? data : withoutCost(data))))
+            : of(data),
+        ),
+      );
   }
 }

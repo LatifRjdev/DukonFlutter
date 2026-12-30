@@ -16,6 +16,7 @@ import 'package:dukonpro/presentation/blocs/dashboard/dashboard_event.dart';
 import 'package:dukonpro/presentation/blocs/dashboard/dashboard_state.dart';
 import 'package:dukonpro/presentation/blocs/store/store_bloc.dart';
 import 'package:dukonpro/presentation/pages/dashboard/dashboard_page.dart';
+import 'package:dukonpro/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -92,5 +93,31 @@ void main() {
     expect(event.period, 'custom');
     expect(event.startDate, DateTime(2026, 1, 1));
     expect(event.endDate, DateTime(2026, 1, 31));
+  });
+
+  testWidgets('should count again when the tab is opened again',
+      (tester) async {
+    Future<void> show({required bool isActive}) => tester.pumpWidget(
+          MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            locale: const Locale('ru'),
+            home: wrapWithBlocs(
+              DashboardPage(onTabChange: (_) {}, isActive: isActive),
+            ),
+          ),
+        );
+    List<DashboardEvent> refreshes() => verify(() => dashboardBloc
+            .add(captureAny(that: isA<DashboardRefreshRequested>())))
+        .captured
+        .cast();
+
+    await show(isActive: true);
+    verifyNever(
+        () => dashboardBloc.add(any(that: isA<DashboardRefreshRequested>())));
+    await show(isActive: false);
+    await show(isActive: true);
+
+    expect(refreshes(), hasLength(1));
   });
 }

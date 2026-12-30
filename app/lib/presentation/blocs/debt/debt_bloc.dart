@@ -47,8 +47,8 @@ class DebtBloc extends Bloc<DebtEvent, DebtState> {
       final response = await _dioClient.get(ApiEndpoints.supplierDebts(event.storeId, event.supplierId));
       final data = response.data as Map<String, dynamic>;
       final debt = (data['debt'] as num).toDouble();
-      final payments = (data['payments'] as List?)?.map((p) => p as Map<String, dynamic>).toList() ?? [];
-      emit(SupplierDebtsLoaded(debt: debt, payments: payments));
+      emit(SupplierDebtsLoaded(
+          debt: debt, payments: _maps(data['recentPayments'])));
     } catch (e) {
       emit(DebtError(mapErrorToAppMessage(e)));
     }
@@ -79,35 +79,25 @@ class DebtBloc extends Bloc<DebtEvent, DebtState> {
     }
   }
 
+  static List<Map<String, dynamic>> _maps(dynamic list) =>
+      (list as List? ?? const []).cast<Map<String, dynamic>>();
+
   Future<void> _onOverviewRequested(DebtsOverviewRequested event, Emitter<DebtState> emit) async {
     emit(DebtLoading());
     try {
-      final responses = await Future.wait([
-        _dioClient.get(ApiEndpoints.customers(event.storeId)),
-        _dioClient.get(ApiEndpoints.suppliers(event.storeId)),
-      ]);
-      final customersData = responses[0].data;
-      final suppliersData = responses[1].data;
-      final customersList = (customersData is Map ? customersData['data'] as List? : customersData as List?) ?? [];
-      final suppliersList = (suppliersData is Map ? suppliersData['data'] as List? : suppliersData as List?) ?? [];
-
-      final customers = customersList
-          .map((c) => c as Map<String, dynamic>)
-          .where((c) => (c['debt'] as num? ?? 0) > 0)
-          .toList();
-      final suppliers = suppliersList
-          .map((s) => s as Map<String, dynamic>)
-          .where((s) => (s['debt'] as num? ?? 0) > 0)
-          .toList();
-
-      final totalCustomerDebt = customers.fold<double>(0, (sum, c) => sum + (c['debt'] as num? ?? 0).toDouble());
-      final totalSupplierDebt = suppliers.fold<double>(0, (sum, s) => sum + (s['debt'] as num? ?? 0).toDouble());
+      // The lists of customers and suppliers come a page at a time; this has
+      // everyone who owes or is owed, and the totals.
+      final response = await _dioClient
+          .get('/stores/${event.storeId}/finances/credits-summary');
+      final summary = response.data as Map<String, dynamic>;
+      final receivables = summary['receivables'] as Map<String, dynamic>? ?? {};
+      final payables = summary['payables'] as Map<String, dynamic>? ?? {};
 
       emit(DebtsOverviewLoaded(
-        customers: customers,
-        suppliers: suppliers,
-        totalCustomerDebt: totalCustomerDebt,
-        totalSupplierDebt: totalSupplierDebt,
+        customers: _maps(receivables['customers']),
+        suppliers: _maps(payables['suppliers']),
+        totalCustomerDebt: (receivables['totalAmount'] as num? ?? 0).toDouble(),
+        totalSupplierDebt: (payables['totalAmount'] as num? ?? 0).toDouble(),
       ));
     } catch (e) {
       emit(DebtError(mapErrorToAppMessage(e)));

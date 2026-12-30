@@ -12,6 +12,7 @@ import 'core/router/app_router.dart';
 import 'data/datasources/local/auth_local_datasource.dart';
 import 'data/datasources/local/cart_local_datasource.dart';
 import 'data/datasources/local/selected_store_local_datasource.dart';
+import 'data/datasources/local/store_local_datasource.dart';
 import 'data/datasources/local/category_local_datasource.dart';
 import 'data/datasources/local/product_local_datasource.dart';
 import 'data/datasources/local/sale_local_datasource.dart';
@@ -21,6 +22,8 @@ import 'data/datasources/remote/customer_remote_datasource.dart';
 import 'data/datasources/remote/product_remote_datasource.dart';
 import 'data/datasources/remote/sale_remote_datasource.dart';
 import 'data/datasources/remote/store_remote_datasource.dart';
+import 'data/repositories/discount_repository_impl.dart';
+import 'data/repositories/receipt_template_repository_impl.dart';
 import 'data/repositories/auth_repository_impl.dart';
 import 'data/repositories/category_repository_impl.dart';
 import 'data/repositories/customer_repository_impl.dart';
@@ -34,6 +37,8 @@ import 'data/sync/conflict_resolver.dart';
 import 'data/sync/sync_engine.dart';
 import 'data/sync/sync_queue.dart';
 
+import 'domain/repositories/discount_repository.dart';
+import 'domain/repositories/receipt_template_repository.dart';
 import 'domain/repositories/auth_repository.dart';
 import 'domain/repositories/category_repository.dart';
 import 'domain/repositories/customer_repository.dart';
@@ -206,6 +211,9 @@ Future<void> initDependencies() async {
   sl.registerLazySingleton<CartLocalDatasource>(
     () => CartLocalDatasource(sl<SharedPreferences>()),
   );
+  sl.registerLazySingleton<StoreLocalDatasource>(
+    () => StoreLocalDatasource(sl<SharedPreferences>()),
+  );
 
   // ---------------------------------------------------------------------------
   // Datasources — Remote
@@ -289,6 +297,9 @@ Future<void> initDependencies() async {
   sl.registerLazySingleton<StoreRepository>(
     () => StoreRepositoryImpl(
       remoteDatasource: sl<StoreRemoteDatasource>(),
+      localDatasource: sl<StoreLocalDatasource>(),
+      currentUserId: () async =>
+          (await sl<AuthLocalDatasource>().getUser())?.id,
     ),
   );
 
@@ -360,13 +371,20 @@ Future<void> initDependencies() async {
   );
 
   sl.registerLazySingleton<ExpenseRepository>(
-    () => ExpenseRepositoryImpl(remoteDatasource: sl<ExpenseRemoteDatasource>()),
+    () => ExpenseRepositoryImpl(
+      remoteDatasource: sl<ExpenseRemoteDatasource>(),
+      networkInfo: sl<NetworkInfo>(),
+      syncQueue: sl<SyncQueue>(),
+    ),
   );
 
   sl.registerLazySingleton<InvestmentRepository>(
     () => InvestmentRepositoryImpl(remoteDatasource: sl<InvestmentRemoteDatasource>()),
   );
 
+  sl.registerLazySingleton<DiscountRepository>(
+    () => DiscountRepositoryImpl(dioClient: sl<DioClient>()),
+  );
   sl.registerLazySingleton<ZakatRepository>(
     () => ZakatRepositoryImpl(remoteDatasource: sl<ZakatRemoteDatasource>()),
   );
@@ -453,7 +471,10 @@ Future<void> initDependencies() async {
     () => RecoveryEmailBloc(authRepository: sl<AuthRepository>()),
   );
   sl.registerFactory<SettingsBloc>(
-    () => SettingsBloc(dioClient: sl<DioClient>()),
+    () => SettingsBloc(
+      dioClient: sl<DioClient>(),
+      savedUser: () => sl<AuthLocalDatasource>().getUser(),
+    ),
   );
 
   sl.registerFactory<CustomerDetailBloc>(
@@ -523,6 +544,13 @@ Future<void> initDependencies() async {
   // Services — Receipt, Printer, Notifications
   // ---------------------------------------------------------------------------
 
+  sl.registerLazySingleton<ReceiptTemplateRepository>(
+    () => ReceiptTemplateRepositoryImpl(
+      dioClient: sl<DioClient>(),
+      prefs: sl<SharedPreferences>(),
+    ),
+  );
+
   sl.registerLazySingleton<ReceiptPdfService>(() => ReceiptPdfService());
 
   sl.registerLazySingleton<ThermalPrinterService>(() => ThermalPrinterService());
@@ -571,12 +599,15 @@ Future<Database> _initDatabase() async {
 
   return await openDatabase(
     path,
-    version: 1,
+    version: 2,
     onCreate: (db, version) async {
       await ProductLocalDatasourceImpl.createTable(db);
       await SaleLocalDatasourceImpl.createTable(db);
       await CategoryLocalDatasourceImpl.createTable(db);
       await SyncQueue.createTable(db);
+    },
+    onUpgrade: (db, oldVersion, newVersion) async {
+      if (oldVersion < 2) await SyncQueue.upgradeToV2(db);
     },
   );
 }

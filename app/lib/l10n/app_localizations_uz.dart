@@ -12,7 +12,7 @@ class AppLocalizationsUz extends AppLocalizations {
   String get appTitle => 'DukonPro';
 
   @override
-  String get appTagline => 'Управление магазином';
+  String get appTagline => 'Do\'kon boshqaruvi';
 
   @override
   String get save => 'Saqlash';
@@ -24,27 +24,27 @@ class AppLocalizationsUz extends AppLocalizations {
   String get delete => 'O\'chirish';
 
   @override
-  String get actionCannotBeUndone => 'Это действие нельзя отменить.';
+  String get actionCannotBeUndone => 'Bu amalni bekor qilib bo\'lmaydi.';
 
   @override
   String deleteConfirmBody(String name) {
-    return 'Вы уверены, что хотите удалить \"$name\"?';
+    return '\"$name\" o\'chirilsinmi?';
   }
 
   @override
   String get edit => 'Tahrirlash';
 
   @override
-  String get modify => 'Изменить';
+  String get modify => 'O\'zgartirish';
 
   @override
-  String get create => 'Создать';
+  String get create => 'Yaratish';
 
   @override
   String get search => 'Qidirish';
 
   @override
-  String get searchPlaceholder => 'Поиск...';
+  String get searchPlaceholder => 'Qidirish...';
 
   @override
   String get back => 'Orqaga';
@@ -56,10 +56,10 @@ class AppLocalizationsUz extends AppLocalizations {
   String get done => 'Tayyor';
 
   @override
-  String get share => 'Поделиться';
+  String get share => 'Ulashish';
 
   @override
-  String get printLabel => 'Печать';
+  String get printLabel => 'Chop etish';
 
   @override
   String get close => 'Yopish';
@@ -68,93 +68,106 @@ class AppLocalizationsUz extends AppLocalizations {
   String get confirm => 'Tasdiqlash';
 
   @override
-  String get allow => 'Разрешить';
+  String get allow => 'Ruxsat berish';
 
   @override
-  String get decline => 'Отклонить';
+  String get decline => 'Rad etish';
 
   @override
-  String get apply => 'Применить';
+  String get apply => 'Qo\'llash';
 
   @override
   String get retry => 'Qayta urinish';
 
   @override
-  String get clear => 'Очистить';
+  String get clear => 'Tozalash';
 
   @override
-  String get restore => 'Восстановить';
+  String get restore => 'Tiklash';
 
   @override
-  String get reset => 'Сбросить';
+  String get reset => 'Asliga qaytarish';
 
   @override
-  String get loadMore => 'Загрузить ещё';
+  String get loadMore => 'Yana yuklash';
 
   @override
-  String get justNow => 'только что';
+  String get justNow => 'hozirgina';
 
   @override
   String minutesAgo(String minutes) {
-    return '$minutes мин назад';
+    return '$minutes daq oldin';
   }
 
   @override
   String hoursAgo(String hours) {
-    return '$hours ч назад';
+    return '$hours soat oldin';
   }
 
   @override
   String daysAgo(String days) {
-    return '$days дн назад';
+    return '$days kun oldin';
   }
 
   @override
   String daysAgoShort(String days) {
-    return '$days д назад';
+    return '$days k oldin';
   }
 
   @override
   String get loading => 'Yuklanmoqda...';
 
   @override
-  String get processing => 'Обработка...';
+  String get processing => 'Ishlanmoqda...';
 
   @override
   String get error => 'Xatolik';
 
   @override
-  String get errorSessionExpired => 'Сессия истекла. Войдите снова.';
+  String get errorSessionExpired => 'Seans tugadi. Qaytadan kiring.';
 
   @override
-  String get errorBadRequest => 'Некорректные данные';
+  String get errorBadRequest => 'Ma\'lumotlar noto\'g\'ri';
 
   @override
-  String get errorForbidden => 'Недостаточно прав';
+  String get errorForbidden => 'Huquqingiz yetarli emas';
 
   @override
-  String get errorNotFound => 'Объект не найден';
+  String get errorNotFound => 'Obyekt topilmadi';
 
   @override
-  String get errorConflict => 'Конфликт — объект уже существует';
+  String get errorConflict => 'Ziddiyat: bunday yozuv allaqachon bor';
 
   @override
-  String get errorTooManyRequests => 'Слишком много попыток — попробуйте позже';
+  String get errorBarcodeTaken => 'Bunday shtrix-kodli tovar allaqachon bor';
 
   @override
-  String get errorServer => 'Ошибка сервера — попробуйте позже';
+  String get errorSkuTaken => 'Bunday artikulli tovar allaqachon bor';
 
   @override
-  String get errorCache => 'Ошибка локального хранилища';
+  String get errorFileTooLarge => 'Fayl juda katta: 5 MB gacha mumkin';
 
   @override
-  String get errorUnknown => 'Не удалось выполнить операцию';
+  String get errorTooManyRequests =>
+      'Urinishlar juda ko\'p, keyinroq qayta urining';
+
+  @override
+  String get errorServer => 'Server xatosi, keyinroq qayta urining';
+
+  @override
+  String get errorCache => 'Ichki xotira xatosi';
+
+  @override
+  String get errorUnknown => 'Amalni bajarib bo\'lmadi';
 
   @override
   String get success => 'Muvaffaqiyatli';
 
   @override
-  String get saved => 'Сохранено';
+  String get saved => 'Saqlandi';
+
+  @override
+  String get noCustomer => 'Mijozsiz';
 
   @override
   String get noData => 'Ma\'lumot yo\'q';
@@ -166,22 +179,22 @@ class AppLocalizationsUz extends AppLocalizations {
   String get emptyList => 'Ro\'yxat bo\'sh';
 
   @override
-  String get noCustomers => 'Нет клиентов';
+  String get noCustomers => 'Mijozlar yo\'q';
 
   @override
-  String get product => 'Товар';
+  String get product => 'Tovar';
 
   @override
-  String get productNotFound => 'Товар не найден';
+  String get productNotFound => 'Tovar topilmadi';
 
   @override
-  String get storeNotSelectedError => 'Магазин не выбран';
+  String get storeNotSelectedError => 'Do\'kon tanlanmagan';
 
   @override
-  String get difference => 'Разница';
+  String get difference => 'Farq';
 
   @override
-  String get all => 'Все';
+  String get all => 'Barchasi';
 
   @override
   String get login => 'Kirish';
@@ -196,7 +209,7 @@ class AppLocalizationsUz extends AppLocalizations {
   String get phone => 'Telefon raqami';
 
   @override
-  String get phoneLabel => 'Телефон';
+  String get phoneLabel => 'Telefon';
 
   @override
   String get password => 'Parol';
@@ -225,13 +238,13 @@ class AppLocalizationsUz extends AppLocalizations {
 
   @override
   String get forgotPasswordSubtitle =>
-      'Введите номер телефона, привязанный к вашему аккаунту. Мы отправим код подтверждения.';
+      'Akkauntingizga bog\'langan telefon raqamini kiriting. Biz tasdiqlash kodini yuboramiz.';
 
   @override
-  String get forgotPasswordSendCodeButton => 'Отправить код';
+  String get forgotPasswordSendCodeButton => 'Kodni yuborish';
 
   @override
-  String get forgotPasswordBackToLogin => 'Вернуться к входу';
+  String get forgotPasswordBackToLogin => 'Kirishga qaytish';
 
   @override
   String get forgotPasswordNoEmail =>
@@ -242,10 +255,10 @@ class AppLocalizationsUz extends AppLocalizations {
 
   @override
   String get createPasswordSubtitle =>
-      'Создайте новый пароль для вашего аккаунта';
+      'Akkauntingiz uchun yangi parol yarating';
 
   @override
-  String get createPasswordSaveButton => 'Сохранить пароль';
+  String get createPasswordSaveButton => 'Parolni saqlash';
 
   @override
   String get enterOtp => 'Tasdiqlash kodini kiriting';
@@ -257,19 +270,19 @@ class AppLocalizationsUz extends AppLocalizations {
   String get wrongCode => 'Kod noto\'g\'ri yoki muddati tugagan';
 
   @override
-  String get otpPageTitle => 'Подтверждение';
+  String get otpPageTitle => 'Tasdiqlash';
 
   @override
   String otpInstructions(String destination) {
-    return 'Введите 6-значный код, отправленный на\n$destination';
+    return 'Ushbu manzilga yuborilgan 6 xonali kodni kiriting:\n$destination';
   }
 
   @override
-  String get otpResendButton => 'Отправить код повторно';
+  String get otpResendButton => 'Kodni qayta yuborish';
 
   @override
   String otpResendCountdown(String seconds) {
-    return 'Повторная отправка через $seconds сек.';
+    return 'Qayta yuborish $seconds soniyadan keyin';
   }
 
   @override
@@ -291,10 +304,10 @@ class AppLocalizationsUz extends AppLocalizations {
   String get hasAccount => 'Akkauntingiz bormi?';
 
   @override
-  String get registerTitle => 'Регистрация';
+  String get registerTitle => 'Ro\'yxatdan o\'tish';
 
   @override
-  String get registerSubtitle => 'Создайте аккаунт для управления магазином';
+  String get registerSubtitle => 'Do\'konni boshqarish uchun akkaunt yarating';
 
   @override
   String get registerEmailLabel => 'Elektron pochta (ixtiyoriy)';
@@ -354,22 +367,22 @@ class AppLocalizationsUz extends AppLocalizations {
 
   @override
   String get onboardingSalesDesc =>
-      'Проводите продажи за секунды через удобный POS-интерфейс';
+      'Qulay kassada savdoni bir necha soniyada bajaring';
 
   @override
   String get onboardingInventoryDesc =>
-      'Полный контроль склада: приход, расход, остатки в реальном времени';
+      'Omborning to\'liq nazorati: kirim, chiqim va qoldiqlar real vaqtda';
 
   @override
   String get onboardingAnalyticsDesc =>
-      'Выручка, прибыль и статистика продаж на одном экране';
+      'Daromad, foyda va savdo statistikasi bitta ekranda';
 
   @override
-  String get onboardingOfflineTitle => 'Работает офлайн';
+  String get onboardingOfflineTitle => 'Internetsiz ishlaydi';
 
   @override
   String get onboardingOfflineDesc =>
-      'Продавайте без интернета — данные синхронизируются автоматически';
+      'Internetsiz soting, ma\'lumotlar avtomatik sinxronlanadi';
 
   @override
   String get skip => 'O\'tkazib yuborish';
@@ -384,7 +397,7 @@ class AppLocalizationsUz extends AppLocalizations {
   String get storeName => 'Do\'kon nomi';
 
   @override
-  String get createStoreNameRequiredError => 'Введите название';
+  String get createStoreNameRequiredError => 'Nomini kiriting';
 
   @override
   String get storeCategory => 'Do\'kon turi';
@@ -393,10 +406,10 @@ class AppLocalizationsUz extends AppLocalizations {
   String get storeAddress => 'Do\'kon manzili';
 
   @override
-  String get createStoreAddressLabel => 'Адрес (необязательно)';
+  String get createStoreAddressLabel => 'Manzil (ixtiyoriy)';
 
   @override
-  String get createStorePhoneLabel => 'Телефон магазина (необязательно)';
+  String get createStorePhoneLabel => 'Do\'kon telefoni (ixtiyoriy)';
 
   @override
   String get grocery => 'Oziq-ovqat';
@@ -420,22 +433,33 @@ class AppLocalizationsUz extends AppLocalizations {
   String get currency => 'Valyuta';
 
   @override
-  String get myStoresEditTitle => 'Редактировать магазин';
+  String get myStoresEditTitle => 'Do\'konni tahrirlash';
 
   @override
-  String get myStoresAddTitle => 'Добавить магазин';
+  String get myStoresAddTitle => 'Do\'kon qo\'shish';
 
   @override
-  String get myStoresNameLabel => 'Название *';
+  String get myStoresNameLabel => 'Nomi *';
 
   @override
-  String get myStoresCategoryLabel => 'Категория *';
+  String get myStoresCategoryLabel => 'Kategoriya *';
 
   @override
-  String get myStoresEmptyState => 'Нет магазинов';
+  String get myStoresEmptyState => 'Do\'konlar yo\'q';
 
   @override
-  String get myStoresActiveStatus => 'Активный';
+  String get myStoresActiveStatus => 'Faol';
+
+  @override
+  String get myStoresDeleteAction => 'Do\'konni o\'chirish';
+
+  @override
+  String get myStoresDeleteTitle => 'Do\'kon o\'chirilsinmi?';
+
+  @override
+  String myStoresDeleteBody(String name) {
+    return '«$name» do\'koni tovarlari, savdolari va hisobotlari bilan birga sizda va xodimlaringizda yo\'qoladi. Uni ilovada qaytarib bo\'lmaydi.';
+  }
 
   @override
   String get products => 'Tovarlar';
@@ -447,71 +471,87 @@ class AppLocalizationsUz extends AppLocalizations {
   String get editProduct => 'Tovarni tahrirlash';
 
   @override
-  String get newProductTitle => 'Новый товар';
+  String get newProductTitle => 'Yangi tovar';
 
   @override
-  String get addProductStepBasic => 'Основное';
+  String get addProductStepBasic => 'Asosiy';
 
   @override
-  String get addProductStepPrices => 'Цены';
+  String get addProductStepPrices => 'Narxlar';
 
   @override
-  String get addProductStepStock => 'Склад';
+  String get addProductStepStock => 'Ombor';
 
   @override
-  String get addProductNameRequiredLabel => 'Название товара *';
+  String get addProductNameRequiredLabel => 'Tovar nomi *';
 
   @override
-  String get addProductSkuLabel => 'Артикул (SKU)';
+  String get addProductSkuLabel => 'Artikul (SKU)';
 
   @override
-  String get addProductImageSizeHint => 'JPG, PNG до 5MB';
+  String get addProductImageSizeHint => 'JPG, PNG, 5 MB gacha';
 
   @override
-  String get addProductInitialQuantityLabel => 'Начальное количество *';
+  String get addProductInitialQuantityLabel => 'Boshlang\'ich miqdor *';
 
   @override
-  String get addProductQuantityRequiredError => 'Введите количество';
+  String get addProductQuantityRequiredError => 'Miqdorni kiriting';
 
   @override
-  String get addProductMinStockLabel => 'Минимальный остаток';
+  String get addProductMinStockLabel => 'Eng kam qoldiq';
 
   @override
-  String get addProductPhotoSectionLabel => 'Фото товара';
+  String get addProductPhotoSectionLabel => 'Tovar rasmi';
 
   @override
-  String get addProductTapToUploadHint => 'Нажмите для загрузки';
+  String get addProductTapToUploadHint => 'Yuklash uchun bosing';
 
   @override
   String get addProductSavedSyncingMessage =>
-      'Товар сохранён. Синхронизация в фоне.';
+      'Tovar saqlandi. Sinxronlash fonda davom etmoqda.';
 
   @override
-  String get addPhotoLabel => 'Добавить фото';
+  String get addProductSavedMessage => 'Tovar saqlandi';
+
+  @override
+  String get addProductSavedWithoutPhotoMessage =>
+      'Tovar saqlandi, lekin rasmsiz: rasm faqat internet orqali yuklanadi. Uni keyinroq qo\'shing';
+
+  @override
+  String get addPhotoLabel => 'Rasm qo\'shish';
 
   @override
   String get productName => 'Tovar nomi';
 
   @override
-  String get productCountOne => 'товар';
+  String get productCountOne => 'tovar';
 
   @override
-  String get productCountFew => 'товара';
+  String get productCountFew => 'tovar';
 
   @override
-  String get productCountMany => 'товаров';
+  String get productCountMany => 'tovar';
 
   @override
-  String get itemName => 'Название';
+  String get saleCountOne => 'savdo';
+
+  @override
+  String get saleCountFew => 'savdo';
+
+  @override
+  String get saleCountMany => 'savdo';
+
+  @override
+  String get itemName => 'Nomi';
 
   @override
   String get barcode => 'Shtrix-kod';
 
   @override
-  String get barcodeScannerTitle => 'Сканер штрихкода';
+  String get barcodeScannerTitle => 'Shtrix-kod skaneri';
 
   @override
-  String get barcodeScannerHint => 'Наведите камеру на штрихкод';
+  String get barcodeScannerHint => 'Kamerani shtrix-kodga to\'g\'rilang';
 
   @override
   String get costPrice => 'Xarid narxi';
@@ -520,66 +560,72 @@ class AppLocalizationsUz extends AppLocalizations {
   String get sellPrice => 'Sotuv narxi';
 
   @override
-  String get price => 'Цена';
+  String get price => 'Narx';
 
   @override
-  String get wholesalePrice => 'Оптовая цена';
+  String get wholesalePrice => 'Ulgurji narx';
 
   @override
-  String get costPriceRequiredLabel => 'Себестоимость *';
+  String get costPriceRequiredLabel => 'Tannarx *';
 
   @override
-  String get sellPriceRequiredLabel => 'Цена продажи *';
+  String get sellPriceRequiredLabel => 'Sotuv narxi *';
 
   @override
-  String get costPriceRequiredError => 'Введите себестоимость';
+  String get costPriceRequiredError => 'Tannarxni kiriting';
 
   @override
-  String get sellPriceRequiredError => 'Введите цену продажи';
+  String get sellPriceRequiredError => 'Sotuv narxini kiriting';
 
   @override
-  String get invalidFormatError => 'Неверный формат';
+  String get invalidFormatError => 'Format noto\'g\'ri';
 
   @override
-  String get enterName => 'Введите имя';
+  String get wholeNumberOnlyError => 'Faqat butun son';
 
   @override
-  String get enterQuantityHint => 'Введите количество';
+  String get enterName => 'Ismni kiriting';
 
   @override
-  String get enterCostPriceHint => 'Введите себестоимость';
+  String get enterQuantityHint => 'Miqdorni kiriting';
 
   @override
-  String get phoneRequired => 'Введите номер телефона';
+  String get enterCostPriceHint => 'Tannarxni kiriting';
 
   @override
-  String get passwordMinLength => 'Минимум 6 символов';
+  String get phoneRequired => 'Telefon raqamini kiriting';
 
   @override
-  String get passwordsDoNotMatch => 'Пароли не совпадают';
+  String get passwordMinLength => 'Kamida 6 ta belgi';
 
   @override
-  String get invalidAmount => 'Некорректная сумма';
+  String get passwordsDoNotMatch => 'Parollar mos kelmadi';
+
+  @override
+  String get invalidAmount => 'Summa noto\'g\'ri';
+
+  @override
+  String get amountMustBePositive => 'Summa 0 dan katta bo\'lishi kerak';
 
   @override
   String amountExceedsMax(String maxAmount) {
-    return 'Сумма не может превышать $maxAmount';
+    return 'Summa $maxAmount dan oshmasligi kerak';
   }
 
   @override
-  String get invalidValue => 'Некорректное значение';
+  String get invalidValue => 'Qiymat noto\'g\'ri';
 
   @override
-  String get percentRangeError => 'От 0 до 100';
+  String get percentRangeError => '0 dan 100 gacha';
 
   @override
-  String get percentRangeErrorFrom1 => 'От 1 до 100';
+  String get percentRangeErrorFrom1 => '1 dan 100 gacha';
 
   @override
   String get quantity => 'Miqdor';
 
   @override
-  String get quantityShort => 'Кол-во';
+  String get quantityShort => 'Miqdor';
 
   @override
   String get category => 'Kategoriya';
@@ -588,23 +634,23 @@ class AppLocalizationsUz extends AppLocalizations {
   String get categories => 'Kategoriyalar';
 
   @override
-  String get categoriesEditTitle => 'Редактировать категорию';
+  String get categoriesEditTitle => 'Kategoriyani tahrirlash';
 
   @override
-  String get categoriesNewTitle => 'Новая категория';
+  String get categoriesNewTitle => 'Yangi kategoriya';
 
   @override
-  String get categoriesDeleteTitle => 'Удалить категорию?';
+  String get categoriesDeleteTitle => 'Kategoriya o\'chirilsinmi?';
 
   @override
-  String get categoriesEmptyTitle => 'Нет категорий';
+  String get categoriesEmptyTitle => 'Kategoriyalar yo\'q';
 
   @override
   String get categoriesEmptySubtitle =>
-      'Создайте первую категорию для ваших товаров';
+      'Tovarlaringiz uchun birinchi kategoriyani yarating';
 
   @override
-  String get categoriesEmptyButton => 'Создать категорию';
+  String get categoriesEmptyButton => 'Kategoriya yaratish';
 
   @override
   String get allCategories => 'Barcha kategoriyalar';
@@ -625,28 +671,28 @@ class AppLocalizationsUz extends AppLocalizations {
   String get liter => 'l';
 
   @override
-  String get meter => 'м';
+  String get meter => 'm';
 
   @override
   String get pack => 'qad';
 
   @override
-  String get unitPiece => 'Штука';
+  String get unitPiece => 'Dona';
 
   @override
-  String get unitKilogram => 'Килограмм';
+  String get unitKilogram => 'Kilogramm';
 
   @override
-  String get unitLiter => 'Литр';
+  String get unitLiter => 'Litr';
 
   @override
-  String get unitMeter => 'Метр';
+  String get unitMeter => 'Metr';
 
   @override
-  String get unitBox => 'Коробка';
+  String get unitBox => 'Quti';
 
   @override
-  String get unitPack => 'Упаковка';
+  String get unitPack => 'Qadoq';
 
   @override
   String get inStock => 'Mavjud';
@@ -662,56 +708,76 @@ class AppLocalizationsUz extends AppLocalizations {
 
   @override
   String get importProductsSubtitle =>
-      'Загрузите список товаров из Excel или CSV файла.\nСкачайте шаблон для правильного формата.';
+      'Tovarlar ro\'yxatini Excel (.xlsx) faylidan yuklang.\nTo\'g\'ri format uchun shablonni yuklab oling.';
 
   @override
-  String get importProductsSelectFile => 'Выбрать файл';
+  String get importProductsSelectFile => 'Faylni tanlash';
 
   @override
-  String get importProductsDownloadTemplate => 'Скачать шаблон';
+  String get importProductsDownloadTemplate => 'Shablonni yuklab olish';
 
   @override
   String importProductsFoundCount(String count) {
-    return '$count товаров найдено';
+    return '$count ta tovar topildi';
   }
 
   @override
   String importProductsErrorsBadge(String count) {
-    return '$count ошибок';
+    return '$count ta xato';
   }
 
   @override
   String importProductsRowError(String row, String message) {
-    return 'Строка $row: $message';
+    return '$row-qator: $message';
   }
 
   @override
   String importProductsConfirmButton(String count) {
-    return 'Импортировать $count товаров';
+    return '$count ta tovarni import qilish';
   }
 
   @override
-  String get importProductsCompleted => 'Импорт завершён';
+  String get importProductsCompleted => 'Import yakunlandi';
 
   @override
   String importProductsCreatedCount(String count) {
-    return 'Создано: $count';
+    return 'Yaratildi: $count';
   }
 
   @override
   String importProductsSkippedCount(String count) {
-    return 'Пропущено: $count';
+    return 'O\'tkazib yuborildi: $count';
   }
 
   @override
   String importProductsErrorsSummary(String count) {
-    return 'Ошибки: $count';
+    return 'Xatolar: $count';
   }
 
   @override
   String importProductsMoreErrorsCount(String count) {
-    return '...и ещё $count';
+    return '...va yana $count ta';
   }
+
+  @override
+  String get importProductsNotExcelError =>
+      'Faylni ochib bo\'lmadi. Jadvalni Excel (.xlsx) formatida saqlang va qayta yuklang';
+
+  @override
+  String get importProductsEmptyError =>
+      'Faylda tovar yo\'q. Shablonni to\'ldiring va qayta yuklang';
+
+  @override
+  String get importProductsTooMuchError =>
+      'Faylda ma\'lumot juda ko\'p. Faqat tovarlar ro\'yxatini qoldiring, 1000 qatorgacha';
+
+  @override
+  String get importProductsTooComplexError =>
+      'Jadval bezagi murakkab bo\'lgani uchun o\'qilmadi. Tovarlarni shablonimizga ko\'chiring va uni yuklang';
+
+  @override
+  String get importProductsTemplateSaved =>
+      'Shablon yuklab olindi, lekin telefonda jadval dasturi yo\'q. Faylni Excel bor joyga yuboring';
 
   @override
   String get scanBarcode => 'Shtrix-kodni skanerlash';
@@ -732,124 +798,126 @@ class AppLocalizationsUz extends AppLocalizations {
   String get noProducts => 'Tovarlar yo\'q';
 
   @override
-  String get noProductsFound => 'Товары не найдены';
+  String get noProductsFound => 'Tovarlar topilmadi';
 
   @override
-  String get emptyProductsTitle => 'Добавьте свой первый товар';
+  String get emptyProductsTitle => 'Birinchi tovaringizni qo\'shing';
 
   @override
   String get emptyProductsSubtitle =>
-      'Начните добавлять товары в ваш магазин, чтобы управлять продажами и складом';
+      'Savdo va omborni boshqarish uchun do\'koningizga tovar qo\'shishni boshlang';
 
   @override
-  String get importFromExcel => 'Импорт из Excel';
+  String get importFromExcel => 'Excel\'dan import';
 
   @override
-  String get productSearchHint => 'Поиск товара';
+  String get productSearchHint => 'Tovar qidirish';
 
   @override
-  String get productFilterLowStock => 'Заканчивается';
+  String get productFilterLowStock => 'Tugayapti';
 
   @override
-  String get productFilterAttention => 'Требует внимания';
+  String get productFilterAttention => 'E\'tibor talab qiladi';
 
   @override
-  String get productsEmptyFilteredTitle => 'Нет товаров по фильтру';
+  String get productsEmptyFilteredTitle => 'Filtr bo\'yicha tovar yo\'q';
 
   @override
-  String get productsEmptyAddSubtitle => 'Добавьте первый товар в каталог';
+  String get productsEmptyAddSubtitle => 'Katalogga birinchi tovarni qo\'shing';
 
   @override
   String get productsEmptyFilteredSubtitle =>
-      'Попробуйте изменить фильтр или поисковый запрос';
+      'Filtr yoki qidiruv so\'zini o\'zgartirib ko\'ring';
 
   @override
   String productSkuLine(String sku) {
-    return 'Арт: $sku';
+    return 'Art: $sku';
   }
 
   @override
   String productStockQuantityLine(String value) {
-    return 'На складе: $value';
+    return 'Omborda: $value';
   }
 
   @override
-  String get productStatusActive => 'Активен';
+  String get productStatusActive => 'Faol';
 
   @override
-  String get productStatusInactive => 'Неактивен';
+  String get productStatusInactive => 'Faol emas';
 
   @override
-  String get productDetailUnitLabel => 'Единица';
+  String get productDetailUnitLabel => 'Birlik';
 
   @override
   String productDetailCurrentStockLine(String qty, String unit) {
-    return 'Текущий остаток: $qty $unit';
+    return 'Joriy qoldiq: $qty $unit';
   }
 
   @override
   String productDetailMinStockLine(String qty, String unit) {
-    return 'Минимальный: $qty $unit';
+    return 'Eng kam: $qty $unit';
   }
 
   @override
-  String get productDetailBarcodeLabel => 'Штрих-код';
+  String get productDetailBarcodeLabel => 'Shtrix-kod';
 
   @override
-  String get productDetailStockAvailabilityTitle => 'Наличие на складе';
+  String get productDetailStockAvailabilityTitle => 'Omborda mavjudligi';
 
   @override
-  String get productDetailInfoSectionTitle => 'Информация';
+  String get productDetailInfoSectionTitle => 'Ma\'lumot';
 
   @override
-  String get productDetailSellButton => 'Продать';
+  String get productDetailSellButton => 'Sotish';
 
   @override
-  String get productDetailDeleteConfirmTitle => 'Удалить товар?';
+  String get productDetailDeleteConfirmTitle => 'Tovar o\'chirilsinmi?';
 
   @override
   String get productDetailMovementHistoryLoadError =>
-      'Не удалось загрузить историю движений';
+      'Harakatlar tarixini yuklab bo\'lmadi';
 
   @override
-  String get productDetailMovementHistoryTitle => 'История движений';
+  String get productDetailMovementHistoryTitle => 'Harakatlar tarixi';
 
   @override
-  String get productDetailNoMovements => 'Нет движений';
+  String get productDetailNoMovements => 'Harakatlar yo\'q';
 
   @override
   String get productDetailBatchNoDataMessage =>
-      'Нет данных о последней закупке — оформите приход, чтобы видеть окупаемость партии.';
+      'Oxirgi xarid haqida ma\'lumot yo\'q. Partiya o\'zini qanday qoplayotganini ko\'rish uchun kirimni rasmiylashtiring.';
 
   @override
-  String get productDetailBatchPayabilityTitle => 'Окупаемость партии';
+  String get productDetailBatchPayabilityTitle =>
+      'Partiyaning o\'zini qoplashi';
 
   @override
-  String get productDetailBatchCostLabel => 'Себестоимость партии';
+  String get productDetailBatchCostLabel => 'Partiya tannarxi';
 
   @override
-  String get productDetailBatchRevenueLabel => 'Выручка от партии';
+  String get productDetailBatchRevenueLabel => 'Partiyadan tushum';
 
   @override
-  String get productDetailBatchProfitEarnedLabel => 'Прибыль заработана';
+  String get productDetailBatchProfitEarnedLabel => 'Olingan foyda';
 
   @override
-  String get productDetailBatchTimeToPaybackLabel => 'До окупаемости партии';
+  String get productDetailBatchTimeToPaybackLabel =>
+      'Partiya o\'zini qoplashigacha';
 
   @override
-  String get productDetailBatchPaidOffLabel => 'Партия окупилась';
+  String get productDetailBatchPaidOffLabel => 'Partiya o\'zini qopladi';
 
   @override
-  String get productDetailStockRemainingLabel => 'Остаток';
+  String get productDetailStockRemainingLabel => 'Qoldiq';
 
   @override
   String productDetailStockRemainingValue(String qty, String value) {
-    return '$qty шт. на $value';
+    return '$qty dona, $value';
   }
 
   @override
   String productDetailBatchPaybackPercentLine(String percent) {
-    return '$percent% окупаемости';
+    return '$percent% qoplandi';
   }
 
   @override
@@ -874,11 +942,11 @@ class AppLocalizationsUz extends AppLocalizations {
   String get total => 'Jami';
 
   @override
-  String get totalCaps => 'ИТОГО';
+  String get totalCaps => 'JAMI';
 
   @override
   String totalTjsLine(String amount) {
-    return 'Итого: $amount TJS';
+    return 'Jami: $amount TJS';
   }
 
   @override
@@ -888,11 +956,11 @@ class AppLocalizationsUz extends AppLocalizations {
   String get card => 'Karta';
 
   @override
-  String get cardPaymentConfirmTitle => 'Оплата картой?';
+  String get cardPaymentConfirmTitle => 'Karta bilan to\'lanadimi?';
 
   @override
   String cardPaymentConfirmMessage(String total) {
-    return 'Сумма к оплате: $total';
+    return 'To\'lov summasi: $total';
   }
 
   @override
@@ -902,64 +970,81 @@ class AppLocalizationsUz extends AppLocalizations {
   String get mixed => 'Aralash to\'lov';
 
   @override
-  String get paymentMixedShort => 'Смешанная';
+  String get paymentMixedShort => 'Aralash';
 
   @override
-  String get posCheckoutNoCustomerOption => 'Без клиента';
-
-  @override
-  String get posCheckoutSearchHint => 'Поиск по названию';
+  String get posCheckoutSearchHint => 'Nomi bo\'yicha qidirish';
 
   @override
   String get posCheckoutEmptyCartSubtitle =>
-      'Найдите товар через поиск или выберите из списка выше';
+      'Tovarni qidiruv orqali toping yoki yuqoridagi ro\'yxatdan tanlang';
 
   @override
   String posCheckoutCartHeader(String count, String word) {
-    return 'Корзина ($count $word)';
+    return 'Savat ($count $word)';
   }
 
   @override
   String posCheckoutCta(String total) {
-    return 'Оформить продажу — $total';
+    return 'Savdoni rasmiylashtirish — $total';
   }
 
   @override
   String posCheckoutBirthdayDiscountLabel(String percent) {
-    return 'День рождения (-$percent%)';
+    return 'Tug\'ilgan kun (-$percent%)';
   }
 
   @override
   String posCheckoutPointsRedeemPreview(String points, String value) {
-    return '$points баллов = -$value сом';
+    return '$points ball = -$value TJS';
   }
 
   @override
   String posCheckoutPointsAvailableInline(String points) {
-    return '$points баллов доступно';
+    return '$points ball mavjud';
   }
 
   @override
-  String get posCheckoutRedeemPointsTitle => 'Списать баллы';
+  String get posCheckoutRedeemPointsTitle => 'Ballarni ishlatish';
 
   @override
   String posCheckoutPointsAvailableLabel(String points) {
-    return 'Доступно: $points баллов';
+    return 'Mavjud: $points ball';
   }
 
   @override
   String posCheckoutDiscountPreview(String amount) {
-    return 'Скидка: -$amount сом';
+    return 'Chegirma: -$amount TJS';
   }
 
   @override
-  String get posCheckoutDiscountPercentHint => 'Процент';
+  String get posCheckoutDiscountTooBig =>
+      'Chegirma chek summasidan katta bo\'lishi mumkin emas';
 
   @override
-  String get posCheckoutDiscountAmountHint => 'Сумма';
+  String get posCheckoutFreeSaleTitle => 'Bepul berilsinmi?';
 
   @override
-  String get transfer => 'Перевод';
+  String get posCheckoutFreeSaleBody =>
+      'Chegirma chek summasiga teng: xaridor hech narsa to\'lamaydi.';
+
+  @override
+  String get posCheckoutDiscountPercentHint => 'Foiz';
+
+  @override
+  String get posCheckoutDiscountAmountHint => 'Summa';
+
+  @override
+  String posCheckoutStoreDiscountLine(String name, String value) {
+    return '$name: $value';
+  }
+
+  @override
+  String get posCheckoutStoreDiscountsFailed =>
+      'Do\'kon chegirmalari yuklanmadi';
+
+  @override
+  String get transfer => 'O\'tkazma';
 
   @override
   String get paidAmount => 'To\'langan';
@@ -980,64 +1065,64 @@ class AppLocalizationsUz extends AppLocalizations {
   String get clearCart => 'Savatni tozalash';
 
   @override
-  String get cartMaxStockReached => 'Больше нет в наличии';
+  String get cartMaxStockReached => 'Omborda boshqa yo\'q';
 
   @override
-  String get cartRestoreDialogTitle => 'Восстановить корзину?';
+  String get cartRestoreDialogTitle => 'Savat tiklansinmi?';
 
   @override
   String cartRestoreDialogMessage(String time, String count) {
-    return 'Найдена сохранённая корзина ($time, $count товаров).';
+    return 'Saqlangan savat topildi ($time, $count ta tovar).';
   }
 
   @override
   String get saleSuccess => 'Savdo rasmiylashtirildi';
 
   @override
-  String get saleSuccessTitle => 'Продажа оформлена!';
+  String get saleSuccessTitle => 'Savdo rasmiylashtirildi!';
 
   @override
   String saleSuccessChangeLine(String amount) {
-    return 'Сдача: $amount';
+    return 'Qaytim: $amount';
   }
 
   @override
-  String get saleSuccessSendToTelegramButton => 'Отправить в Telegram';
+  String get saleSuccessSendToTelegramButton => 'Telegram\'ga yuborish';
 
   @override
   String saleSuccessReceiptShareTextWhatsapp(String receiptNo, String total) {
-    return 'Чек #$receiptNo\nИтого: $total сом.';
+    return 'Chek №$receiptNo\nJami: $total TJS';
   }
 
   @override
   String saleSuccessReceiptShareTextSms(String receiptNo, String total) {
-    return 'Чек #$receiptNo, Итого: $total сом.';
+    return 'Chek №$receiptNo, Jami: $total TJS';
   }
 
   @override
   String get receiptNo => 'Chek №';
 
   @override
-  String get receiptQtyAbbrev => 'Кол.';
+  String get receiptQtyAbbrev => 'Miq.';
 
   @override
-  String get receiptQtyAbbrevShort => 'Кол';
+  String get receiptQtyAbbrevShort => 'Miq';
 
   @override
   String receiptPointsEarnedLine(String points) {
-    return 'Начислено баллов: +$points';
+    return 'Berilgan ballar: +$points';
   }
 
   @override
   String receiptPointsBalanceLine(String points) {
-    return 'Ваш баланс: $points баллов';
+    return 'Balansingiz: $points ball';
   }
 
   @override
   String get printReceipt => 'Chekni chop etish';
 
   @override
-  String get printReceiptButton => 'Печатать чек';
+  String get printReceiptButton => 'Chekni chop etish';
 
   @override
   String get shareReceipt => 'Chekni yuborish';
@@ -1058,59 +1143,63 @@ class AppLocalizationsUz extends AppLocalizations {
   String get salesHistory => 'Savdo tarixi';
 
   @override
-  String get salesFilterSheetTitle => 'Фильтры';
+  String get salesFilterSheetTitle => 'Filtrlar';
 
   @override
-  String get salesFilterReset => 'Сбросить';
+  String get salesFilterReset => 'Asliga qaytarish';
 
   @override
-  String get salesFilterCustomDates => 'Выбрать даты';
+  String get salesFilterCustomDates => 'Sanalarni tanlash';
 
   @override
-  String get salesFilterPaymentTypeSectionLabel => 'Тип оплаты';
+  String get salesFilterPaymentTypeSectionLabel => 'To\'lov turi';
 
   @override
-  String get debtLabel => 'Долг';
+  String get debtLabel => 'Qarz';
 
   @override
-  String get salesFilterStatusSectionLabel => 'Статус';
+  String get salesFilterStatusSectionLabel => 'Holat';
 
   @override
-  String get salesFilterStatusCompleted => 'Выполнен';
+  String get salesFilterStatusCompleted => 'Bajarildi';
 
   @override
-  String get salesFilterStatusCancelled => 'Отменён';
+  String get salesFilterStatusCancelled => 'Bekor qilindi';
 
   @override
-  String get salesHistoryCustomDateChip => 'Выбрать';
+  String get salesHistoryCustomDateChip => 'Tanlash';
 
   @override
   String get salesHistoryEmptySubtitle =>
-      'История продаж появится здесь после первой транзакции';
+      'Savdo tarixi birinchi amaliyotdan keyin shu yerda paydo bo\'ladi';
 
   @override
-  String salesHistoryStatsLine(String count, String amount) {
-    return '$count продаж  |  $amount';
+  String salesHistoryStatsLine(String count, String word, String amount) {
+    return '$count ta $word  |  $amount';
   }
 
   @override
   String salesHistorySkippedRowsLine(String count, String word) {
-    return '$count $word пропущено';
+    return '$count $word o\'tkazib yuborildi';
   }
 
   @override
-  String salesHistorySaleSummaryLine(String customer, String itemsCount) {
-    return '$customer  •  $itemsCount товаров';
+  String salesHistorySaleSummaryLine(
+    String customer,
+    String itemsCount,
+    String word,
+  ) {
+    return '$customer  •  $itemsCount ta $word';
   }
 
   @override
-  String get recordsCountOne => 'запись';
+  String get recordsCountOne => 'yozuv';
 
   @override
-  String get recordsCountFew => 'записи';
+  String get recordsCountFew => 'yozuv';
 
   @override
-  String get recordsCountMany => 'записей';
+  String get recordsCountMany => 'yozuv';
 
   @override
   String get todaySales => 'Bugungi savdolar';
@@ -1120,60 +1209,63 @@ class AppLocalizationsUz extends AppLocalizations {
 
   @override
   String transactionDetailItemQtyLine(String quantity, String price) {
-    return '$quantity шт × $price';
+    return '$quantity dona × $price';
   }
 
   @override
-  String get transactionDetailStatusReturned => 'Возвращён';
+  String get transactionDetailRefundedLabel => 'Qaytarildi';
 
   @override
-  String get transactionDetailInfoSectionTitle => 'Информация';
+  String get transactionDetailStatusReturned => 'Qaytarilgan';
 
   @override
-  String get transactionDetailNoItemsData => 'Нет данных о товарах';
+  String get transactionDetailInfoSectionTitle => 'Ma\'lumot';
 
   @override
-  String get transactionDetailStatusPaid => 'Оплачен';
+  String get transactionDetailNoItemsData => 'Tovarlar haqida ma\'lumot yo\'q';
+
+  @override
+  String get transactionDetailStatusPaid => 'To\'langan';
 
   @override
   String transactionDetailReceiptTitle(String receiptNo) {
-    return 'Чек $receiptNo';
+    return 'Chek $receiptNo';
   }
 
   @override
-  String get transactionDetailRetailCustomerFallback => 'Розничный';
+  String get transactionDetailRetailCustomerFallback => 'Chakana';
 
   @override
   String get refund => 'Qaytarish';
 
   @override
-  String get refundConfirmTitle => 'Подтвердить возврат?';
+  String get refundConfirmTitle => 'Qaytarish tasdiqlansinmi?';
 
   @override
   String refundConfirmBody(String amount, String count) {
-    return 'Сумма возврата: $amount\nВыбрано позиций: $count';
+    return 'Qaytarish summasi: $amount\nTanlangan tovarlar: $count';
   }
 
   @override
-  String get refundInstructionBanner => 'Выберите товары для возврата';
+  String get refundInstructionBanner => 'Qaytariladigan tovarlarni tanlang';
 
   @override
-  String get refundSelectAll => 'Выбрать все';
+  String get refundSelectAll => 'Barchasini tanlash';
 
   @override
-  String get refundDeselectAll => 'Снять все';
+  String get refundDeselectAll => 'Tanlovni bekor qilish';
 
   @override
-  String get refundReasonLabel => 'Причина возврата';
+  String get refundReasonLabel => 'Qaytarish sababi';
 
   @override
-  String get refundReasonHint => 'Укажите причину возврата';
+  String get refundReasonHint => 'Qaytarish sababini yozing';
 
   @override
-  String get refundTotalLabel => 'Сумма возврата:';
+  String get refundTotalLabel => 'Qaytarish summasi:';
 
   @override
-  String get refundSubmitButton => 'Оформить возврат';
+  String get refundSubmitButton => 'Qaytarishni rasmiylashtirish';
 
   @override
   String get completed => 'Yakunlangan';
@@ -1191,39 +1283,40 @@ class AppLocalizationsUz extends AppLocalizations {
   String get noSales => 'Savdolar yo\'q';
 
   @override
-  String get noSalesYet => 'Пока нет продаж';
+  String get noSalesYet => 'Hozircha savdolar yo\'q';
 
   @override
   String get emptySalesSubtitle =>
-      'Совершите первую продажу через кассу, и она появится здесь';
+      'Kassada birinchi savdoni bajaring, u shu yerda paydo bo\'ladi';
 
   @override
-  String get emptySalesGoToCheckout => 'Перейти к кассе';
+  String get emptySalesGoToCheckout => 'Kassaga o\'tish';
 
   @override
   String get stockIntake => 'Tovar kirimi';
 
   @override
-  String get stockIntakeSearchHint => 'Найти товар для прихода';
+  String get stockIntakeSearchHint => 'Kirim uchun tovar topish';
 
   @override
-  String get stockIntakeEmptyState => 'Найдите товар для оформления прихода';
+  String get stockIntakeEmptyState =>
+      'Kirimni rasmiylashtirish uchun tovarni toping';
 
   @override
   String stockIntakeRemainingLine(String quantity, String unit) {
-    return 'Остаток: $quantity $unit';
+    return 'Qoldiq: $quantity $unit';
   }
 
   @override
   String stockIntakePriceLine(String price) {
-    return 'Цена: $price';
+    return 'Narx: $price';
   }
 
   @override
-  String get stockIntakeCostPerUnitLabel => 'Себестоимость (за единицу)';
+  String get stockIntakeCostPerUnitLabel => 'Tannarx (bir birlik uchun)';
 
   @override
-  String get stockIntakeTotalCostLabel => 'Итоговая стоимость';
+  String get stockIntakeTotalCostLabel => 'Umumiy qiymat';
 
   @override
   String get stockMovement => 'Tovar harakati';
@@ -1244,10 +1337,16 @@ class AppLocalizationsUz extends AppLocalizations {
   String get writeOff => 'Hisobdan chiqarish';
 
   @override
-  String get intakeType => 'Приход';
+  String get intakeType => 'Kirim';
 
   @override
-  String get outflowType => 'Расход';
+  String get movementSale => 'Sotildi';
+
+  @override
+  String get movementReturn => 'Xaridordan qaytarish';
+
+  @override
+  String get movementTransfer => 'Ko\'chirish';
 
   @override
   String get supplier => 'Yetkazib beruvchi';
@@ -1277,225 +1376,274 @@ class AppLocalizationsUz extends AppLocalizations {
   String get profit => 'Foyda';
 
   @override
-  String get margin => 'Маржа';
+  String get margin => 'Marja';
 
   @override
-  String get costOfGoods => 'Себестоимость';
+  String get costOfGoods => 'Tannarx';
 
   @override
   String get more => 'Ko\'proq';
 
   @override
-  String get moreSalesFinanceTitle => 'Продажи и Финансы';
+  String get moreSalesFinanceTitle => 'Savdo va moliya';
 
   @override
-  String get moreStaffTitle => 'Персонал';
+  String get moreStaffTitle => 'Xodimlar';
 
   @override
-  String get moreRolesAndPermissions => 'Роли и права';
+  String get moreRolesAndPermissions => 'Lavozimlar va huquqlar';
 
   @override
-  String get moreCounterpartiesTitle => 'Контрагенты';
+  String get moreCounterpartiesTitle => 'Hamkorlar';
 
   @override
-  String get moreClients => 'Клиенты';
+  String get moreClients => 'Mijozlar';
 
   @override
-  String get moreStoreTitle => 'Магазин';
+  String get moreStoreTitle => 'Do\'kon';
 
   @override
-  String get moreMyStores => 'Мои магазины';
+  String get moreMyStores => 'Mening do\'konlarim';
 
   @override
   String get offline => 'Internet aloqasi yo\'q. Oflayn rejimda ishlaymiz.';
 
   @override
-  String get offlineBannerNoConnection => 'Нет подключения к интернету';
+  String get offlineBannerNoConnection => 'Internet aloqasi yo\'q';
 
   @override
   String offlineBannerQueuedMessage(String count) {
-    return 'Офлайн режим · $count в очереди';
+    return 'Oflayn rejim · navbatda $count ta';
   }
 
   @override
-  String get offlineBannerSyncing => 'Синхронизация...';
+  String get offlineBannerSyncing => 'Sinxronlanmoqda...';
 
   @override
   String offlineBannerSyncErrorMessage(String count) {
-    return 'Ошибка синхронизации · $count не отправлено';
+    return 'Sinxronlash xatosi · $count ta yuborilmadi';
   }
 
   @override
   String offlineBannerPendingMessage(String count) {
-    return '$count операций ожидают синхронизации';
+    return '$count ta amal sinxronlashni kutmoqda';
   }
 
   @override
-  String get offlineResetSyncStatusButton => 'Сбросить статус синхронизации';
+  String get offlineBannerShowFailed => 'Ko\'rish';
 
   @override
-  String get offlineResetSyncStatusTitle => 'Сбросить статус синхронизации?';
+  String get offlineResetSyncStatusButton => 'Sinxronlash holatini tozalash';
+
+  @override
+  String get offlineResetSyncStatusTitle => 'Sinxronlash holati tozalansinmi?';
 
   @override
   String get offlineResetSyncStatusBody =>
-      'Отметка времени последней синхронизации будет сброшена на этом устройстве. Локальные данные не удаляются.';
+      'Ushbu qurilmadagi oxirgi sinxronlash vaqti belgisi tozalanadi. Telefondagi ma\'lumotlar o\'chirilmaydi.';
 
   @override
-  String get offlineResetSyncStatusConfirm => 'Сбросить';
+  String get offlineResetSyncStatusConfirm => 'Asliga qaytarish';
 
   @override
   String get offlineSyncErrorPartialDetail =>
-      'не удалось синхронизировать часть операций';
+      'amallarning bir qismi sinxronlanmadi';
 
   @override
-  String get offlineAllSynced => 'Всё синхронизировано';
+  String get offlineAllSynced => 'Hammasi sinxronlandi';
 
   @override
   String offlinePendingOpsCount(String count) {
-    return '$count операций в очереди';
+    return 'Navbatda $count ta amal';
   }
 
   @override
   String offlineLastSyncLabel(String date) {
-    return 'Последняя синхронизация: $date';
+    return 'Oxirgi sinxronlash: $date';
   }
 
   @override
-  String get offlineNeverSynced => 'Синхронизация ещё не выполнялась';
+  String get offlineNeverSynced => 'Sinxronlash hali bajarilmagan';
 
   @override
-  String get offlineSyncingButton => 'Синхронизация...';
+  String get offlineSyncingButton => 'Sinxronlanmoqda...';
 
   @override
-  String get offlineSyncNowButton => 'Синхронизировать сейчас';
+  String get offlineSyncNowButton => 'Hozir sinxronlash';
 
   @override
-  String get offlineAutoSyncLabel => 'Авто-синхронизация';
+  String get offlineAutoSyncLabel => 'Avtomatik sinxronlash';
 
   @override
-  String get offlineAutoSyncDescription =>
-      'Синхронизировать при подключении к сети';
+  String get offlineAutoSyncDescription => 'Tarmoqqa ulanganda sinxronlash';
 
   @override
   String get offlineInfoBody =>
-      'В офлайн-режиме все операции сохраняются локально и автоматически синхронизируются при восстановлении подключения к интернету.';
+      'Oflayn rejimda barcha amallar telefonda saqlanadi va internet tiklanganda avtomatik sinxronlanadi.';
 
   @override
-  String get offlineDataSectionLabel => 'Данные';
+  String get offlineDataSectionLabel => 'Ma\'lumotlar';
 
   @override
-  String get dashboardGreeting => 'Салом 👋';
-
-  @override
-  String get dashboardStoreFallback => 'Магазин';
-
-  @override
-  String get dashboardSelectStoreTitle => 'Выберите магазин';
-
-  @override
-  String get dashboardOperationsTitle => 'Операции';
-
-  @override
-  String get dashboardStockTitle => 'Остатки на складе';
-
-  @override
-  String dashboardStockSubtitle(String count) {
-    return '$count товаров';
+  String offlineFailedOpsCount(String count) {
+    return 'Yuborilmadi: $count';
   }
 
   @override
-  String dashboardStockSubtitleLow(String count, String lowCount) {
-    return '$count товаров · $lowCount мало';
+  String get offlineFailedTitle => 'Server qabul qilmadi';
+
+  @override
+  String get offlineFailedBody =>
+      'Bu amallar faqat shu telefonda bor. Sababini tuzating va ularni qayta yuboring.';
+
+  @override
+  String get offlineFailedRetryButton => 'Qayta yuborish';
+
+  @override
+  String get offlineFailedDiscardTitle => 'Amal o\'chirilsinmi?';
+
+  @override
+  String offlineFailedDiscardBody(String operation) {
+    return '«$operation» bu telefondan yo\'qoladi, serverda esa u yo\'q. Uni qaytarib bo\'lmaydi.';
   }
 
   @override
-  String get dashboardCustomerOwedTitle => 'Вам должны';
+  String offlineFailedReasonStock(String product, String available) {
+    return '«$product» tovari yetishmaydi, omborda $available';
+  }
 
   @override
-  String get dashboardCustomerOwedSubtitle => 'Долги клиентов по продажам';
+  String offlineFailedReasonStockGone(String product) {
+    return '«$product» tovari boshqa kassada sotib bo\'lingan';
+  }
 
   @override
-  String get dashboardSupplierOwedTitle => 'Вы должны';
+  String get offlineOperationShift => 'Smenani ochish';
 
   @override
-  String get dashboardSupplierOwedSubtitle => 'Долги поставщикам';
+  String get offlineOperationStock => 'Tovar harakati';
 
   @override
-  String get dashboardInventorySubtitle => 'Проверить фактические остатки';
+  String get offlineOperationDebtPayment => 'Qarz to\'lovi';
 
   @override
-  String get dashboardRecentSalesTitle => 'Последние продажи';
+  String get offlineOperationSupplierPayment => 'Yetkazib beruvchiga to\'lov';
 
   @override
-  String get dashboardAllSalesLink => 'Все продажи >';
+  String get dashboardGreeting => 'Salom 👋';
 
   @override
-  String get dashboardRevenueToday => 'Выручка сегодня';
+  String get dashboardStoreFallback => 'Do\'kon';
 
   @override
-  String get dashboardRevenueWeek => 'Выручка за неделю';
+  String get dashboardSelectStoreTitle => 'Do\'konni tanlang';
 
   @override
-  String get dashboardRevenueMonth => 'Выручка за месяц';
+  String get dashboardOperationsTitle => 'Amaliyotlar';
 
   @override
-  String get dashboardRevenuePeriod => 'Выручка за период';
+  String get dashboardStockTitle => 'Ombordagi qoldiqlar';
 
   @override
-  String dashboardSalesCountLabel(String count) {
-    return '$count продаж';
+  String dashboardStockSubtitle(String count, String word) {
+    return '$count ta $word';
+  }
+
+  @override
+  String dashboardStockSubtitleLow(String count, String word, String lowCount) {
+    return '$count ta $word · $lowCount tasi kam';
+  }
+
+  @override
+  String get dashboardCustomerOwedTitle => 'Sizga qarzdorlar';
+
+  @override
+  String get dashboardCustomerOwedSubtitle =>
+      'Mijozlarning savdo bo\'yicha qarzlari';
+
+  @override
+  String get dashboardSupplierOwedTitle => 'Siz qarzdorsiz';
+
+  @override
+  String get dashboardSupplierOwedSubtitle => 'Yetkazib beruvchilarga qarz';
+
+  @override
+  String get dashboardInventorySubtitle => 'Haqiqiy qoldiqlarni tekshirish';
+
+  @override
+  String get dashboardRecentSalesTitle => 'Oxirgi savdolar';
+
+  @override
+  String get dashboardAllSalesLink => 'Barcha savdolar >';
+
+  @override
+  String get dashboardRevenueToday => 'Bugungi tushum';
+
+  @override
+  String get dashboardRevenueWeek => 'Haftalik tushum';
+
+  @override
+  String get dashboardRevenueMonth => 'Oylik tushum';
+
+  @override
+  String get dashboardRevenuePeriod => 'Davr tushumi';
+
+  @override
+  String dashboardSalesCountLabel(String count, String word) {
+    return '$count ta $word';
   }
 
   @override
   String dashboardAvgCheckLabel(String value) {
-    return 'Средний чек $value';
+    return 'O\'rtacha chek $value';
   }
 
   @override
   String dashboardSaleReceiptLabel(String receiptNo) {
-    return 'Чек #$receiptNo';
+    return 'Chek №$receiptNo';
   }
 
   @override
-  String get inventoryTitle => 'Инвентаризация';
+  String get inventoryTitle => 'Inventarizatsiya';
 
   @override
   String get inventoryCountIntro =>
-      'Запустите инвентаризацию, чтобы сверить фактические остатки товаров с ожидаемыми.';
+      'Tovarlarning haqiqiy qoldig\'ini kutilgani bilan solishtirish uchun inventarizatsiyani boshlang.';
 
   @override
-  String get inventoryCountStart => 'Начать инвентаризацию';
+  String get inventoryCountStart => 'Inventarizatsiyani boshlash';
 
   @override
-  String get inventoryCountingTitle => 'Подсчёт';
+  String get inventoryCountingTitle => 'Sanash';
 
   @override
   String get inventoryCountEditHint =>
-      'Нажмите на число и введите, сколько на полке. Товары без отметки не изменятся.';
+      'Raqamni bosing va javonda nechtaligini kiriting. Belgilanmagan tovarlar o\'zgarmaydi.';
 
   @override
   String get inventoryCountNothingCounted =>
-      'Посчитайте хотя бы один товар: нажмите на число и введите, сколько на полке.';
+      'Kamida bitta tovarni sanang: raqamni bosing va javonda nechtaligini kiriting.';
 
   @override
   String inventoryExpectedLine(String expected) {
-    return 'Ожидается: $expected';
+    return 'Kutilgan: $expected';
   }
 
   @override
-  String get inventoryResultsTitle => 'Результаты';
+  String get inventoryResultsTitle => 'Natijalar';
 
   @override
-  String get inventoryExpectedColumn => 'Ожидалось';
+  String get inventoryExpectedColumn => 'Kutilgan';
 
   @override
-  String get inventoryActualColumn => 'Факт';
+  String get inventoryActualColumn => 'Haqiqiy';
 
   @override
-  String get inventoryCountCompleted => 'Инвентаризация завершена';
+  String get inventoryCountCompleted => 'Inventarizatsiya yakunlandi';
 
   @override
-  String get inventoryCountUpdated => 'Остатки товаров успешно обновлены.';
+  String get inventoryCountUpdated =>
+      'Tovar qoldiqlari muvaffaqiyatli yangilandi.';
 
   @override
   String get customers => 'Xaridorlar';
@@ -1519,129 +1667,130 @@ class AppLocalizationsUz extends AppLocalizations {
   String get customer => 'Xaridor';
 
   @override
-  String get selectCustomer => 'Выберите клиента';
+  String get selectCustomer => 'Mijozni tanlang';
 
   @override
-  String get newCustomer => 'Новый клиент';
+  String get newCustomer => 'Yangi mijoz';
 
   @override
-  String get editCustomer => 'Редактировать клиента';
+  String get editCustomer => 'Mijozni tahrirlash';
 
   @override
-  String get customerAdded => 'Клиент добавлен';
+  String get customerAdded => 'Mijoz qo\'shildi';
 
   @override
-  String get customerUpdated => 'Клиент обновлён';
+  String get customerUpdated => 'Mijoz yangilandi';
 
   @override
-  String get customerFormBirthdayLabel => 'День рождения';
+  String get customerFormBirthdayLabel => 'Tug\'ilgan kun';
 
   @override
-  String get customerFormPhoneLabel => 'Телефон (+992)';
+  String get customerFormPhoneLabel => 'Telefon (+992)';
 
   @override
-  String get customerFormPhoneCodeError => 'Введите номер с кодом +992';
+  String get customerFormPhoneCodeError =>
+      'Raqamning 9 ta raqamini kiriting, masalan 92 700 11 22';
 
   @override
-  String get customerListSearchHint => 'Поиск клиента';
+  String get customerListSearchHint => 'Mijoz qidirish';
 
   @override
-  String get customerListFilterDebt => 'С долгом';
+  String get customerListFilterDebt => 'Qarzdor';
 
   @override
   String get customerListFilterVip => 'VIP';
 
   @override
-  String get customerListFilterNew => 'Новые';
+  String get customerListFilterNew => 'Yangi';
 
   @override
-  String get customerListEmptyTitle => 'Клиентов пока нет';
+  String get customerListEmptyTitle => 'Hozircha mijozlar yo\'q';
 
   @override
   String get customerListEmptySubtitle =>
-      'Добавьте первого клиента, чтобы отслеживать продажи и долги';
+      'Savdo va qarzlarni kuzatish uchun birinchi mijozni qo\'shing';
 
   @override
-  String get customerListEmptyButton => 'Добавить клиента';
+  String get customerListEmptyButton => 'Mijoz qo\'shish';
 
   @override
-  String get customerListFilterEmptyTitle => 'Нет клиентов по этому фильтру';
+  String get customerListFilterEmptyTitle => 'Bu filtr bo\'yicha mijoz yo\'q';
 
   @override
   String get customerListFilterEmptySubtitle =>
-      'Попробуйте выбрать другой фильтр';
+      'Boshqa filtrni tanlab ko\'ring';
 
   @override
-  String get customerListResetFilterButton => 'Сбросить фильтр';
+  String get customerListResetFilterButton => 'Filtrni tozalash';
 
   @override
-  String get customerListNameHint => 'Введите имя клиента';
+  String get customerListNameHint => 'Mijoz ismini kiriting';
 
   @override
-  String get customerListAddConfirm => 'Добавить';
+  String get customerListAddConfirm => 'Qo\'shish';
 
   @override
   String customerListStatsLine(String count, String debt) {
-    return '$count клиентов  |  Долг: $debt';
+    return 'Mijozlar: $count  |  Qarz: $debt';
   }
 
   @override
-  String get customerListNoDebt => 'Нет долга';
+  String get customerListNoDebt => 'Qarzi yo\'q';
 
   @override
   String customerListPurchasesLine(String amount) {
-    return 'Покупок: $amount';
+    return 'Xaridlar: $amount';
   }
 
   @override
-  String get customerDetailPageTitle => 'Клиент';
+  String get customerDetailPageTitle => 'Mijoz';
 
   @override
-  String get customerDetailSpentLabel => 'Потрачено';
+  String get customerDetailSpentLabel => 'Sarflangan';
 
   @override
-  String get customerDetailLoyaltyHistoryTitle => 'История баллов';
+  String get customerDetailLoyaltyHistoryTitle => 'Ballar tarixi';
 
   @override
   String customerDetailPointsLine(String sign, String points) {
-    return '$sign$points баллов';
+    return '$sign$points ball';
   }
 
   @override
   String customerDetailPointsExpiryLine(String date) {
-    return 'до $date';
+    return '$date gacha';
   }
 
   @override
-  String get newSupplier => 'Новый поставщик';
+  String get newSupplier => 'Yangi yetkazib beruvchi';
 
   @override
-  String get editSupplier => 'Редактировать поставщика';
+  String get editSupplier => 'Yetkazib beruvchini tahrirlash';
 
   @override
-  String get supplierAdded => 'Поставщик добавлен';
+  String get supplierAdded => 'Yetkazib beruvchi qo\'shildi';
 
   @override
-  String get supplierUpdated => 'Поставщик обновлён';
+  String get supplierUpdated => 'Yetkazib beruvchi yangilandi';
 
   @override
-  String get supplierListSearchHint => 'Поиск поставщика';
+  String get supplierListSearchHint => 'Yetkazib beruvchi qidirish';
 
   @override
-  String get supplierListEmptyTitle => 'Поставщиков пока нет';
+  String get supplierListEmptyTitle => 'Hozircha yetkazib beruvchilar yo\'q';
 
   @override
   String get supplierListEmptySubtitle =>
-      'Добавьте первого поставщика, чтобы отслеживать поставки и долги';
+      'Ta\'minot va qarzlarni kuzatish uchun birinchi yetkazib beruvchini qo\'shing';
 
   @override
-  String get supplierListNameHint => 'Введите название поставщика';
+  String get supplierListNameHint => 'Yetkazib beruvchi nomini kiriting';
 
   @override
-  String get supplierListAddConfirm => 'Добавить';
+  String get supplierListAddConfirm => 'Qo\'shish';
 
   @override
-  String get address => 'Адрес';
+  String get address => 'Manzil';
 
   @override
   String get settings => 'Sozlamalar';
@@ -1665,471 +1814,478 @@ class AppLocalizationsUz extends AppLocalizations {
   String get about => 'Ilova haqida';
 
   @override
-  String get notificationSettingsPageTitle => 'Настройки уведомлений';
+  String get notificationSettingsPageTitle => 'Bildirishnoma sozlamalari';
 
   @override
   String get notificationSettingsSubtitle =>
-      'Выберите какие уведомления вы хотите получать';
+      'Qaysi bildirishnomalarni olishni tanlang';
 
   @override
-  String get notificationSettingsLowStockTitle => 'Низкий остаток';
+  String get notificationSettingsLowStockTitle => 'Kam qoldiq';
 
   @override
   String get notificationSettingsLowStockSubtitle =>
-      'Когда товар заканчивается на складе';
+      'Omborda tovar tugayotganda';
 
   @override
   String get notificationSettingsNewSaleSubtitle =>
-      'Когда кассир оформляет продажу';
+      'Kassir savdoni rasmiylashtirganda';
 
   @override
-  String get notificationSettingsShiftClosedTitle => 'Закрытие смены';
+  String get notificationSettingsShiftClosedTitle => 'Smena yopilishi';
 
   @override
-  String get notificationSettingsShiftClosedSubtitle =>
-      'Когда смена закрывается';
+  String get notificationSettingsShiftClosedSubtitle => 'Smena yopilganda';
 
   @override
-  String get notificationSettingsDeliveryTitle => 'Доставка выполнена';
+  String get notificationSettingsDeliveryTitle => 'Yetkazib berildi';
 
   @override
   String get notificationSettingsDeliverySubtitle =>
-      'Когда курьер доставил заказ';
+      'Kuryer buyurtmani yetkazganda';
 
   @override
-  String get notificationSettingsDebtReminderTitle => 'Напоминание о долге';
+  String get notificationSettingsDebtReminderTitle => 'Qarz eslatmasi';
 
   @override
   String get notificationSettingsDebtReminderSubtitle =>
-      'Просроченные долги клиентов (> 7 дней)';
+      'Mijozlarning muddati o\'tgan qarzlari (> 7 kun)';
 
   @override
-  String get notificationSettingsStaleProductTitle => 'Залежалый товар';
+  String get notificationSettingsStaleProductTitle => 'Sotilmay yotgan tovar';
 
   @override
   String get notificationSettingsStaleProductSubtitle =>
-      'Уведомлять, если товар не продаётся N дней и остаток ещё большой';
+      'Tovar N kun sotilmasa va qoldiq hali ko\'p bo\'lsa, xabar berish';
 
   @override
-  String get notificationSettingsDaysWithoutSaleLabel => 'Дней без продаж';
+  String get notificationSettingsDaysWithoutSaleLabel => 'Savdosiz kunlar';
 
   @override
   String get notificationSettingsRemainingPercentLabel =>
-      'Остаток, % от партии';
+      'Qoldiq, partiyadan %';
 
   @override
   String debtReminderDueTomorrowBody(String customer, String amount) {
-    return '$customer должен $amount сом. Срок оплаты завтра.';
+    return '$customer $amount TJS qarzdor. To\'lov muddati ertaga.';
   }
 
   @override
-  String get debtReminderDueTodayTitle => 'Срок оплаты долга';
+  String get debtReminderDueTodayTitle => 'Qarz to\'lash muddati';
 
   @override
   String debtReminderDueTodayBody(String customer, String amount) {
-    return '$customer должен $amount сом. Срок оплаты сегодня!';
+    return '$customer $amount TJS qarzdor. To\'lov muddati bugun!';
   }
 
   @override
-  String get debtReminderOverdueTitle => 'Просроченный долг';
+  String get debtReminderOverdueTitle => 'Muddati o\'tgan qarz';
 
   @override
   String debtReminderOverdueBody(String customer, String amount) {
-    return '$customer: просрочен долг $amount сом.';
+    return '$customer: $amount TJS qarz muddati o\'tgan';
   }
 
   @override
-  String get lowStockAlertTitle => 'Мало товара на складе';
+  String get lowStockAlertTitle => 'Omborda tovar kam';
 
   @override
   String lowStockAlertBody(String product, String quantity) {
-    return '$product: осталось $quantity шт.';
+    return '$product: $quantity dona qoldi';
   }
 
   @override
-  String get notificationsEmptyState => 'Нет уведомлений';
+  String get notificationsEmptyState => 'Bildirishnomalar yo\'q';
 
   @override
-  String get impersonationAccessGranted => 'Доступ предоставлен';
+  String get impersonationAccessGranted => 'Ruxsat berildi';
 
   @override
-  String get impersonationRequestRejected => 'Запрос отклонён';
+  String get impersonationRequestRejected => 'So\'rov rad etildi';
 
   @override
   String get impersonationRequestFailedMessage =>
-      'Не удалось обработать запрос — возможно, он уже неактивен';
+      'So\'rovni bajarib bo\'lmadi, ehtimol u endi faol emas';
 
   @override
-  String get impersonationBannerMessage => 'Вы вошли как поддержка Dukon';
+  String get impersonationBannerMessage =>
+      'Siz Dukon yordam xizmati sifatida kirdingiz';
 
   @override
-  String get impersonationBannerEndSession => 'Завершить сессию';
+  String get impersonationBannerEndSession => 'Seansni tugatish';
 
   @override
-  String get settingsLogoutTitle => 'Выход';
+  String get settingsLogoutTitle => 'Chiqish';
 
   @override
-  String get settingsLogoutConfirmBody => 'Вы уверены, что хотите выйти?';
+  String get settingsLogoutConfirmBody => 'Haqiqatan ham chiqmoqchimisiz?';
 
   @override
   String settingsPlanGateTitle(String plan) {
-    return 'Доступно на тарифе $plan';
+    return '$plan tarifida mavjud';
   }
 
   @override
   String get settingsPremiumGateBody =>
-      'Интеграция с интернет-магазином доступна на тарифе PREMIUM. Перейдите на PREMIUM, чтобы синхронизировать остатки и заказы с вашим сайтом.';
+      'Internet-do\'kon bilan integratsiya PREMIUM tarifida mavjud. Qoldiq va buyurtmalarni saytingiz bilan sinxronlash uchun PREMIUM tarifiga o\'ting.';
 
   @override
-  String get settingsPremiumGateLater => 'Позже';
+  String get settingsPremiumGateLater => 'Keyinroq';
 
   @override
-  String get settingsPremiumGateUpgrade => 'Перейти к тарифам';
+  String get settingsPremiumGateUpgrade => 'Tariflarga o\'tish';
 
   @override
-  String get settingsSectionIntegrations => 'Интеграции';
+  String get settingsSectionIntegrations => 'Integratsiyalar';
 
   @override
-  String get settingsTileStaff => 'Продавцы';
+  String get settingsTileStaff => 'Sotuvchilar';
 
   @override
-  String get settingsTileRoles => 'Роли и доступы';
+  String get settingsTileRoles => 'Lavozimlar va ruxsatlar';
 
   @override
-  String get settingsTileReceiptTemplates => 'Шаблоны чеков';
+  String get settingsTileReceiptTemplates => 'Chek shablonlari';
 
   @override
-  String get settingsTileTelegramBot => 'Telegram-бот';
+  String get settingsTileTelegramBot => 'Telegram-bot';
 
   @override
-  String get settingsTileKkm => 'ККМ / Фискализация';
+  String get settingsTileKkm => 'KKM / Fiskalizatsiya';
 
   @override
-  String get settingsTilePrinter => 'Принтер чеков';
+  String get settingsTilePrinter => 'Chek printeri';
 
   @override
-  String get settingsTileScanner => 'Сканер';
+  String get settingsTileScanner => 'Skaner';
 
   @override
-  String get settingsSectionApp => 'Приложение';
+  String get settingsSectionApp => 'Ilova';
 
   @override
-  String get settingsTileOfflineMode => 'Офлайн-режим';
+  String get settingsTileOfflineMode => 'Oflayn rejim';
 
   @override
-  String get settingsSynced => 'Синхронизировано';
+  String get settingsSynced => 'Sinxronlangan';
 
   @override
   String settingsPendingSyncOps(String count) {
-    return '$count в очереди';
+    return 'Navbatda $count ta';
   }
 
   @override
-  String get settingsSectionSubscription => 'Подписка';
+  String get settingsSectionSubscription => 'Obuna';
 
   @override
-  String get settingsPlanFallbackLabel => 'Тариф';
+  String get settingsPlanFallbackLabel => 'Tarif';
 
   @override
   String settingsPlanUntilDate(String plan, String date) {
-    return '$plan до $date';
+    return '$plan, $date gacha';
   }
 
   @override
-  String get settingsChangePlan => 'Сменить тариф';
+  String get settingsChangePlan => 'Tarifni o\'zgartirish';
 
   @override
-  String get settingsLogoutButton => 'Выйти из аккаунта';
+  String get settingsLogoutButton => 'Akkauntdan chiqish';
 
   @override
-  String get settingsDeleteAccountEntry => 'Удалить аккаунт';
+  String get settingsDeleteAccountEntry => 'Akkauntni o\'chirish';
 
   @override
-  String get deleteAccountTitle => 'Удаление аккаунта';
+  String get deleteAccountTitle => 'Akkauntni o\'chirish';
 
   @override
   String get deleteAccountWarning =>
-      'Это действие необратимо. Будут удалены ваш аккаунт, ваши магазины и все данные в них: товары, продажи, клиенты, долги и отчёты.';
+      'Bu amalni ortga qaytarib bo\'lmaydi. Akkauntingiz, do\'konlaringiz va ulardagi barcha ma\'lumotlar o\'chiriladi: tovarlar, savdolar, mijozlar, qarzlar va hisobotlar.';
 
   @override
-  String get deleteAccountPasswordLabel => 'Введите пароль для подтверждения';
+  String get deleteAccountPasswordLabel => 'Tasdiqlash uchun parolni kiriting';
 
   @override
-  String get deleteAccountConfirmButton => 'Удалить аккаунт навсегда';
+  String get deleteAccountConfirmButton => 'Akkauntni butunlay o\'chirish';
 
   @override
-  String get deleteAccountSuccess => 'Аккаунт удалён';
+  String get deleteAccountSuccess => 'Akkaunt o\'chirildi';
 
   @override
   String get deleteAccountStaffRemain =>
-      'В магазине остались сотрудники. Удалите их или передайте магазин, затем повторите.';
+      'Do\'konda xodimlar qolgan. Ularni o\'chiring yoki do\'konni topshiring, keyin qayta urining.';
 
   @override
-  String get subscriptionFeatureSalesReport => 'Отчёт продаж';
+  String get subscriptionFeatureSalesReport => 'Savdo hisoboti';
 
   @override
-  String get subscriptionFeatureCurrencies => 'Валюты';
+  String get subscriptionFeatureCurrencies => 'Valyutalar';
 
   @override
-  String get subscriptionFeatureAllReports => 'Все отчёты';
+  String get subscriptionFeatureAllReports => 'Barcha hisobotlar';
 
   @override
-  String get subscriptionFeatureExportPdfExcel => 'Экспорт PDF/Excel';
+  String get subscriptionFeatureExportPdfExcel => 'PDF/Excel\'ga eksport';
 
   @override
-  String get subscriptionFeaturePrioritySupport => 'Приоритетная поддержка';
+  String get subscriptionFeaturePrioritySupport => 'Ustuvor yordam';
 
   @override
   String subscriptionPriceLine(String amount) {
-    return '$amount TJS/мес';
+    return '$amount TJS/oy';
   }
 
   @override
   String subscriptionFeatureProductsLine(String count) {
-    return '$count товаров';
+    return '$count ta tovar';
   }
 
   @override
   String subscriptionFeatureStaffLine(String count) {
-    return '$count сотрудников';
+    return '$count ta xodim';
   }
 
   @override
   String subscriptionFeatureDiscountsLine(String count) {
-    return '$count скидок';
+    return '$count ta chegirma';
   }
 
   @override
-  String get subscriptionFeatureUnlimited => 'Без ограничений';
+  String get subscriptionFeatureUnlimited => 'Cheklovsiz';
 
   @override
-  String get subscriptionActiveStatus => 'Активна';
+  String get subscriptionActiveStatus => 'Faol';
 
   @override
-  String get subscriptionTrialStatus => 'Пробный период';
+  String get subscriptionTrialStatus => 'Sinov davri';
 
   @override
-  String get subscriptionExpiredStatus => 'Истекла';
+  String get subscriptionExpiredStatus => 'Tugagan';
 
   @override
-  String get subscriptionPastDueStatus => 'Просрочена';
+  String get subscriptionPastDueStatus => 'To\'lov kechikkan';
 
   @override
-  String get subscriptionUnknownStatus => 'Статус неизвестен';
+  String get subscriptionUnknownStatus => 'Holat noma\'lum';
 
   @override
   String subscriptionTrialDaysLeftLine(String days) {
-    return 'Пробный период: осталось $days дн.';
+    return 'Sinov davri: $days kun qoldi';
   }
 
   @override
   String subscriptionExpiryUntilLine(String date) {
-    return 'до $date';
+    return '$date gacha';
   }
 
   @override
   String subscriptionAdminDiscountBadge(String percent) {
-    return 'Скидка $percent%';
+    return 'Chegirma $percent%';
   }
 
   @override
-  String get subscriptionPendingBannerText => 'Ожидает подтверждения оплаты';
+  String get subscriptionPendingBannerText => 'To\'lov tasdig\'i kutilmoqda';
 
   @override
-  String get subscriptionCurrentPlanBadge => 'Текущий план';
+  String get subscriptionCurrentPlanBadge => 'Joriy tarif';
 
   @override
-  String get subscriptionSelectPlanButton => 'Выбрать';
+  String get subscriptionSelectPlanButton => 'Tanlash';
 
   @override
-  String get subscriptionPaymentPendingStatus => 'Ожидает';
+  String get subscriptionPaymentPendingStatus => 'Kutilmoqda';
 
   @override
-  String get subscriptionPaymentConfirmedStatus => 'Подтверждено';
+  String get subscriptionPaymentConfirmedStatus => 'Tasdiqlandi';
 
   @override
-  String get subscriptionPaymentRejectedStatus => 'Отклонено';
+  String get subscriptionPaymentRejectedStatus => 'Rad etildi';
 
   @override
-  String get subscriptionPaymentFailedStatus => 'Не прошёл';
+  String get subscriptionPaymentFailedStatus => 'O\'tmadi';
 
   @override
-  String get subscriptionPaymentRefundedStatus => 'Возвращено';
+  String get subscriptionPaymentRefundedStatus => 'Qaytarildi';
 
   @override
-  String get subscriptionPaymentUnknownStatus => 'Статус неизвестен';
+  String get subscriptionPaymentUnknownStatus => 'Holat noma\'lum';
 
   @override
   String subscriptionPaymentDialogTitle(String plan) {
-    return 'Платёж — $plan';
+    return 'To\'lov — $plan';
   }
 
   @override
   String subscriptionPaymentAmountLine(String amount) {
-    return 'Сумма: $amount TJS';
+    return 'Summa: $amount TJS';
   }
 
   @override
-  String get subscriptionCardTransferMethod => 'Перевод на карту';
+  String get subscriptionCardTransferMethod => 'Kartaga o\'tkazma';
 
   @override
   String subscriptionPaymentMethodLine(String method) {
-    return 'Метод: $method';
+    return 'Usul: $method';
   }
 
   @override
   String subscriptionPaymentStatusLine(String status) {
-    return 'Статус: $status';
+    return 'Holat: $status';
   }
 
   @override
   String subscriptionPaymentDateLine(String date) {
-    return 'Дата: $date';
+    return 'Sana: $date';
   }
 
   @override
   String subscriptionAdminNoteLine(String note) {
-    return 'Примечание: $note';
+    return 'Izoh: $note';
   }
 
   @override
-  String get subscriptionReceiptLabel => 'Чек:';
+  String get subscriptionReceiptLabel => 'Chek:';
 
   @override
-  String get subscriptionReceiptImageUnavailable => 'Изображение недоступно';
+  String get subscriptionReceiptImageUnavailable => 'Rasm mavjud emas';
 
   @override
-  String get subscriptionPlansSectionTitle => 'Тарифные планы';
+  String get subscriptionPlansSectionTitle => 'Tariflar';
 
   @override
-  String get subscriptionCameraSource => 'Камера';
+  String get subscriptionCameraSource => 'Kamera';
 
   @override
-  String get subscriptionGallerySource => 'Галерея';
+  String get subscriptionGallerySource => 'Galereya';
 
   @override
   String subscriptionPaymentSheetTitle(String plan) {
-    return 'Оплата тарифа «$plan»';
+    return '«$plan» tarifi uchun to\'lov';
   }
 
   @override
-  String get subscriptionTransferDetailsTitle => 'Реквизиты для перевода';
+  String get subscriptionTransferDetailsTitle => 'O\'tkazma rekvizitlari';
 
   @override
-  String get subscriptionRecipientLabel => 'Получатель';
+  String get subscriptionRecipientLabel => 'Qabul qiluvchi';
 
   @override
-  String get subscriptionBankLabel => 'Банк';
+  String get subscriptionBankLabel => 'Bank';
 
   @override
-  String get subscriptionUploadReceiptButton => 'Я перевёл — загрузить чек';
+  String get subscriptionUploadReceiptButton =>
+      'Men o\'tkazdim — chekni yuklash';
 
   @override
-  String get reportsExportSheetTitle => 'Экспорт отчёта';
+  String get reportsExportSheetTitle => 'Hisobotni eksport qilish';
 
   @override
-  String get reportsExportPdf => 'Скачать PDF';
+  String get reportsExportPdf => 'PDF yuklab olish';
 
   @override
-  String get reportsExportExcelLocal => 'Скачать Excel (локальный)';
+  String get reportsExportExcelLocal => 'Excel yuklab olish (telefondagi)';
 
   @override
-  String get reportsExportExcelAllData => 'Скачать Excel (все данные)';
+  String get reportsExportExcelAllData =>
+      'Excel yuklab olish (barcha ma\'lumotlar)';
 
   @override
   String reportsPdfPeriodLabel(String period) {
-    return 'Период: $period';
+    return 'Davr: $period';
   }
 
   @override
   String reportsShareSubjectWithPeriod(String tabName, String period) {
-    return 'Отчёт $tabName ($period)';
+    return 'Hisobot: $tabName ($period)';
   }
 
   @override
-  String get reportsRevenueColumnLabel => 'Выручка';
+  String get reportsRevenueColumnLabel => 'Tushum';
 
   @override
-  String get reportsMetricColumnLabel => 'Показатель';
+  String get reportsMetricColumnLabel => 'Ko\'rsatkich';
 
   @override
-  String get reportsValueColumnLabel => 'Значение';
+  String get reportsValueColumnLabel => 'Qiymat';
 
   @override
-  String get reportsNetProfitLabel => 'Чистая прибыль';
+  String get reportsNetProfitLabel => 'Sof foyda';
 
   @override
-  String get reportsMarginPercentLabel => 'Маржа %';
+  String get reportsMarginPercentLabel => 'Marja %';
 
   @override
-  String get reportsDeadStockPdfLabel => 'Залёжные товары';
+  String get reportsDeadStockPdfLabel => 'Sotilmay yotgan tovarlar';
 
   @override
   String reportsShareSubject(String tabName) {
-    return 'Отчёт $tabName';
+    return 'Hisobot: $tabName';
   }
 
   @override
   String reportsExportTypeShareSubject(String type) {
-    return 'Экспорт $type';
+    return 'Eksport: $type';
   }
 
   @override
-  String get reportsExportTypeSheetTitle => 'Что экспортировать?';
+  String get reportsExportTypeSheetTitle => 'Nimani eksport qilish kerak?';
 
   @override
-  String get reportsExcelTopProductsSectionHeader => '=== Топ товары ===';
+  String get reportsExcelTopProductsSectionHeader =>
+      '=== Eng yaxshi tovarlar ===';
 
   @override
-  String get reportsExcelDeadStockSectionHeader => '=== Залёжные товары ===';
+  String get reportsExcelDeadStockSectionHeader =>
+      '=== Sotilmay yotgan tovarlar ===';
 
   @override
-  String get reportsStockValueLabel => 'Стоимость склада';
+  String get reportsStockValueLabel => 'Ombor qiymati';
 
   @override
-  String get reportsPageTitle => 'Отчёты';
+  String get reportsPageTitle => 'Hisobotlar';
 
   @override
-  String get reportsChannelAll => 'Все каналы';
+  String get reportsChannelAll => 'Barcha kanallar';
 
   @override
-  String get reportsChannelInStore => 'В магазине';
+  String get reportsChannelInStore => 'Do\'konda';
 
   @override
-  String get reportsChannelOnline => 'Онлайн';
+  String get reportsChannelOnline => 'Onlayn';
 
   @override
-  String get reportsSalesDataSectionTitle => 'Данные по продажам';
+  String get reportsSalesDataSectionTitle => 'Savdo ma\'lumotlari';
 
   @override
-  String get reportsAvgCheckColumnLabel => 'Ср. чек';
+  String get reportsAvgCheckColumnLabel => 'O\'rt. chek';
 
   @override
-  String get reportsTop5ByRevenueChartTitle => 'Топ-5 товаров по выручке';
+  String get reportsTop5ByRevenueChartTitle =>
+      'Tushum bo\'yicha eng yaxshi 5 ta tovar';
 
   @override
-  String get reportsExpensesByCategoryChartTitle => 'Расходы по категориям';
+  String get reportsExpensesByCategoryChartTitle =>
+      'Kategoriyalar bo\'yicha xarajatlar';
 
   @override
-  String get reportsDetailsSectionTitle => 'Детализация';
+  String get reportsDetailsSectionTitle => 'Tafsilotlar';
 
   @override
-  String get reportsTopSalesSectionTitle => 'Топ продажи';
+  String get reportsTopSalesSectionTitle => 'Eng ko\'p sotilganlar';
 
   @override
   String reportsQuantityUnitsLine(String qty) {
-    return '$qty шт';
+    return '$qty dona';
   }
 
   @override
-  String get reportsDeadStockSectionTitle => 'Залёжные товары (30+ дней)';
+  String get reportsDeadStockSectionTitle =>
+      'Sotilmay yotgan tovarlar (30+ kun)';
 
   @override
-  String get reportsSalesByCashierChartTitle => 'Продажи по кассирам';
+  String get reportsSalesByCashierChartTitle => 'Kassirlar bo\'yicha savdo';
 
   @override
-  String reportsSalesCountTooltip(String count) {
-    return '$count продаж';
+  String reportsSalesCountTooltip(String count, String word) {
+    return '$count ta $word';
   }
 
   @override
@@ -2139,66 +2295,66 @@ class AppLocalizationsUz extends AppLocalizations {
   String get financeDashboard => 'Moliyaviy boshqaruv paneli';
 
   @override
-  String get financeDashboardPeriodHalfYear => '6 мес';
+  String get financeDashboardPeriodHalfYear => '6 oy';
 
   @override
-  String get financeTotalIncome => 'Общий доход';
+  String get financeTotalIncome => 'Umumiy daromad';
 
   @override
-  String get financeTotalExpenses => 'Общие расходы';
+  String get financeTotalExpenses => 'Umumiy xarajatlar';
 
   @override
-  String get financeGrossProfit => 'Валовая прибыль';
+  String get financeGrossProfit => 'Yalpi foyda';
 
   @override
-  String get financeNetProfit => 'Чистая прибыль';
+  String get financeNetProfit => 'Sof foyda';
 
   @override
   String financeDashboardQuantityUnit(String quantity) {
-    return '$quantity шт';
+    return '$quantity dona';
   }
 
   @override
-  String get financeDashboardCurrencies => 'Валюты';
+  String get financeDashboardCurrencies => 'Valyutalar';
 
   @override
-  String get financeDashboardDelivery => 'Доставка';
+  String get financeDashboardDelivery => 'Yetkazib berish';
 
   @override
-  String get financeDashboardReport => 'Отчёт';
+  String get financeDashboardReport => 'Hisobot';
 
   @override
-  String get balance => 'Баланс';
+  String get balance => 'Balans';
 
   @override
-  String get currentBalance => 'Текущий баланс';
+  String get currentBalance => 'Joriy balans';
 
   @override
-  String get dynamics => 'Динамика';
+  String get dynamics => 'Dinamika';
 
   @override
-  String get transactions => 'Транзакции';
+  String get transactions => 'Amaliyotlar';
 
   @override
-  String get noTransactions => 'Транзакций нет';
+  String get noTransactions => 'Amaliyotlar yo\'q';
 
   @override
   String get income => 'Daromad';
 
   @override
-  String get incomes => 'Доходы';
+  String get incomes => 'Daromadlar';
 
   @override
   String get expenses => 'Xarajatlar';
 
   @override
-  String get expense => 'Расход';
+  String get expense => 'Chiqim';
 
   @override
   String get salesCount => 'Sotuvlar soni';
 
   @override
-  String get salesCountAbbrev => 'Продаж';
+  String get salesCountAbbrev => 'Savdolar';
 
   @override
   String get avgCheck => 'O\'rtacha chek';
@@ -2213,10 +2369,10 @@ class AppLocalizationsUz extends AppLocalizations {
   String get day => 'Kun';
 
   @override
-  String get today => 'Сегодня';
+  String get today => 'Bugun';
 
   @override
-  String get yesterday => 'Вчера';
+  String get yesterday => 'Kecha';
 
   @override
   String get week => 'Hafta';
@@ -2225,46 +2381,49 @@ class AppLocalizationsUz extends AppLocalizations {
   String get month => 'Oy';
 
   @override
-  String get monthJanuary => 'Январь';
+  String get monthJanuary => 'Yanvar';
 
   @override
-  String get monthFebruary => 'Февраль';
+  String get monthFebruary => 'Fevral';
 
   @override
-  String get monthMarch => 'Март';
+  String get monthMarch => 'Mart';
 
   @override
-  String get monthApril => 'Апрель';
+  String get monthApril => 'Aprel';
 
   @override
-  String get monthMay => 'Май';
+  String get monthMay => 'May';
 
   @override
-  String get monthJune => 'Июнь';
+  String get monthJune => 'Iyun';
 
   @override
-  String get monthJuly => 'Июль';
+  String get monthJuly => 'Iyul';
 
   @override
-  String get monthAugust => 'Август';
+  String get monthAugust => 'Avgust';
 
   @override
-  String get monthSeptember => 'Сентябрь';
+  String get monthSeptember => 'Sentabr';
 
   @override
-  String get monthOctober => 'Октябрь';
+  String get monthOctober => 'Oktabr';
 
   @override
-  String get monthNovember => 'Ноябрь';
+  String get monthNovember => 'Noyabr';
 
   @override
-  String get monthDecember => 'Декабрь';
+  String get monthDecember => 'Dekabr';
 
   @override
   String get year => 'Yil';
 
   @override
   String get addExpense => 'Xarajat qo\'shish';
+
+  @override
+  String get editExpense => 'Xarajatni o\'zgartirish';
 
   @override
   String get expenseCategory => 'Xarajat kategoriyasi';
@@ -2288,10 +2447,10 @@ class AppLocalizationsUz extends AppLocalizations {
   String get amount => 'Summa';
 
   @override
-  String get amountRequired => 'Введите сумму';
+  String get amountRequired => 'Summani kiriting';
 
   @override
-  String get amountTjs => 'Сумма (TJS)';
+  String get amountTjs => 'Summa (TJS)';
 
   @override
   String get description => 'Tavsif';
@@ -2303,13 +2462,13 @@ class AppLocalizationsUz extends AppLocalizations {
   String get date => 'Sana';
 
   @override
-  String get dateNotSelected => 'Не выбрана';
+  String get dateNotSelected => 'Tanlanmagan';
 
   @override
   String get debts => 'Qarzlar';
 
   @override
-  String get credits => 'Кредиты';
+  String get credits => 'Kreditlar';
 
   @override
   String get weOwe => 'Biz qarzdormiz';
@@ -2321,10 +2480,10 @@ class AppLocalizationsUz extends AppLocalizations {
   String get customerDebts => 'Mijozlar qarzlari';
 
   @override
-  String get customerDebtsSalesTitle => 'Продажи с долгом';
+  String get customerDebtsSalesTitle => 'Qarzga qilingan savdolar';
 
   @override
-  String get customerDebtsEmptyState => 'Нет продаж с долгом';
+  String get customerDebtsEmptyState => 'Qarzga qilingan savdolar yo\'q';
 
   @override
   String get supplierDebts => 'Yetkazib beruvchilarga qarzlarimiz';
@@ -2333,10 +2492,10 @@ class AppLocalizationsUz extends AppLocalizations {
   String get noDebts => 'Faol qarzlar yo\'q';
 
   @override
-  String get overdueLabel => 'Просрочено';
+  String get overdueLabel => 'Muddati o\'tgan';
 
   @override
-  String get acceptDebtPayment => 'Принять оплату';
+  String get acceptDebtPayment => 'To\'lovni qabul qilish';
 
   @override
   String get recordPayment => 'To\'lovni qayd qilish';
@@ -2355,104 +2514,104 @@ class AppLocalizationsUz extends AppLocalizations {
 
   @override
   String get subscriptionRequestSent =>
-      'Заявка отправлена, ожидайте подтверждения';
+      'Ariza yuborildi, tasdiqlanishini kuting';
 
   @override
   String get subscriptionRequestSentWithoutReceipt =>
-      'Заявка отправлена, но чек не загрузился. Свяжитесь с поддержкой.';
+      'Ariza yuborildi, lekin chek yuklanmadi. Yordam xizmatiga murojaat qiling.';
 
   @override
   String get paymentQueuedOfflineMessage =>
-      'Платёж сохранён офлайн — отправим при подключении';
+      'To\'lov telefonda saqlandi, internet paydo bo\'lganda yuboramiz';
 
   @override
   String paymentFormMaxAmountLine(String amount) {
-    return 'Максимум: $amount TJS';
+    return 'Ko\'pi bilan: $amount TJS';
   }
 
   @override
-  String get paymentHistory => 'История оплат';
+  String get paymentHistory => 'To\'lovlar tarixi';
 
   @override
-  String get noPaymentRecords => 'Нет записей об оплате';
+  String get noPaymentRecords => 'To\'lov yozuvlari yo\'q';
 
   @override
-  String get creditsEmptyState => 'Записей нет';
+  String get creditsEmptyState => 'Yozuvlar yo\'q';
 
   @override
-  String get creditsTotalReceivableLabel => 'Общий долг нам';
+  String get creditsTotalReceivableLabel => 'Bizga umumiy qarz';
 
   @override
-  String get creditsTotalPayableLabel => 'Общий долг поставщикам';
+  String get creditsTotalPayableLabel => 'Yetkazib beruvchilarga umumiy qarz';
 
   @override
   String creditsPersonCountLabel(String count) {
-    return '$count чел.';
+    return '$count kishi';
   }
 
   @override
   String creditsLastPaymentLabel(String date) {
-    return 'посл. $date';
+    return 'oxirgisi $date';
   }
 
   @override
-  String get creditsAcceptPayment => 'Принять платёж';
+  String get creditsAcceptPayment => 'To\'lovni qabul qilish';
 
   @override
-  String get creditsMakePayment => 'Внести платёж';
+  String get creditsMakePayment => 'To\'lov kiritish';
 
   @override
-  String get creditsPaymentMethodLabel => 'Метод оплаты';
+  String get cashPaymentPageTitle => 'Naqd to\'lov';
 
   @override
-  String get creditsInvalidAmountError => 'Введите корректную сумму';
+  String get cashPaymentAmountToPayLabel => 'To\'lanadigan summa';
 
   @override
-  String get cashPaymentPageTitle => 'Оплата наличными';
+  String get cashPaymentReceivedFromCustomerLabel => 'Mijozdan olindi';
 
   @override
-  String get cashPaymentAmountToPayLabel => 'Сумма к оплате';
+  String get cashPaymentNoChangeButton => 'Qaytimsiz';
 
   @override
-  String get cashPaymentReceivedFromCustomerLabel => 'Получено от клиента';
+  String get cashPaymentInsufficientLabel => 'Yetarli emas';
 
   @override
-  String get cashPaymentNoChangeButton => 'Без сдачи';
+  String get cashPaymentCompleteButton => 'Yakunlash va chekni chop etish';
 
   @override
-  String get cashPaymentInsufficientLabel => 'Недостаточно';
-
-  @override
-  String get cashPaymentCompleteButton => 'Завершить и печатать чек';
-
-  @override
-  String get creditSaleTitle => 'Продажа в долг';
+  String get creditSaleTitle => 'Qarzga savdo';
 
   @override
   String creditSaleAmountLabel(String amount) {
-    return '$amount сом.';
+    return '$amount TJS';
   }
 
   @override
-  String get creditSaleCustomerRequiredLabel => 'Клиент *';
+  String get creditSaleCustomerRequiredLabel => 'Mijoz *';
 
   @override
-  String get creditSaleDueDateLabel => 'Срок оплаты';
+  String get creditSaleDueDateLabel => 'To\'lov muddati';
 
   @override
-  String get creditSaleNoteLabel => 'Примечание';
+  String get creditSaleNoteLabel => 'Izoh';
 
   @override
-  String get creditSaleNoteHint => 'Добавьте примечание (необязательно)';
+  String get creditSaleNoteHint => 'Izoh qo\'shing (ixtiyoriy)';
 
   @override
-  String get creditSaleCreateCustomerButton => 'Создать нового клиента';
+  String get creditSaleCreateCustomerButton => 'Yangi mijoz yaratish';
 
   @override
-  String get creditSaleConfirmButton => 'Оформить в долг';
+  String get creditSaleConfirmButton => 'Qarzga rasmiylashtirish';
 
   @override
-  String get creditSaleCustomerListEmpty => 'Список клиентов пуст';
+  String get creditSalePaidNowLabel => 'Hozir to\'landi *';
+
+  @override
+  String get creditSaleRemainingDebtLabel => 'Qarzga qoladi';
+
+  @override
+  String get creditSaleCustomerListEmpty => 'Mijozlar ro\'yxati bo\'sh';
 
   @override
   String get zakat => 'Zakot';
@@ -2461,109 +2620,109 @@ class AppLocalizationsUz extends AppLocalizations {
   String get zakatCalculator => 'Zakot kalkulyatori';
 
   @override
-  String get zakatCalculatorAssetsSection => 'АКТИВЫ МАГАЗИНА';
+  String get zakatCalculatorAssetsSection => 'DO\'KON AKTIVLARI';
 
   @override
-  String get zakatCalculatorStockValueLabel => 'Товарные остатки';
+  String get zakatCalculatorStockValueLabel => 'Tovar qoldiqlari';
 
   @override
-  String get zakatCalculatorAutoFromCatalog => 'Автоматически из каталога';
+  String get zakatCalculatorAutoFromCatalog => 'Katalogdan avtomatik';
 
   @override
-  String get zakatCalculatorAutoBadge => 'Авто';
+  String get zakatCalculatorAutoBadge => 'Avto';
 
   @override
-  String get zakatCalculatorSupplierDebtsLabel => 'Долги поставщикам';
+  String get zakatCalculatorSupplierDebtsLabel => 'Yetkazib beruvchilarga qarz';
 
   @override
-  String get zakatCalculatorAutoFromSupplierModule => 'Автоматически из модуля';
+  String get zakatCalculatorAutoFromSupplierModule => 'Moduldan avtomatik';
 
   @override
-  String get zakatCalculatorDeductionsSection => 'ВЫЧЕТЫ';
+  String get zakatCalculatorDeductionsSection => 'CHEGIRMALAR';
 
   @override
-  String get zakatCalculatorTaxableAmountLabel => 'Облагаемая сумма:';
+  String get zakatCalculatorTaxableAmountLabel => 'Zakot olinadigan summa:';
 
   @override
-  String get zakatCalculatorNisabLabel => 'Нисаб (85г золота):';
+  String get zakatCalculatorNisabLabel => 'Nisob (85g oltin):';
 
   @override
-  String get zakatCalculatorNisabExceededBadge => 'Превышен';
+  String get zakatCalculatorNisabExceededBadge => 'Oshgan';
 
   @override
   String zakatCalculatorZakatAmountLabel(String rate) {
-    return 'СУММА ЗАКЯТА ($rate%):';
+    return 'ZAKOT SUMMASI ($rate%):';
   }
 
   @override
-  String get zakatCalculatorMarkPaidButton => 'Отметить как оплачено';
+  String get zakatCalculatorMarkPaidButton => 'To\'langan deb belgilash';
 
   @override
   String zakatCalculatorInfoBanner(String rate) {
-    return 'Закят — $rate% от имущества, хранящегося 1 лунный год';
+    return 'Zakot — 1 qamariy yil saqlangan mol-mulkning $rate%';
   }
 
   @override
   String zakatCalculatorShareText(String due, String nisab, String netAssets) {
-    return 'Закят: $due сом.\nНисаб: $nisab сом.\nЧистые активы: $netAssets сом.';
+    return 'Zakot: $due TJS\nNisob: $nisab TJS\nSof aktivlar: $netAssets TJS';
   }
 
   @override
-  String get zakatCalculatorShareButton => 'Поделиться расчётом';
+  String get zakatCalculatorShareButton => 'Hisob-kitobni ulashish';
 
   @override
-  String get zakatBreakdownTitle => 'Разбивка активов';
+  String get zakatBreakdownTitle => 'Aktivlar taqsimoti';
 
   @override
-  String get zakatBreakdownStockLabel => 'Товарные запасы';
+  String get zakatBreakdownStockLabel => 'Tovar zaxiralari';
 
   @override
-  String get zakatBreakdownNisabLabel => 'Нисаб';
+  String get zakatBreakdownNisabLabel => 'Nisob';
 
   @override
-  String get zakatBreakdownDueLabel => 'Закят (2.5%)';
+  String get zakatBreakdownDueLabel => 'Zakot (2.5%)';
 
   @override
   String get zakatSettings => 'Zakot sozlamalari';
 
   @override
-  String get zakatSettingsSaved => 'Настройки закята сохранены';
+  String get zakatSettingsSaved => 'Zakot sozlamalari saqlandi';
 
   @override
-  String get zakatPaymentRecorded => 'Выплата закята записана';
+  String get zakatPaymentRecorded => 'Zakot to\'lovi qayd qilindi';
 
   @override
   String get zakatHistory => 'To\'lovlar tarixi';
 
   @override
-  String get zakatHistoryPageTitle => 'История закята';
+  String get zakatHistoryPageTitle => 'Zakot tarixi';
 
   @override
-  String get zakatHistoryEmptyTitle => 'Нет расчётов закята';
+  String get zakatHistoryEmptyTitle => 'Zakot hisob-kitoblari yo\'q';
 
   @override
   String get zakatHistoryEmptySubtitle =>
-      'Рассчитайте закят в калькуляторе, чтобы история появилась здесь';
+      'Tarix shu yerda paydo bo\'lishi uchun zakotni kalkulyatorda hisoblang';
 
   @override
-  String get zakatHistoryTotalPaidLabel => 'Всего выплачено:';
+  String get zakatHistoryTotalPaidLabel => 'Jami to\'langan:';
 
   @override
   String zakatHistoryPaymentsCountLine(String count) {
-    return 'за $count выплат';
+    return '$count ta to\'lovda';
   }
 
   @override
-  String get zakatHistoryPaymentTitle => 'Выплата закята';
+  String get zakatHistoryPaymentTitle => 'Zakot to\'lovi';
 
   @override
   String zakatHistoryPaidOnLine(String date) {
-    return 'Оплачен $date';
+    return 'To\'langan: $date';
   }
 
   @override
   String zakatHistoryTaxableLine(String amount) {
-    return 'Облагаемая: $amount';
+    return 'Zakot olinadigan: $amount';
   }
 
   @override
@@ -2591,11 +2750,11 @@ class AppLocalizationsUz extends AppLocalizations {
   String get belowNisab => 'Nisob ostida';
 
   @override
-  String get belowNisabNotice => 'Активы ниже нисаба. Закят не обязателен.';
+  String get belowNisabNotice => 'Aktivlar nisobdan kam. Zakot majburiy emas.';
 
   @override
   String get nisabNotConfiguredNotice =>
-      'Нисаб не задан, поэтому закят не рассчитан. Укажите его в настройках.';
+      'Nisob kiritilmagan, shuning uchun zakot hisoblanmadi. Uni sozlamalarda ko\'rsating.';
 
   @override
   String get recordZakatPayment => 'Zakot to\'lovini qayd qilish';
@@ -2619,82 +2778,82 @@ class AppLocalizationsUz extends AppLocalizations {
   String get includeDebts => 'Qarzlarni kiritish';
 
   @override
-  String get zakatSettingsMethodSection => 'МЕТОД РАСЧЁТА';
+  String get zakatSettingsMethodSection => 'HISOBLASH USULI';
 
   @override
-  String get zakatSettingsNisabStandardLabel => 'Стандарт нисаба';
+  String get zakatSettingsNisabStandardLabel => 'Nisob standarti';
 
   @override
-  String get zakatSettingsNisabGoldOption => 'По золоту (85g)';
+  String get zakatSettingsNisabGoldOption => 'Oltin bo\'yicha (85g)';
 
   @override
-  String get zakatSettingsNisabSilverOption => 'По серебру (595g)';
+  String get zakatSettingsNisabSilverOption => 'Kumush bo\'yicha (595g)';
 
   @override
-  String get zakatSettingsGoldPriceLabel => 'Курс золота (за 1g)';
+  String get zakatSettingsGoldPriceLabel => 'Oltin narxi (1g uchun)';
 
   @override
-  String get requiredFieldError => 'Обязательное поле';
+  String get requiredFieldError => 'To\'ldirish shart';
 
   @override
-  String get requiredNumberError => 'Введите число';
+  String get requiredNumberError => 'Son kiriting';
 
   @override
-  String get cannotBeNegativeError => 'Не может быть отрицательным';
+  String get cannotBeNegativeError => 'Manfiy bo\'lishi mumkin emas';
 
   @override
-  String get zakatSettingsCashOnHandLabel => 'Наличные в кассе';
+  String get zakatSettingsCashOnHandLabel => 'Kassadagi naqd pul';
 
   @override
   String get zakatSettingsCashHelperText =>
-      'Учитывается в активах при расчёте закята';
+      'Zakot hisoblanganda aktivlarga qo\'shiladi';
 
   @override
-  String get zakatSettingsHaulSection => 'ЛУННЫЙ ГОД (ХАВЛЬ)';
+  String get zakatSettingsHaulSection => 'QAMARIY YIL (HAVL)';
 
   @override
-  String get zakatSettingsHaulStartDateLabel => 'Дата начала хавля';
+  String get zakatSettingsHaulStartDateLabel => 'Havl boshlanish sanasi';
 
   @override
-  String get zakatSettingsReminderTitle => 'Напоминание';
+  String get zakatSettingsReminderTitle => 'Eslatma';
 
   @override
-  String get zakatSettingsReminderSubtitle => 'За 30 дней до окончания хавля';
+  String get zakatSettingsReminderSubtitle => 'Havl tugashidan 30 kun oldin';
 
   @override
-  String get zakatSettingsAutoDataSection => 'АВТОМАТИЧЕСКИЕ ДАННЫЕ';
+  String get zakatSettingsAutoDataSection => 'AVTOMATIK MA\'LUMOTLAR';
 
   @override
-  String get zakatSettingsStockValueToggleTitle => 'Товарные остатки магазина';
+  String get zakatSettingsStockValueToggleTitle => 'Do\'kon tovar qoldiqlari';
 
   @override
-  String get zakatSettingsStockAutoSubtitle => 'Авто из каталога';
+  String get zakatSettingsStockAutoSubtitle => 'Katalogdan avtomatik';
 
   @override
   String get zakatSettingsSupplierDebtsToggleTitle =>
-      'Долги поставщикам (вычет)';
+      'Yetkazib beruvchilarga qarz (ayiriladi)';
 
   @override
   String get zakatSettingsSupplierDebtsAutoSubtitle =>
-      'Авто из модуля поставщиков';
+      'Yetkazib beruvchilar bo\'limidan avtomatik';
 
   @override
-  String get savingEllipsis => 'Сохранение...';
+  String get savingEllipsis => 'Saqlanmoqda...';
 
   @override
   String get editProfile => 'Profilni tahrirlash';
 
   @override
-  String get editProfileChangePhotoLabel => 'Изменить фото';
+  String get editProfileChangePhotoLabel => 'Rasmni o\'zgartirish';
 
   @override
-  String get editProfileLastNameLabel => 'Фамилия';
+  String get editProfileLastNameLabel => 'Familiya';
 
   @override
-  String get editProfileSecuritySectionLabel => 'Безопасность';
+  String get editProfileSecuritySectionLabel => 'Xavfsizlik';
 
   @override
-  String get editProfileSaveChangesButton => 'Сохранить изменения';
+  String get editProfileSaveChangesButton => 'O\'zgarishlarni saqlash';
 
   @override
   String get recoveryEmailTitle => 'Tiklash uchun pochta';
@@ -2730,10 +2889,10 @@ class AppLocalizationsUz extends AppLocalizations {
   String get newPassword => 'Yangi parol';
 
   @override
-  String get currentPasswordRequired => 'Введите текущий пароль';
+  String get currentPasswordRequired => 'Joriy parolni kiriting';
 
   @override
-  String get newPasswordRequired => 'Введите новый пароль';
+  String get newPasswordRequired => 'Yangi parolni kiriting';
 
   @override
   String get newPasswordMinLength => 'Kamida 8 ta belgi';
@@ -2759,20 +2918,24 @@ class AppLocalizationsUz extends AppLocalizations {
   String get expenseAdded => 'Xarajat qo\'shildi';
 
   @override
+  String get expenseSavedOffline =>
+      'Telefonda saqlandi. Internet paydo bo\'lganda yuboramiz';
+
+  @override
   String get expenseDeleted => 'Xarajat o\'chirildi';
 
   @override
-  String get expenseUpdated => 'Расход обновлён';
+  String get expenseUpdated => 'Xarajat yangilandi';
 
   @override
-  String get expenseListForPeriod => 'За период';
+  String get expenseListForPeriod => 'Davr uchun';
 
   @override
   String get expenseListEmptySubtitle =>
-      'Добавьте первый расход, чтобы видеть финансовую картину';
+      'Moliyaviy holatni ko\'rish uchun birinchi xarajatni qo\'shing';
 
   @override
-  String get expenseListDeleteTitle => 'Удалить расход?';
+  String get expenseListDeleteTitle => 'Xarajat o\'chirilsinmi?';
 
   @override
   String get noPurchases => 'Xaridlar yo\'q';
@@ -2787,13 +2950,13 @@ class AppLocalizationsUz extends AppLocalizations {
   String get recentPurchases => 'Oxirgi xaridlar';
 
   @override
-  String get call => 'Звонок';
+  String get call => 'Qo\'ng\'iroq';
 
   @override
-  String get sms => 'СМС';
+  String get sms => 'SMS';
 
   @override
-  String get order => 'Заказ';
+  String get order => 'Buyurtma';
 
   @override
   String get ourDebt => 'Bizning qarzimiz';
@@ -2805,391 +2968,401 @@ class AppLocalizationsUz extends AppLocalizations {
   String get noDeliveryData => 'Yetkazib berish haqida ma\'lumot yo\'q';
 
   @override
-  String get deliveryDetailTitle => 'Детали доставки';
+  String get deliveryDetailTitle => 'Yetkazib berish tafsilotlari';
 
   @override
-  String get deliveryDetailCustomerLabel => 'Клиент';
+  String get deliveryDetailCustomerLabel => 'Mijoz';
 
   @override
-  String get deliveryDetailAddressLabel => 'Адрес';
+  String get deliveryDetailAddressLabel => 'Manzil';
 
   @override
-  String get deliveryDetailPickedUpButton => 'Забрал';
+  String get deliveryDetailPickedUpButton => 'Oldim';
 
   @override
-  String get deliveryDetailDeliveredButton => 'Доставлено';
+  String get deliveryDetailDeliveredButton => 'Yetkazildi';
 
   @override
-  String get deliveryDetailStepCreated => 'Создан';
+  String get deliveryDetailStepCreated => 'Yaratildi';
 
   @override
-  String get deliveryDetailStepInTransit => 'В пути';
+  String get deliveryDetailStepInTransit => 'Yo\'lda';
 
   @override
-  String get deliveryDetailStepDelivered => 'Доставлен';
+  String get deliveryDetailStepDelivered => 'Yetkazildi';
 
   @override
-  String get deliveryListTitle => 'Доставки';
+  String get deliveryListTitle => 'Yetkazib berishlar';
 
   @override
-  String get deliveryListTabNew => 'Новые';
+  String get deliveryListTabNew => 'Yangi';
 
   @override
-  String get deliveryListTabDelivered => 'Доставлены';
+  String get deliveryListTabDelivered => 'Yetkazilganlar';
 
   @override
-  String get deliveryListEmptyState => 'Доставок пока нет';
+  String get deliveryListEmptyState => 'Hozircha yetkazib berishlar yo\'q';
 
   @override
-  String get deliveryListStatusNew => 'Новый';
+  String get deliveryListStatusNew => 'Yangi';
 
   @override
-  String get createDeliveryTitle => 'Новая доставка';
+  String get createDeliveryTitle => 'Yangi yetkazib berish';
 
   @override
-  String get createDeliveryAddressLabel => 'Адрес доставки';
+  String get createDeliveryAddressLabel => 'Yetkazib berish manzili';
 
   @override
-  String get createDeliveryAddressHint => 'Введите адрес';
+  String get createDeliveryAddressHint => 'Manzilni kiriting';
 
   @override
-  String get createDeliveryCourierLabel => 'Курьер';
+  String get createDeliveryCourierLabel => 'Kuryer';
 
   @override
-  String get createDeliveryNotesLabel => 'Примечания';
+  String get createDeliveryNotesLabel => 'Izohlar';
 
   @override
-  String get createDeliveryNotesHint => 'Необязательно';
+  String get createDeliveryNotesHint => 'Ixtiyoriy';
 
   @override
-  String get createDeliveryButton => 'Создать доставку';
+  String get createDeliveryButton => 'Yetkazib berishni yaratish';
 
   @override
-  String get loyaltySettingsTitle => 'Программа лояльности';
+  String get loyaltySettingsTitle => 'Sodiqlik dasturi';
 
   @override
-  String get loyaltySettingsAnalytics => 'Аналитика';
+  String get loyaltySettingsAnalytics => 'Tahlillar';
 
   @override
-  String get loyaltySettingsActive => 'Активна';
+  String get loyaltySettingsActive => 'Faol';
 
   @override
-  String get loyaltySettingsAccrualSection => 'Начисление баллов';
+  String get loyaltySettingsAccrualSection => 'Ballarni hisoblash';
 
   @override
-  String get loyaltySettingsAmountForPointsLabel => 'За каждые __ сом';
+  String get loyaltySettingsAmountForPointsLabel => 'Har __ TJS uchun';
 
   @override
-  String get loyaltySettingsPointsPerAmountLabel => 'Начислять __ баллов';
+  String get loyaltySettingsPointsPerAmountLabel => '__ ball berish';
 
   @override
-  String get loyaltySettingsPointValueLabel => '1 балл = __ сом';
+  String get loyaltySettingsPointValueLabel => '1 ball = __ TJS';
 
   @override
-  String get loyaltySettingsBonusSection => 'Бонусы';
+  String get loyaltySettingsBonusSection => 'Bonuslar';
 
   @override
-  String get loyaltySettingsWelcomePointsLabel => 'Приветственные баллы';
+  String get loyaltySettingsWelcomePointsLabel => 'Xush kelibsiz ballari';
 
   @override
   String get loyaltySettingsBirthdayDiscountLabel =>
-      'Скидка в день рождения, %';
+      'Tug\'ilgan kun chegirmasi, %';
 
   @override
   String get loyaltySettingsBirthdayDiscountHint =>
-      'Оставьте пустым, если не нужно';
+      'Kerak bo\'lmasa, bo\'sh qoldiring';
 
   @override
   String get loyaltySettingsPointsExpireDaysLabel =>
-      'Срок действия баллов, дней';
+      'Ballarning amal qilish muddati, kun';
 
   @override
   String get loyaltySettingsPointsExpireDaysHint =>
-      'Оставьте пустым — баллы не сгорают';
+      'Bo\'sh qoldiring — ballar kuymaydi';
 
   @override
-  String get loyaltyAnalyticsTitle => 'Аналитика баллов';
+  String get loyaltyAnalyticsTitle => 'Ballar tahlili';
 
   @override
-  String get loyaltyAnalyticsEarnedLabel => 'Начислено';
+  String get loyaltyAnalyticsEarnedLabel => 'Berilgan';
 
   @override
-  String get loyaltyAnalyticsRedeemedLabel => 'Списано';
+  String get loyaltyAnalyticsRedeemedLabel => 'Ishlatilgan';
 
   @override
-  String get loyaltyAnalyticsExpiredLabel => 'Сгорело';
+  String get loyaltyAnalyticsExpiredLabel => 'Kuygan';
 
   @override
-  String get loyaltyAnalyticsSavingsLabel => 'Экономия';
+  String get loyaltyAnalyticsSavingsLabel => 'Tejalgan';
 
   @override
   String loyaltyAnalyticsPointsValue(String value) {
-    return '$value баллов';
+    return '$value ball';
   }
 
   @override
   String loyaltyAnalyticsSavingsValue(String value) {
-    return '$value сом';
+    return '$value TJS';
   }
 
   @override
   String loyaltyAnalyticsActiveParticipantsLabel(String value) {
-    return 'Активных участников: $value';
+    return 'Faol ishtirokchilar: $value';
   }
 
   @override
-  String get loyaltyAnalyticsTopCustomersTitle => 'Топ клиентов';
+  String get loyaltyAnalyticsTopCustomersTitle => 'Eng yaxshi mijozlar';
 
   @override
-  String get printerSettingsTitle => 'Настройки принтера';
+  String get printerSettingsTitle => 'Printer sozlamalari';
 
   @override
-  String get printerSettingsConnected => 'Подключён';
+  String get printerSettingsConnected => 'Ulangan';
 
   @override
-  String get printerSettingsNotConnected => 'Не подключён';
+  String get printerSettingsNotConnected => 'Ulanmagan';
 
   @override
-  String get printerSettingsDisconnectButton => 'Отключить';
+  String get printerSettingsDisconnectButton => 'Uzish';
 
   @override
-  String get printerSettingsDefaultPrinterLabel => 'Принтер по умолчанию';
+  String get printerSettingsDefaultPrinterLabel => 'Asosiy printer';
 
   @override
-  String get printerSettingsScanButton => 'Найти принтеры';
+  String get printerSettingsScanButton => 'Printerlarni topish';
 
   @override
-  String get printerSettingsScanningButton => 'Поиск...';
+  String get printerSettingsScanningButton => 'Qidirish...';
 
   @override
-  String get printerSettingsFoundDevicesTitle => 'Найденные устройства';
+  String get printerSettingsFoundDevicesTitle => 'Topilgan qurilmalar';
 
   @override
-  String get printerSettingsTestPrintButton => 'Тестовая печать';
+  String get printerSettingsNothingFound =>
+      'Printerlar topilmadi. Printer va telefondagi Bluetooth\'ni yoqing va qayta urining.';
 
   @override
-  String get printerSettingsPrintingButton => 'Печать...';
+  String get printerSettingsTestPrintButton => 'Sinov chop etish';
 
   @override
-  String get printerSettingsDefaultBadge => 'По умолчанию';
+  String get printerSettingsPrintingButton => 'Chop etilmoqda...';
 
   @override
-  String get printerSettingsConnectButton => 'Подключить';
+  String get printerSettingsDefaultBadge => 'Asosiy';
 
   @override
-  String get printerSettingsSetDefaultButton => 'По умолч.';
+  String get printerSettingsConnectButton => 'Ulash';
 
   @override
-  String get kkmTicketHeaderLine => 'ККМ/Фискализация\n';
+  String get printerSettingsSetDefaultButton => 'Asosiy qilish';
 
   @override
-  String get kkmTestPrintTicketLine => 'Тестовая печать\n';
+  String get kkmTicketHeaderLine => 'KKM/Fiskalizatsiya\n';
+
+  @override
+  String get kkmTestPrintTicketLine => 'Sinov chop etish\n';
 
   @override
   String get kkmFiscalNoteBody =>
-      'Фискализация чеков через подключённый ККМ-принтер. Убедитесь, что устройство зарегистрировано в налоговой.';
+      'Cheklarni ulangan KKM-printer orqali fiskalizatsiya qilish. Qurilma soliq idorasida ro\'yxatdan o\'tganiga ishonch hosil qiling.';
 
   @override
-  String get kkmBluetoothPrinterSectionLabel => 'Bluetooth принтер';
+  String get kkmBluetoothPrinterSectionLabel => 'Bluetooth printer';
 
   @override
-  String get kkmAutoPrintLabel => 'Автопечать при продаже';
+  String get kkmAutoPrintLabel => 'Savdoda avtomatik chop etish';
 
   @override
-  String get scannerPageTitle => 'Сканер штрихкодов';
+  String get scannerPageTitle => 'Shtrix-kodlar skaneri';
 
   @override
-  String get scannerCameraSectionLabel => 'Камера';
+  String get scannerCameraSectionLabel => 'Kamera';
 
   @override
-  String get scannerBackCameraLabel => 'Задняя камера';
+  String get scannerBackCameraLabel => 'Orqa kamera';
 
   @override
-  String get scannerBackCameraHint => 'Рекомендуется для сканирования';
+  String get scannerBackCameraHint => 'Skanerlash uchun tavsiya etiladi';
 
   @override
-  String get scannerFrontCameraLabel => 'Передняя камера';
+  String get scannerFrontCameraLabel => 'Old kamera';
 
   @override
-  String get scannerFrontCameraHint => 'Фронтальная камера';
+  String get scannerFrontCameraHint => 'Old tomondagi kamera';
 
   @override
-  String get scannerBehaviorSectionLabel => 'Поведение';
+  String get scannerBehaviorSectionLabel => 'Ishlash tartibi';
 
   @override
-  String get scannerSoundLabel => 'Звук при сканировании';
+  String get scannerSoundLabel => 'Skanerlashda ovoz';
 
   @override
-  String get scannerVibrationLabel => 'Вибрация при сканировании';
+  String get scannerVibrationLabel => 'Skanerlashda tebranish';
 
   @override
-  String get scannerAutoAddToCartLabel => 'Авто-добавление в корзину';
+  String get scannerAutoAddToCartLabel => 'Savatga avtomatik qo\'shish';
 
   @override
-  String get scannerFormatsSectionLabel => 'Форматы штрихкодов';
+  String get scannerFormatsSectionLabel => 'Shtrix-kod formatlari';
 
   @override
-  String get scannerSaveSettingsButton => 'Сохранить настройки';
+  String get scannerSaveSettingsButton => 'Sozlamalarni saqlash';
 
   @override
-  String get receiptTemplatePageTitle => 'Шаблон чека';
+  String get receiptTemplatePageTitle => 'Chek shabloni';
 
   @override
-  String get receiptTemplateSaveButton => 'Сохранить шаблон';
+  String get receiptTemplateSaveButton => 'Shablonni saqlash';
 
   @override
-  String get receiptTemplatePreviewLabel => 'Предпросмотр';
+  String get receiptTemplatePreviewLabel => 'Oldindan ko\'rish';
 
   @override
-  String get receiptTemplateTextSectionLabel => 'Текст';
+  String get receiptTemplateTextSectionLabel => 'Matn';
 
   @override
-  String get receiptTemplateHeaderFieldLabel => 'Заголовок чека';
+  String get receiptTemplateHeaderFieldLabel => 'Chek sarlavhasi';
 
   @override
-  String get receiptTemplateHeaderFieldHint =>
-      'Название магазина или приветствие';
+  String get receiptTemplateHeaderFieldHint => 'Do\'kon nomi yoki salomlashuv';
 
   @override
-  String get receiptTemplateFooterFieldLabel => 'Подвал чека';
+  String get receiptTemplateFooterFieldLabel => 'Chek pastki qismi';
 
   @override
-  String get receiptPreviewDefaultFooter => 'Спасибо за покупку!';
+  String get receiptPreviewDefaultFooter => 'Xaridingiz uchun rahmat!';
 
   @override
-  String get receiptTemplateFontSizeLabel => 'Размер шрифта';
+  String get receiptTemplateFontSizeLabel => 'Shrift o\'lchami';
 
   @override
-  String get receiptTemplateFontSizeSmall => 'Мал.';
+  String get receiptTemplateFontSizeSmall => 'Kich.';
 
   @override
-  String get receiptTemplateFontSizeMedium => 'Ср.';
+  String get receiptTemplateFontSizeMedium => 'O\'rta';
 
   @override
-  String get receiptTemplateFontSizeLarge => 'Бол.';
+  String get receiptTemplateFontSizeLarge => 'Katta';
 
   @override
-  String get receiptTemplatePaperWidthLabel => 'Ширина бумаги';
+  String get receiptTemplatePaperWidthLabel => 'Qog\'oz kengligi';
 
   @override
-  String get receiptTemplatePaperWidth58mm => '58 мм';
+  String get receiptTemplatePaperWidth58mm => '58 mm';
 
   @override
-  String get receiptTemplatePaperWidth80mm => '80 мм';
+  String get receiptTemplatePaperWidth80mm => '80 mm';
 
   @override
-  String get receiptTemplateShowOnReceiptLabel => 'Показывать на чеке';
+  String get receiptTemplateShowOnReceiptLabel => 'Chekda ko\'rsatish';
 
   @override
-  String get receiptTemplateQrToggleLabel => 'QR-код';
+  String get receiptTemplateDateTimeToggleLabel => 'Sana va vaqt';
 
   @override
-  String get receiptTemplateDateTimeToggleLabel => 'Дата и время';
+  String get receiptPreviewDefaultHeader => 'Sizning do\'koningiz';
 
   @override
-  String get receiptPreviewDefaultHeader => 'Ваш магазин';
+  String get receiptPreviewItemLine1 => 'Tovar 1                 50.00 TJS';
 
   @override
-  String get receiptPreviewItemLine1 => 'Товар 1                 50.00 TJS';
+  String get receiptPreviewItemLine2 => 'Tovar 2                 30.00 TJS';
 
   @override
-  String get receiptPreviewItemLine2 => 'Товар 2                 30.00 TJS';
+  String get receiptPreviewDiscountLine => 'Chegirma                -5.00 TJS';
 
   @override
-  String get receiptPreviewDiscountLine => 'Скидка                  -5.00 TJS';
+  String get receiptPreviewTotalLine => 'JAMI                    75.00 TJS';
 
   @override
-  String get receiptPreviewTotalLine => 'ИТОГО                   75.00 TJS';
+  String get receiptPreviewCashierLine => 'Kassir: Karimov A.';
 
   @override
-  String get receiptPreviewCashierLine => 'Кассир: Иванов И.';
+  String get ecommerceSettingsTitle => 'Internet-do\'kon';
 
   @override
-  String get ecommerceSettingsTitle => 'Интернет-магазин';
+  String get ecommerceSettingsInboundUrlLabel =>
+      'Kiruvchi buyurtmalar uchun URL';
 
   @override
-  String get ecommerceSettingsInboundUrlLabel => 'URL для входящих заказов';
-
-  @override
-  String get ecommerceSettingsApiKeyLabel => 'API-ключ';
+  String get ecommerceSettingsApiKeyLabel => 'API kaliti';
 
   @override
   String get ecommerceSettingsSaveToCreateKey =>
-      'Сохраните настройки, чтобы создать ключ';
+      'Kalit yaratish uchun sozlamalarni saqlang';
 
   @override
-  String get ecommerceSettingsKeyLabel => 'Ключ';
+  String get ecommerceSettingsKeyLabel => 'Kalit';
 
   @override
-  String get ecommerceSettingsRegenerateKeyButton => 'Перегенерировать ключ';
+  String get ecommerceSettingsRegenerateKeyButton => 'Kalitni qayta yaratish';
 
   @override
-  String get ecommerceSettingsOutboundUrlLabel => 'URL вебхука вашего сайта';
+  String get ecommerceSettingsRegenerateKeyTitle => 'Kalit qayta yaratilsinmi?';
 
   @override
-  String get ecommerceSettingsIntegrationActiveLabel => 'Интеграция активна';
+  String get ecommerceSettingsRegenerateKeyBody =>
+      'Eski kalit darhol ishlamay qoladi. Yangisini saytga kiritmaguningizcha, saytdan buyurtmalar kelmaydi.';
 
   @override
-  String get ecommerceSettingsProductMappingButton => 'Сопоставление товаров';
+  String get ecommerceSettingsOutboundUrlLabel =>
+      'Saytingiz vebxuki URL manzili';
 
   @override
-  String get ecommerceSettingsKeyRegenerated => 'Ключ перегенерирован';
+  String get ecommerceSettingsIntegrationActiveLabel => 'Integratsiya faol';
+
+  @override
+  String get ecommerceSettingsProductMappingButton =>
+      'Tovarlarni moslashtirish';
+
+  @override
+  String get ecommerceSettingsKeyRegenerated => 'Kalit qayta yaratildi';
 
   @override
   String ecommerceSettingsCopiedMessage(String label) {
-    return '$label скопирован(о)';
+    return '$label nusxalandi';
   }
 
   @override
-  String get ecommerceMappingSearchHint => 'Поиск по названию товара';
+  String get ecommerceMappingSearchHint => 'Tovar nomi bo\'yicha qidirish';
 
   @override
-  String get ecommerceMappingExternalIdHint => 'Внешний ID';
+  String get ecommerceMappingExternalIdHint => 'Tashqi ID';
 
   @override
-  String get telegramLinkedCustomersLabel => 'Подключённых клиентов';
+  String get telegramLinkedCustomersLabel => 'Ulangan mijozlar';
 
   @override
-  String get telegramHowToConnectTitle => 'Как подключить клиентов';
+  String get telegramHowToConnectTitle => 'Mijozlarni qanday ulash mumkin';
 
   @override
   String telegramStep1Text(String username) {
-    return 'Клиент находит бота $username в Telegram';
+    return 'Mijoz Telegram\'da $username botini topadi';
   }
 
   @override
   String get telegramStep2Text =>
-      'Нажимает /start и вводит свой номер телефона';
+      '/start tugmasini bosib, telefon raqamini kiritadi';
 
   @override
   String get telegramStep3Text =>
-      'Бот проверяет номер в базе клиентов и связывает аккаунт';
+      'Bot raqamni mijozlar bazasida tekshiradi va akkauntni bog\'laydi';
 
   @override
   String get telegramStep4Text =>
-      'Клиент получает уведомления о продажах и долгах';
+      'Mijoz savdo va qarzlar haqida bildirishnomalar oladi';
 
   @override
-  String get telegramSendingButton => 'Отправка...';
+  String get telegramSendingButton => 'Yuborilmoqda...';
 
   @override
-  String get telegramTestMessageButton => 'Тестовое сообщение';
+  String get telegramTestMessageButton => 'Sinov xabari';
 
   @override
-  String get languageSettingsPageTitle => 'Язык интерфейса';
+  String get languageSettingsPageTitle => 'Ilova tili';
 
   @override
-  String get languageSettingsChooseLabel => 'Выберите язык';
+  String get languageSettingsChooseLabel => 'Tilni tanlang';
 
   @override
   String get languageSettingsRestartNotice =>
-      'Для применения языка перезапустите приложение.';
+      'Til qo\'llanishi uchun ilovani qayta ishga tushiring.';
 
   @override
   String get employees => 'Xodimlar';
 
   @override
-  String get unknownStaffLabel => 'Сотрудник';
+  String get unknownStaffLabel => 'Xodim';
 
   @override
   String get addEmployee => 'Xodim qo\'shish';
@@ -3198,43 +3371,54 @@ class AppLocalizationsUz extends AppLocalizations {
   String get editEmployee => 'Xodimni tahrirlash';
 
   @override
-  String get employeeDetail => 'Xodim profili';
+  String get staffDeleteAction => 'Xodimni o\'chirish';
 
   @override
-  String get staffFormNameLabel => 'Имя сотрудника';
+  String get staffDeleteTitle => 'Xodim o\'chirilsinmi?';
 
   @override
-  String get staffRoleWarehouseShort => 'Склад';
-
-  @override
-  String get staffStatusLabel => 'Статус';
-
-  @override
-  String get staffNotOnShiftStatusDetail => 'Нет смены';
-
-  @override
-  String get staffStatsTabLabel => 'Статистика';
-
-  @override
-  String get staffTodaySalesLabel => 'Продажи сегодня';
-
-  @override
-  String get staffRegistrationDateLabel => 'Дата регистрации';
-
-  @override
-  String get staffListEmptyTitle => 'Сотрудников пока нет';
-
-  @override
-  String get staffListEmptySubtitle =>
-      'Добавьте сотрудников для учёта смен и зарплаты';
-
-  @override
-  String staffListTodaySalesLine(String amount) {
-    return 'Сегодня: $amount';
+  String staffDeleteBody(String name) {
+    return '$name endi bu do\'konda ishlay olmaydi. Oldingi savdo va smenalar hisobotlarda qoladi. Uni xuddi shu telefon raqami bilan qayta qo\'shish mumkin.';
   }
 
   @override
-  String get staffCardTodayLabel => 'сегодня';
+  String get employeeDetail => 'Xodim profili';
+
+  @override
+  String get staffFormNameLabel => 'Xodim ismi';
+
+  @override
+  String get staffRoleWarehouseShort => 'Ombor';
+
+  @override
+  String get staffStatusLabel => 'Holat';
+
+  @override
+  String get staffNotOnShiftStatusDetail => 'Smena yo\'q';
+
+  @override
+  String get staffStatsTabLabel => 'Statistika';
+
+  @override
+  String get staffTodaySalesLabel => 'Bugungi savdolar';
+
+  @override
+  String get staffRegistrationDateLabel => 'Ro\'yxatdan o\'tgan sana';
+
+  @override
+  String get staffListEmptyTitle => 'Hozircha xodimlar yo\'q';
+
+  @override
+  String get staffListEmptySubtitle =>
+      'Smena va maoshlarni hisoblash uchun xodimlarni qo\'shing';
+
+  @override
+  String staffListTodaySalesLine(String amount) {
+    return 'Bugun: $amount';
+  }
+
+  @override
+  String get staffCardTodayLabel => 'bugun';
 
   @override
   String staffInviteInstructions(String button, String phone) {
@@ -3273,7 +3457,7 @@ class AppLocalizationsUz extends AppLocalizations {
   String get admin => 'Administrator';
 
   @override
-  String get adminRoleShort => 'Админ';
+  String get adminRoleShort => 'Admin';
 
   @override
   String get cashier => 'Kassir';
@@ -3294,13 +3478,13 @@ class AppLocalizationsUz extends AppLocalizations {
   String get commissionPercent => 'Komissiya %';
 
   @override
-  String get commissionPercentField => 'Комиссия (%)';
+  String get commissionPercentField => 'Komissiya (%)';
 
   @override
   String get baseSalary => 'Oylik maosh';
 
   @override
-  String get baseSalaryTjs => 'Оклад (TJS)';
+  String get baseSalaryTjs => 'Oylik maosh (TJS)';
 
   @override
   String get isOnShift => 'Smenada';
@@ -3315,14 +3499,14 @@ class AppLocalizationsUz extends AppLocalizations {
   String get openShift => 'Smenani ochish';
 
   @override
-  String get openShiftHeading => 'Начало смены';
+  String get openShiftHeading => 'Smena boshlanishi';
 
   @override
   String get openShiftSubtitle =>
-      'Укажите сумму наличных в кассе на начало смены';
+      'Smena boshida kassadagi naqd pul summasini kiriting';
 
   @override
-  String get openShiftCashLabel => 'Сумма наличных (TJS)';
+  String get openShiftCashLabel => 'Naqd pul summasi (TJS)';
 
   @override
   String get closeShift => 'Smenani yopish';
@@ -3358,42 +3542,45 @@ class AppLocalizationsUz extends AppLocalizations {
   String get enterOpeningCash => 'Boshlang\'ich kassa summasini kiriting';
 
   @override
-  String get shiftsCloseCashPrompt => 'Введите сумму наличных в кассе:';
+  String get shiftsCloseCashPrompt => 'Kassadagi naqd pul summasini kiriting:';
 
   @override
-  String get shiftsCashAmountLabel => 'Сумма наличных';
+  String get shiftsCashAmountLabel => 'Naqd pul summasi';
 
   @override
-  String get shiftsCashAmountNegative => 'Сумма не может быть отрицательной';
+  String get shiftsCashAmountNegative => 'Summa manfiy bo\'lishi mumkin emas';
+
+  @override
+  String get shiftsWithdrawalsLabel => 'Kassadan olindi';
 
   @override
   String shiftsDurationFormat(String hours, String minutes) {
-    return '$hoursч $minutesм';
+    return '${hours}s ${minutes}d';
   }
 
   @override
   String get shiftsEmptySubtitle =>
-      'Откройте смену, чтобы начать приём платежей';
+      'To\'lovlarni qabul qilish uchun smenani oching';
 
   @override
-  String get shiftsActiveStatus => 'Активна';
+  String get shiftsActiveStatus => 'Faol';
 
   @override
   String shiftsCashierLine(String name) {
-    return 'Кассир: $name';
+    return 'Kassir: $name';
   }
 
   @override
-  String get shiftsUnknownCashier => 'Не указан';
+  String get shiftsUnknownCashier => 'Ko\'rsatilmagan';
 
   @override
   String shiftsOpenedLine(String time, String duration) {
-    return 'Открыта: $time  •  Время работы: $duration';
+    return 'Ochilgan: $time  •  Ish vaqti: $duration';
   }
 
   @override
   String shiftsSalesLine(String count, String amount) {
-    return 'Продаж: $count  |  Сумма: $amount';
+    return 'Savdolar: $count  |  Summa: $amount';
   }
 
   @override
@@ -3401,23 +3588,24 @@ class AppLocalizationsUz extends AppLocalizations {
     String openedTime,
     String closedTime,
     String count,
+    String word,
     String amount,
   ) {
-    return '$openedTime–$closedTime  •  $count продаж  •  $amount';
+    return '$openedTime–$closedTime  •  $count ta $word  •  $amount';
   }
 
   @override
-  String get shiftsClosedStatus => 'Сдано';
+  String get shiftsClosedStatus => 'Topshirildi';
 
   @override
-  String get shiftsOpenStatus => 'Открыта';
+  String get shiftsOpenStatus => 'Ochiq';
 
   @override
-  String get shiftCardClosedStatus => 'Закрыта';
+  String get shiftCardClosedStatus => 'Yopilgan';
 
   @override
-  String shiftCardSalesCountLine(String count) {
-    return '$count продаж';
+  String shiftCardSalesCountLine(String count, String word) {
+    return '$count ta $word';
   }
 
   @override
@@ -3448,51 +3636,54 @@ class AppLocalizationsUz extends AppLocalizations {
   String get topProductsSold => 'Eng ko\'p sotilgan tovarlar';
 
   @override
-  String get zReportHeaderTitle => 'Z-ОТЧЁТ';
+  String get zReportHeaderTitle => 'Z-HISOBOT';
 
   @override
-  String get zReportSalesCount => 'Количество продаж';
+  String get zReportSalesCount => 'Savdolar soni';
 
   @override
-  String get zReportTotalSales => 'Итого продаж';
+  String get zReportTotalSales => 'Jami savdolar';
 
   @override
-  String get zReportReturnsCount => 'Количество возвратов';
+  String get zReportReturnsCount => 'Qaytarishlar soni';
 
   @override
-  String get zReportReturnsAmount => 'Сумма возвратов';
+  String get zReportReturnsAmount => 'Qaytarishlar summasi';
 
   @override
-  String get zReportOpeningAmount => 'Начальная сумма';
+  String get zReportOpeningAmount => 'Boshlang\'ich summa';
 
   @override
-  String get zReportCashSalesLabel => 'Продажи (нал.)';
+  String get zReportCashSalesLabel => 'Savdolar (naqd)';
 
   @override
-  String get zReportCashReturnsLabel => 'Возвраты (нал.)';
+  String get zReportCashReturnsLabel => 'Qaytarishlar (naqd)';
 
   @override
-  String get zReportExpectedAmount => 'Ожидаемая сумма';
+  String get zReportDebtCollectedLabel => 'Qarzlar to\'lovi (naqd)';
 
   @override
-  String get zReportActualAmount => 'Фактическая сумма';
+  String get zReportExpectedAmount => 'Kutilgan summa';
 
   @override
-  String get zReportPrintButton => 'Печать Z-отчёта';
+  String get zReportActualAmount => 'Haqiqiy summa';
+
+  @override
+  String get zReportPrintButton => 'Z-hisobotni chop etish';
 
   @override
   String zReportPdfSalesReturnsLine(String sales, String returns) {
-    return 'Продаж: $sales  Возвратов: $returns';
+    return 'Savdolar: $sales  Qaytarishlar: $returns';
   }
 
   @override
   String zReportPdfDebtLine(String debt) {
-    return 'Долг: $debt';
+    return 'Qarz: $debt';
   }
 
   @override
   String zReportPdfTotalLine(String total) {
-    return 'ИТОГО: $total сом.';
+    return 'JAMI: $total TJS';
   }
 
   @override
@@ -3556,80 +3747,85 @@ class AppLocalizationsUz extends AppLocalizations {
   String get allPayrollsPaid => 'Barcha maoshlar to\'landi';
 
   @override
-  String get payrollPayAllTitle => 'Выплатить всем';
+  String get payrollPayAllTitle => 'Hammaga to\'lash';
 
   @override
   String get payrollPayAllConfirmBody =>
-      'Вы уверены, что хотите выплатить зарплату всем сотрудникам?';
+      'Barcha xodimlarga maosh to\'lansinmi?';
 
   @override
-  String get payrollPayAllConfirm => 'Выплатить';
+  String get payrollPayAllConfirm => 'To\'lash';
 
   @override
-  String get payrollStaffCardPayButton => 'Выплатить';
+  String get payrollPayOneTitle => 'Maosh to\'lansinmi?';
 
   @override
-  String get payrollDeleteAdjustmentTitle => 'Удалить корректировку?';
+  String payrollPayOneBody(String name, String amount) {
+    return '$name — $amount TJS';
+  }
 
   @override
-  String get payrollCalculateButton => 'Рассчитать';
+  String get payrollStaffCardPayButton => 'To\'lash';
 
   @override
-  String get payrollCalculateEmptyTitle => 'Расчёт зарплаты';
+  String get payrollDeleteAdjustmentTitle => 'Tuzatish o\'chirilsinmi?';
+
+  @override
+  String get payrollCalculateButton => 'Hisoblash';
+
+  @override
+  String get payrollCalculateEmptyTitle => 'Maosh hisob-kitobi';
 
   @override
   String get payrollCalculateEmptySubtitle =>
-      'Выберите месяц и нажмите \"Рассчитать\" для расчёта зарплаты сотрудников';
+      'Xodimlar maoshini hisoblash uchun oyni tanlang va \"Hisoblash\" tugmasini bosing';
 
   @override
-  String get payrollNoDataTitle => 'Нет данных по зарплате';
+  String get payrollNoDataTitle => 'Maosh haqida ma\'lumot yo\'q';
 
   @override
-  String get payrollNoDataSubtitle => 'Выберите месяц и нажмите \"Рассчитать\"';
+  String get payrollNoDataSubtitle =>
+      'Oyni tanlang va \"Hisoblash\" tugmasini bosing';
 
   @override
-  String get payrollAddAdjustmentTooltip => 'Добавить корректировку';
+  String get payrollAddAdjustmentTooltip => 'Tuzatish qo\'shish';
 
   @override
-  String get payrollNoStaffData => 'Нет данных по сотрудникам';
+  String get payrollNoStaffData => 'Xodimlar haqida ma\'lumot yo\'q';
 
   @override
-  String get payrollStatusCalculated => 'Рассчитано';
+  String get payrollStatusCalculated => 'Hisoblangan';
 
   @override
-  String get payrollStatusPartiallyPaid => 'Частично оплачено';
+  String get payrollStatusPartiallyPaid => 'Qisman to\'langan';
 
   @override
-  String get payrollPaidLabel => 'Выплачено';
+  String get payrollPaidLabel => 'To\'langan';
 
   @override
-  String get payrollAdjustmentPageTitle => 'Корректировка';
+  String get payrollAdjustmentPageTitle => 'Tuzatish';
 
   @override
   String get payrollAdjustmentInstructions =>
-      'Укажите тип, сумму и описание корректировки';
+      'Tuzatish turi, summasi va tavsifini kiriting';
 
   @override
-  String get payrollAdjustmentTypeLabel => 'Тип корректировки';
+  String get payrollAdjustmentTypeLabel => 'Tuzatish turi';
 
   @override
-  String get payrollDeductionTypeLabel => 'Удержание';
+  String get payrollAdjustmentStaffRequiredError => 'Xodimni tanlang';
 
   @override
-  String get payrollAdjustmentStaffIdLabel => 'ID сотрудника (необязательно)';
+  String get payrollAdjustmentEveryoneOption => 'Barcha xodimlarga';
 
   @override
-  String get payrollAdjustmentStaffIdHint => 'Оставьте пустым для всех';
+  String get payrollDeductionTypeLabel => 'Ushlanma';
 
   @override
-  String get payrollAdjustmentDescriptionRequiredError => 'Введите описание';
+  String get payrollAdjustmentDescriptionRequiredError => 'Tavsifni kiriting';
 
   @override
-  String get payrollAdjustmentAmountMustBePositiveError =>
-      'Сумма должна быть больше 0';
-
-  @override
-  String get payrollAdjustmentSubmit => 'Добавить';
+  String get payrollAdjustmentSubmit => 'Qo\'shish';
 
   @override
   String get permissions => 'Ruxsatlar';
@@ -3665,40 +3861,41 @@ class AppLocalizationsUz extends AppLocalizations {
   String get viewReports => 'Hisobotlarni ko\'rish';
 
   @override
-  String get permissionManageStaffLabel => 'Управление персоналом';
+  String get permissionManageStaffLabel => 'Xodimlarni boshqarish';
 
   @override
-  String get permissionManageExpensesLabel => 'Управление расходами';
+  String get permissionManageExpensesLabel => 'Xarajatlarni boshqarish';
 
   @override
-  String get permissionManageCustomersLabel => 'Управление покупателями';
+  String get permissionManageCustomersLabel => 'Xaridorlarni boshqarish';
 
   @override
-  String get permissionManageSuppliersLabel => 'Управление поставщиками';
+  String get permissionManageSuppliersLabel =>
+      'Yetkazib beruvchilarni boshqarish';
 
   @override
-  String get permissionManageStockLabel => 'Управление складом';
+  String get permissionManageStockLabel => 'Omborni boshqarish';
 
   @override
-  String get permissionManageDebtsLabel => 'Управление долгами';
+  String get permissionManageDebtsLabel => 'Qarzlarni boshqarish';
 
   @override
-  String get permissionManageSettingsLabel => 'Настройки магазина';
+  String get permissionManageSettingsLabel => 'Do\'kon sozlamalari';
 
   @override
-  String get permissionOpenCloseShiftLabel => 'Открытие/закрытие смены';
+  String get permissionOpenCloseShiftLabel => 'Smenani ochish/yopish';
 
   @override
-  String get permissionApplyDiscountsLabel => 'Применение скидок';
+  String get permissionApplyDiscountsLabel => 'Chegirma qo\'llash';
 
   @override
-  String get permissionManagePayrollLabel => 'Управление зарплатой';
+  String get permissionManagePayrollLabel => 'Maoshlarni boshqarish';
 
   @override
   String get employeeCreated => 'Xodim yaratildi';
 
   @override
-  String get employeeAdded => 'Сотрудник добавлен';
+  String get employeeAdded => 'Xodim qo\'shildi';
 
   @override
   String get employeeUpdated => 'Xodim yangilandi';
@@ -3770,35 +3967,42 @@ class AppLocalizationsUz extends AppLocalizations {
   String get a11yDeleteDiscount => 'Chegirmani o\'chirish';
 
   @override
-  String get discountsPageTitle => 'Скидки';
+  String get discountsPageTitle => 'Chegirmalar';
 
   @override
-  String get discountsEmptyState => 'Нет скидок. Нажмите + для создания.';
+  String get discountsEmptyState =>
+      'Chegirmalar yo\'q. Yaratish uchun + tugmasini bosing.';
 
   @override
-  String get discountsDeleteTitle => 'Удалить скидку?';
+  String get discountsDeleteTitle => 'Chegirma o\'chirilsinmi?';
 
   @override
-  String get discountsEditTitle => 'Редактировать скидку';
+  String get discountsEditTitle => 'Chegirmani tahrirlash';
 
   @override
-  String get discountsNewTitle => 'Новая скидка';
+  String get discountsNewTitle => 'Yangi chegirma';
 
   @override
-  String get discountsTypePercent => '% Процент';
+  String get discountsTypePercent => '% Foiz';
 
   @override
-  String get discountsTypeFixed => 'Сум Фиксированная';
+  String get discountsTypeFixed => 'Belgilangan summa';
 
   @override
-  String get discountsValuePercentLabel => 'Значение (%)';
+  String get discountsValuePercentLabel => 'Qiymat (%)';
 
   @override
-  String get discountsValueFixedLabel => 'Значение (TJS)';
+  String get discountsValueFixedLabel => 'Qiymat (TJS)';
 
   @override
   String get discountsMinOrderLabel =>
-      'Мин. сумма заказа (условие, необязательно)';
+      'Buyurtmaning eng kam summasi (shart, ixtiyoriy)';
+
+  @override
+  String get discountsValueInvalidError => '0 dan katta va 100 % dan oshmasin';
+
+  @override
+  String get discountsAmountInvalidError => '0 dan katta summa kiriting';
 
   @override
   String get a11yEditCategory => 'Kategoriyani tahrirlash';
@@ -3808,9 +4012,6 @@ class AppLocalizationsUz extends AppLocalizations {
 
   @override
   String get a11yOpenReports => 'Hisobotlarni ochish';
-
-  @override
-  String get a11yDownloadReport => 'Hisobotni yuklab olish';
 
   @override
   String get a11yCalculationHistory => 'Hisob-kitoblar tarixi';
@@ -3882,7 +4083,7 @@ class AppLocalizationsUz extends AppLocalizations {
   String get snackAdjustmentAdded => 'Tuzatish qo\'shildi';
 
   @override
-  String get snackSyncStatusReset => 'Статус синхронизации сброшен';
+  String get snackSyncStatusReset => 'Sinxronlash holati tozalandi';
 
   @override
   String get snackScannerSettingsSaved => 'Skaner sozlamalari saqlandi';
@@ -3895,9 +4096,6 @@ class AppLocalizationsUz extends AppLocalizations {
       'Yuborib bo\'lmadi. Mijoz botga bog\'lanmagan?';
 
   @override
-  String get snackSettingSaveFailed => 'Sozlamani saqlab bo\'lmadi';
-
-  @override
   String get snackNoPhoneNumber => 'Telefon raqami ko\'rsatilmagan';
 
   @override
@@ -3907,7 +4105,7 @@ class AppLocalizationsUz extends AppLocalizations {
   String get snackSaveError => 'Saqlash xatosi';
 
   @override
-  String get snackLoadError => 'Ошибка загрузки';
+  String get snackLoadError => 'Yuklash xatosi';
 
   @override
   String get snackPrinterNotConnected =>
@@ -3939,6 +4137,19 @@ class AppLocalizationsUz extends AppLocalizations {
 
   @override
   String get snackReceiptSentToTelegram => 'Chek Telegram\'ga yuborildi';
+
+  @override
+  String get snackTelegramBotDisabled =>
+      'Do\'kon boti ulanmagan. Uni sozlamalarda ulang';
+
+  @override
+  String get snackTelegramCustomerNotLinked =>
+      'Xaridor do\'kon botiga ulanmagan';
+
+  @override
+  String snackContactAppMissing(String phone) {
+    return 'Ilovani ochib bo\'lmadi. Raqam: $phone';
+  }
 
   @override
   String get snackTemplateSaved => 'Shablon saqlandi';
@@ -3995,71 +4206,80 @@ class AppLocalizationsUz extends AppLocalizations {
   String get investmentDeleted => 'Investitsiya oʻchirildi';
 
   @override
-  String get investmentAddPageTitle => 'Добавить вложение';
+  String get investmentAddPageTitle => 'Investitsiya qo\'shish';
 
   @override
-  String get investmentInvestorNameRequiredError => 'Введите имя инвестора';
+  String get investmentEditPageTitle => 'Investitsiyani o\'zgartirish';
 
   @override
-  String get investmentStartDateLabel => 'Дата начала';
+  String get investmentDeleteTitle => 'Investitsiya o\'chirilsinmi?';
 
   @override
-  String get investmentEndDateLabel => 'Дата окончания (необязательно)';
+  String get investmentStatusLabel => 'Holat';
 
   @override
-  String get investmentInvestorNameLabel => 'Имя инвестора *';
+  String get investmentInvestorNameRequiredError => 'Investor ismini kiriting';
 
   @override
-  String get investmentAmountLabel => 'Сумма *';
+  String get investmentStartDateLabel => 'Boshlanish sanasi';
 
   @override
-  String get investmentReturnAmountLabel => 'Сумма возврата';
+  String get investmentEndDateLabel => 'Tugash sanasi (ixtiyoriy)';
 
   @override
-  String get investmentInvestorPhoneLabel => 'Телефон инвестора';
+  String get investmentInvestorNameLabel => 'Investor ismi *';
 
   @override
-  String get investments => 'Вложения';
+  String get investmentAmountLabel => 'Summa *';
 
   @override
-  String get investmentEmptyState => 'Вложений пока нет';
+  String get investmentReturnAmountLabel => 'Qaytarish summasi';
 
   @override
-  String get investmentStatusActive => 'Активно';
+  String get investmentInvestorPhoneLabel => 'Investor telefoni';
 
   @override
-  String get investmentStatusCompleted => 'Завершено';
+  String get investments => 'Investitsiyalar';
 
   @override
-  String get investmentStatusCancelled => 'Отменено';
+  String get investmentEmptyState => 'Hozircha investitsiyalar yo\'q';
 
   @override
-  String get currenciesPageTitle => 'Курсы валют';
+  String get investmentStatusActive => 'Faol';
 
   @override
-  String get currenciesHistoryChartTitle => 'Динамика за 30 дней';
+  String get investmentStatusCompleted => 'Yakunlangan';
 
   @override
-  String get currenciesNoHistoryData => 'Нет данных за 30 дней';
+  String get investmentStatusCancelled => 'Bekor qilingan';
 
   @override
-  String get currenciesConverterTitle => 'Конвертер';
+  String get currenciesPageTitle => 'Valyuta kurslari';
 
   @override
-  String get currenciesConvertedResultLabel => 'Результат (в TJS):';
+  String get currenciesHistoryChartTitle => '30 kunlik dinamika';
 
   @override
-  String get nbtBankLabel => 'НБТ — Национальный банк Таджикистана';
+  String get currenciesNoHistoryData => '30 kunlik ma\'lumot yo\'q';
 
   @override
-  String get currencyUsd => 'Доллар США';
+  String get currenciesConverterTitle => 'Konverter';
 
   @override
-  String get currencyRub => 'Российский рубль';
+  String get currenciesConvertedResultLabel => 'Natija (TJS da):';
 
   @override
-  String get currencyEur => 'Евро';
+  String get nbtBankLabel => 'TMB — Tojikiston Milliy banki';
 
   @override
-  String get currencyCny => 'Китайский юань';
+  String get currencyUsd => 'AQSH dollari';
+
+  @override
+  String get currencyRub => 'Rossiya rubli';
+
+  @override
+  String get currencyEur => 'Yevro';
+
+  @override
+  String get currencyCny => 'Xitoy yuani';
 }

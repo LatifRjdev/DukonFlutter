@@ -57,6 +57,8 @@ abstract class AuthRemoteDatasource {
 
   Future<String?> forgotPassword(String phone);
 
+  Future<void> verifyResetCode(String phone, String code);
+
   Future<void> resetPassword(String phone, String code, String newPassword);
 
   /// Sends a code to [email]. [password] is the current one; the server answers
@@ -249,6 +251,18 @@ class AuthRemoteDatasourceImpl implements AuthRemoteDatasource {
       return data is Map && data['channel'] == 'email'
           ? data['sentTo'] as String?
           : null;
+    } on DioException catch (e) {
+      throw _handleDioError(e);
+    }
+  }
+
+  @override
+  Future<void> verifyResetCode(String phone, String code) async {
+    try {
+      await _dioClient.post(
+        ApiEndpoints.verifyResetCode,
+        data: {'phone': phone, 'code': code},
+      );
     } on DioException catch (e) {
       throw _handleDioError(e);
     }

@@ -35,6 +35,22 @@ class _AddProductStep2PageState extends State<AddProductStep2Page> {
         {'value': 'PACK', 'label': l10n.unitPack},
       ];
 
+  /// Filled in when editing. Empty fields would have to be typed again, and
+  /// the unit would silently go back to pieces.
+  @override
+  void initState() {
+    super.initState();
+    final data = context.read<ProductFormBloc>().state.productData;
+    String price(String key) => switch (data[key]) {
+          final num value => moneyInputText(value.toDouble()),
+          _ => '',
+        };
+    _costPriceController.text = price('costPrice');
+    _sellPriceController.text = price('sellPrice');
+    _wholesalePriceController.text = price('wholesalePrice');
+    _selectedUnit = data['unit'] as String? ?? _selectedUnit;
+  }
+
   @override
   void dispose() {
     _costPriceController.dispose();
@@ -43,17 +59,21 @@ class _AddProductStep2PageState extends State<AddProductStep2Page> {
     super.dispose();
   }
 
+  void _save() {
+    context.read<ProductFormBloc>().add(ProductFormSaveStep(
+      step: 1,
+      data: {
+        'costPrice': tryParseAmount(_costPriceController.text),
+        'sellPrice': tryParseAmount(_sellPriceController.text),
+        'wholesalePrice': tryParseAmount(_wholesalePriceController.text),
+        'unit': _selectedUnit,
+      },
+    ));
+  }
+
   void _next() {
     if (_formKey.currentState?.validate() ?? false) {
-      context.read<ProductFormBloc>().add(ProductFormSaveStep(
-        step: 1,
-        data: {
-          'costPrice': tryParseAmount(_costPriceController.text) ?? 0,
-          'sellPrice': tryParseAmount(_sellPriceController.text) ?? 0,
-          'wholesalePrice': tryParseAmount(_wholesalePriceController.text) ?? 0,
-          'unit': _selectedUnit,
-        },
-      ));
+      _save();
       context.push('/products/add/step3');
     }
   }
@@ -61,9 +81,16 @@ class _AddProductStep2PageState extends State<AddProductStep2Page> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return Scaffold(
+    return PopScope(
+      // Going back to fix the name must not cost the prices.
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) _save();
+      },
+      child: Scaffold(
       appBar: AppBar(
-        title: Text(l10n.newProductTitle),
+        title: Text(context.read<ProductFormBloc>().state.isEditing
+            ? l10n.editProduct
+            : l10n.newProductTitle),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () => context.pop(),
@@ -187,6 +214,7 @@ class _AddProductStep2PageState extends State<AddProductStep2Page> {
             ),
           ],
         ),
+      ),
       ),
     );
   }

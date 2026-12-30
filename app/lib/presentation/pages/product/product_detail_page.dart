@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
+import '../../../core/router/home_tab.dart';
 import '../../../core/utils/money.dart';
 import '../../widgets/common/app_snackbar.dart';
 import 'package:intl/intl.dart';
@@ -14,6 +15,7 @@ import '../../../core/network/dio_client.dart';
 import '../../../core/theme/app_shadows.dart';
 import '../../../core/constants/enums.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/utils/photo_url.dart';
 import '../../../domain/entities/product.dart';
 import '../../../injection.dart';
 import '../../blocs/product/product_list_bloc.dart';
@@ -25,10 +27,33 @@ import '../../blocs/store/store_permissions.dart';
 import '../../blocs/store/store_state.dart';
 import '../settings/plan_gate.dart';
 
-class ProductDetailPage extends StatelessWidget {
+class ProductDetailPage extends StatefulWidget {
   final String productId;
 
   const ProductDetailPage({super.key, required this.productId});
+
+  @override
+  State<ProductDetailPage> createState() => _ProductDetailPageState();
+}
+
+class _ProductDetailPageState extends State<ProductDetailPage> {
+  /// The product as it is after goods came in. The one the page was opened
+  /// with has the old stock and price.
+  Product? _received;
+
+  /// Counts the intakes, to have the sections below load again.
+  int _intakes = 0;
+
+  Future<void> _receive(Product product) async {
+    final received =
+        await context.push<Product>('/stock/intake', extra: product);
+    if (received != null && mounted) {
+      setState(() {
+        _received = received;
+        _intakes++;
+      });
+    }
+  }
 
   String _formatPrice(double value) {
     return '${formatMoney(value)} TJS';
@@ -38,7 +63,7 @@ class ProductDetailPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final extra = GoRouterState.of(context).extra;
-    final product = extra is Product ? extra : null;
+    final product = _received ?? (extra is Product ? extra : null);
 
     if (product == null) {
       return Scaffold(
@@ -124,7 +149,7 @@ class ProductDetailPage extends StatelessWidget {
                       clipBehavior: Clip.antiAlias,
                       child: product.imageUrl != null
                           ? Image.network(
-                              product.imageUrl!,
+                              photoUrl(product.imageUrl!),
                               fit: BoxFit.contain,
                               errorBuilder: (_, _, _) =>
                                   const Center(child: Icon(Icons.image_outlined, size: 64, color: AppColors.disabled)),
@@ -243,6 +268,7 @@ class ProductDetailPage extends StatelessWidget {
                           return const SizedBox.shrink();
                         }
                         return _BatchProfitabilitySection(
+                          key: ValueKey(_intakes),
                           storeId: () {
                             final storeState = context.read<StoreBloc>().state;
                             return storeState is StoreLoaded
@@ -329,6 +355,7 @@ class ProductDetailPage extends StatelessWidget {
 
                     // Stock movements history
                     _StockMovementsSection(
+                      key: ValueKey(_intakes),
                       storeId: () {
                         final storeState = context.read<StoreBloc>().state;
                         return storeState is StoreLoaded
@@ -353,7 +380,7 @@ class ProductDetailPage extends StatelessWidget {
                 children: [
                   Expanded(
                     child: OutlinedButton.icon(
-                      onPressed: () => context.push('/stock/intake', extra: product),
+                      onPressed: () => _receive(product),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: AppColors.primary,
                         side: const BorderSide(color: AppColors.primary),
@@ -377,9 +404,9 @@ class ProductDetailPage extends StatelessWidget {
                           context,
                           message: l10n.snackProductAddedToCart(product.name),
                           actionLabel: l10n.snackActionGoToCheckout,
-                          onAction: () => context.go('/home'),
+                          onAction: () => context.go('/home', extra: HomeTab.till()),
                         );
-                        context.go('/home');
+                        context.go('/home', extra: HomeTab.till());
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.primary,
@@ -502,6 +529,7 @@ class _StockMovementsSection extends StatefulWidget {
   final String productId;
 
   const _StockMovementsSection({
+    super.key,
     required this.storeId,
     required this.productId,
   });
@@ -550,43 +578,18 @@ class _StockMovementsSectionState extends State<_StockMovementsSection> {
     }
   }
 
-  IconData _typeIcon(String type) {
-    switch (type.toUpperCase()) {
-      case 'IN':
-        return Icons.arrow_downward_rounded;
-      case 'OUT':
-        return Icons.arrow_upward_rounded;
-      case 'ADJUSTMENT':
-        return Icons.tune_rounded;
-      default:
-        return Icons.swap_vert_rounded;
-    }
-  }
-
-  Color _typeColor(String type) {
-    switch (type.toUpperCase()) {
-      case 'IN':
-        return AppColors.success;
-      case 'OUT':
-        return AppColors.error;
-      case 'ADJUSTMENT':
-        return AppColors.warning;
-      default:
-        return context.textSecondary;
-    }
-  }
-
-  String _typeLabel(String type) {
-    switch (type.toUpperCase()) {
-      case 'IN':
-        return AppLocalizations.of(context)!.intakeType;
-      case 'OUT':
-        return AppLocalizations.of(context)!.outflowType;
-      case 'ADJUSTMENT':
-        return AppLocalizations.of(context)!.adjustment;
-      default:
-        return type;
-    }
+  /// What happened, and by how much the stock changed. Only a correction and a
+  /// transfer say so by their sign: a sale of three is stored as 3.
+  ({String label, num change}) _describe(String type, num quantity) {
+    final l10n = AppLocalizations.of(context)!;
+    return switch (type) {
+      'PURCHASE' => (label: l10n.intakeType, change: quantity),
+      'SALE' => (label: l10n.movementSale, change: -quantity),
+      'RETURN' => (label: l10n.movementReturn, change: quantity),
+      'WRITE_OFF' => (label: l10n.writeOff, change: -quantity),
+      'TRANSFER' => (label: l10n.movementTransfer, change: quantity),
+      _ => (label: l10n.adjustment, change: quantity),
+    };
   }
 
   String _formatDate(String? dateStr) {
@@ -642,8 +645,9 @@ class _StockMovementsSectionState extends State<_StockMovementsSection> {
             ...List.generate(_movements.length, (i) {
               final m = _movements[i];
               final type = m['type'] as String? ?? '';
-              final quantity = m['quantity'] as num? ?? 0;
-              final note = m['note'] as String? ?? m['reason'] as String? ?? '';
+              final (:label, :change) = _describe(type, m['quantity'] as num? ?? 0);
+              final color = change < 0 ? AppColors.error : AppColors.success;
+              final note = m['notes'] as String? ?? '';
               final date = m['createdAt'] as String? ?? m['date'] as String?;
               return Column(
                 children: [
@@ -656,18 +660,22 @@ class _StockMovementsSectionState extends State<_StockMovementsSection> {
                           width: 32,
                           height: 32,
                           decoration: BoxDecoration(
-                            color: _typeColor(type).withValues(alpha: 0.12),
+                            color: color.withValues(alpha: 0.12),
                             shape: BoxShape.circle,
                           ),
-                          child: Icon(_typeIcon(type),
-                              size: 16, color: _typeColor(type)),
+                          child: Icon(
+                              change < 0
+                                  ? Icons.arrow_upward_rounded
+                                  : Icons.arrow_downward_rounded,
+                              size: 16,
+                              color: color),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(_typeLabel(type),
+                              Text(label,
                                   style: const TextStyle(
                                       fontSize: 13,
                                       fontWeight: FontWeight.w600)),
@@ -687,11 +695,11 @@ class _StockMovementsSectionState extends State<_StockMovementsSection> {
                           ),
                         ),
                         Text(
-                          '${type.toUpperCase() == 'OUT' ? '-' : '+'}$quantity',
+                          '${change > 0 ? '+' : ''}$change',
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
-                            color: _typeColor(type),
+                            color: color,
                           ),
                         ),
                       ],
@@ -715,6 +723,7 @@ class _BatchProfitabilitySection extends StatefulWidget {
   final String productId;
 
   const _BatchProfitabilitySection({
+    super.key,
     required this.storeId,
     required this.productId,
   });

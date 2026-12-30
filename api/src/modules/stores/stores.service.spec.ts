@@ -239,7 +239,8 @@ describe('StoresService', () => {
       } as any);
       const result = await service.getReceiptTemplate(created.id);
       expect(result).toMatchObject({
-        footer: 'Thank you for your purchase!',
+        // Empty means the app's own thanks, in the receipt's language.
+        footer: '',
         showLogo: true,
         showBarcode: true,
       });

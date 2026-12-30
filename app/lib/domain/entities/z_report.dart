@@ -20,6 +20,9 @@ class ZReport extends Equatable {
   final double openingCash;
   final double cashSalesAmount;
   final double cashReturns;
+
+  /// Debts customers paid in cash during the shift.
+  final double debtCollected;
   final double withdrawals;
   final double expectedCash;
   final double actualCash;
@@ -42,6 +45,7 @@ class ZReport extends Equatable {
     this.openingCash = 0,
     this.cashSalesAmount = 0,
     this.cashReturns = 0,
+    this.debtCollected = 0,
     this.withdrawals = 0,
     this.expectedCash = 0,
     this.actualCash = 0,
@@ -85,6 +89,7 @@ class ZReport extends Equatable {
       openingCash: (cashDrawer['opening'] as num?)?.toDouble() ?? 0,
       cashSalesAmount: (cashDrawer['cashSales'] as num?)?.toDouble() ?? 0,
       cashReturns: (cashDrawer['cashReturns'] as num?)?.toDouble() ?? 0,
+      debtCollected: (cashDrawer['debtCollected'] as num?)?.toDouble() ?? 0,
       withdrawals: (cashDrawer['withdrawals'] as num?)?.toDouble() ?? 0,
       expectedCash: (cashDrawer['expected'] as num?)?.toDouble() ?? 0,
       actualCash: (cashDrawer['actual'] as num?)?.toDouble() ?? 0,
@@ -102,5 +107,27 @@ class ZReport extends Equatable {
   }
 
   @override
-  List<Object?> get props => [staffName, openedAt, closedAt, salesTotal];
+  List<Object?> get props => [
+        staffName,
+        openedAt,
+        closedAt,
+        durationHours,
+        durationMinutes,
+        salesCount,
+        cashTotal,
+        cardTotal,
+        debtTotal,
+        salesTotal,
+        returnsCount,
+        returnsTotal,
+        openingCash,
+        cashSalesAmount,
+        cashReturns,
+        debtCollected,
+        withdrawals,
+        expectedCash,
+        actualCash,
+        difference,
+        topProducts,
+      ];
 }

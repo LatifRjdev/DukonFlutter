@@ -41,9 +41,7 @@ void main() {
       expect(a, equals(b));
     });
 
-    test(
-        'instances differing only by receivables, payables or nisabAmount '
-        'still compare equal (all three excluded from props)', () {
+    test('instances differing by receivables, payables or nisabAmount are not equal', () {
       const a = ZakatCalculation(
         stockValue: 1000,
         receivables: 200,
@@ -63,10 +61,7 @@ void main() {
         isAboveNisab: true,
       );
 
-      // NOTE: ZakatCalculation.props omits receivables/payables/nisabAmount,
-      // so this equality holds even though the breakdown values differ.
-      // Flagged in report as a possible bug — not fixed per task scope.
-      expect(a, equals(b));
+      expect(a, isNot(equals(b)));
     });
 
     test('instances differing by zakatDue are not equal', () {

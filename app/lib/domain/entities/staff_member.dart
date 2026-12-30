@@ -71,5 +71,21 @@ class StaffMember extends Equatable {
   }
 
   @override
-  List<Object?> get props => [id, storeId, name, role, invitePending, invite];
+  List<Object?> get props => [
+        id,
+        storeId,
+        userId,
+        name,
+        phone,
+        avatar,
+        role,
+        salary,
+        commission,
+        isActive,
+        isOnShift,
+        todaySales,
+        createdAt,
+        invitePending,
+        invite,
+      ];
 }

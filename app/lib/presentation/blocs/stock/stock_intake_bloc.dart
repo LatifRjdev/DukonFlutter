@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/errors/error_messages.dart';
+import '../../../domain/entities/product.dart';
 import '../../../domain/repositories/product_repository.dart';
 import '../../../domain/repositories/stock_repository.dart';
 import 'stock_intake_event.dart';
@@ -31,11 +32,7 @@ class StockIntakeBloc extends Bloc<StockIntakeEvent, StockIntakeState> {
     try {
       final product =
           await _productRepository.getProductByBarcode(event.storeId, event.barcode);
-      emit(state.copyWith(
-        selectedProduct: product,
-        unitCost: product.costPrice ?? 0,
-        isSearching: false,
-      ));
+      emit(_startedWith(product));
     } catch (e) {
       emit(state.copyWith(isSearching: false, error: mapErrorToAppMessage(e)));
     }
@@ -43,12 +40,18 @@ class StockIntakeBloc extends Bloc<StockIntakeEvent, StockIntakeState> {
 
   void _onSelectProduct(
       StockIntakeSelectProduct event, Emitter<StockIntakeState> emit) {
-    emit(state.copyWith(
-      selectedProduct: event.product,
-      unitCost: event.product.costPrice ?? 0,
-      error: null,
-    ));
+    emit(_startedWith(event.product));
   }
+
+  /// Nothing of an earlier intake is kept. The bloc outlives the page, and a
+  /// quantity the empty field does not show would be received unseen.
+  /// The supplier is chosen before the product when coming from their page, and
+  /// the page starts anew each time it is opened.
+  StockIntakeState _startedWith(Product product) => StockIntakeState(
+        supplier: state.supplier,
+        selectedProduct: product,
+        unitCost: product.costPrice ?? 0,
+      );
 
   void _onSetQuantity(StockIntakeSetQuantity event, Emitter<StockIntakeState> emit) {
     emit(state.copyWith(quantity: event.quantity, error: null));
@@ -89,9 +92,23 @@ class StockIntakeBloc extends Bloc<StockIntakeEvent, StockIntakeState> {
         state.selectedProduct!.id,
         data,
       );
-      emit(state.copyWith(isSubmitting: false, isSuccess: true));
+      emit(state.copyWith(
+        isSubmitting: false,
+        isSuccess: true,
+        selectedProduct:
+            await _received(event.storeId, state.selectedProduct!),
+      ));
     } catch (e) {
       emit(state.copyWith(isSubmitting: false, error: mapErrorToAppMessage(e)));
+    }
+  }
+
+  /// The product with its new stock, for the screens behind this one.
+  Future<Product> _received(String storeId, Product before) async {
+    try {
+      return await _productRepository.getProduct(storeId, before.id);
+    } catch (_) {
+      return before;
     }
   }
 

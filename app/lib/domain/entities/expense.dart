@@ -30,5 +30,18 @@ class Expense extends Equatable {
   });
 
   @override
-  List<Object?> get props => [id, storeId, category, amount, date];
+  List<Object?> get props => [
+        id,
+        storeId,
+        category,
+        amount,
+        description,
+        notes,
+        receiptUrl,
+        isRecurring,
+        recurringDay,
+        createdBy,
+        date,
+        createdAt,
+      ];
 }

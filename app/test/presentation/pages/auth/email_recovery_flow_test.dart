@@ -37,6 +37,9 @@ class _FakeAuthRepository implements AuthRepository {
   @override
   Future<void> sendOtp(String phone) => _answer('sendOtp $phone', null);
   @override
+  Future<void> verifyResetCode(String phone, String code) =>
+      _answer('check $phone $code', null);
+  @override
   Future<void> resetPassword(String phone, String code, String newPassword) =>
       _answer('reset $phone $code $newPassword', null);
   @override
@@ -190,7 +193,19 @@ void main() {
       expect(find.byType(OtpPage), findsNothing);
     });
 
-    testWidgets('should say that the code is wrong', (tester) async {
+    testWidgets('should not ask for a password when the code is wrong',
+        (tester) async {
+      await askForCode(tester);
+      repository.error = const ServerException('bad', statusCode: 400);
+      await enterOtp(tester, '000000');
+
+      expect(repository.calls.last, 'check +992901234567 000000');
+      expect(find.textContaining('Неверный код'), findsOneWidget);
+      expect(find.byType(CreatePasswordPage), findsNothing);
+      expect(find.byType(OtpPage), findsOneWidget);
+    });
+
+    testWidgets('should say that the code is no longer valid', (tester) async {
       await askForCode(tester);
       await enterOtp(tester, '123456');
       repository.error = const ServerException('bad', statusCode: 400);

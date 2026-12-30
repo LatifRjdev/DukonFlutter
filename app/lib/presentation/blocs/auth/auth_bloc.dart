@@ -35,6 +35,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<AuthSendOtpRequested>(_onSendOtpRequested);
     on<AuthVerifyOtpRequested>(_onVerifyOtpRequested);
     on<AuthForgotPasswordRequested>(_onForgotPasswordRequested);
+    on<AuthResetCodeCheckRequested>(_onResetCodeCheckRequested);
     on<AuthResetPasswordRequested>(_onResetPasswordRequested);
   }
 
@@ -217,17 +218,28 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     }
   }
 
+  Future<void> _onResetCodeCheckRequested(AuthResetCodeCheckRequested event, Emitter<AuthState> emit) async {
+    emit(AuthLoading());
+    try {
+      await _authRepository.verifyResetCode(event.phone, event.code);
+      emit(AuthResetCodeAccepted());
+    } catch (e) {
+      emit(AuthFailure(_mapResetError(e)));
+    }
+  }
+
+  AppMessage _mapResetError(Object error) =>
+      error is ServerException && error.statusCode == 400
+          ? AppMessage.wrongCode
+          : mapErrorToAppMessage(error);
+
   Future<void> _onResetPasswordRequested(AuthResetPasswordRequested event, Emitter<AuthState> emit) async {
     emit(AuthLoading());
     try {
       await _authRepository.resetPassword(event.phone, event.code, event.newPassword);
       emit(AuthPasswordResetSuccess());
-    } on ServerException catch (e) {
-      emit(AuthFailure(e.statusCode == 400
-          ? AppMessage.wrongCode
-          : mapErrorToAppMessage(e)));
     } catch (e) {
-      emit(AuthFailure(mapErrorToAppMessage(e)));
+      emit(AuthFailure(_mapResetError(e)));
     }
   }
 }

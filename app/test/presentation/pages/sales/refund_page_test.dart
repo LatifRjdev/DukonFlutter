@@ -237,7 +237,7 @@ void main() {
     expect(find.text('Bread'), findsNothing);
     await tester.tap(find.text('Milk'));
     await tester.pump();
-    expect(find.text('6,00 сом.'), findsOneWidget);
+    expect(find.text('6,00 TJS'), findsOneWidget);
   });
 
   testWidgets('should close when a second partial return leaves the status as is',

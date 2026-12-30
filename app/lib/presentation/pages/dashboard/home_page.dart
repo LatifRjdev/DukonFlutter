@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/router/home_tab.dart';
 import '../../blocs/store/store_bloc.dart';
 import '../../blocs/store/store_event.dart';
 import '../../blocs/store/store_permissions.dart';
 import '../../blocs/store/store_state.dart';
 import '../../widgets/common/app_bottom_nav_bar.dart';
+import '../../widgets/common/reload_on_reconnect.dart';
 import '../dashboard/dashboard_page.dart';
 import '../dashboard/more_page.dart';
 import '../product/product_list_page.dart';
@@ -14,16 +16,20 @@ import '../finance/finance_dashboard_page.dart';
 import 'cart_restore_prompt.dart';
 
 class HomePage extends StatefulWidget {
-  const HomePage({super.key});
+  /// The tab to open on. The first one when null.
+  final HomeTab? tab;
+
+  const HomePage({super.key, this.tab});
 
   @override
   State<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends State<HomePage> {
+class _HomePageState extends State<HomePage>
+    with ReloadOnReconnect {
   static const _financeTab = 3;
 
-  int _currentIndex = 0;
+  late int _currentIndex = widget.tab?.index ?? 0;
 
   // BUG #26: when the dashboard "Остатки на складе" tile is tapped we
   // switch to the products tab AND apply a preset filter. The preset
@@ -60,6 +66,18 @@ class _HomePageState extends State<HomePage> {
     });
   }
 
+  @override
+  void didUpdateWidget(covariant HomePage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final tab = widget.tab;
+    if (tab != null && !identical(tab, oldWidget.tab)) {
+      _currentIndex = tab.index;
+    }
+  }
+
+  @override
+  void onReconnected() => context.read<StoreBloc>().add(StoreLoadRequested());
+
   void _onTabChange(int index) {
     setState(() {
       _currentIndex = index;
@@ -74,12 +92,19 @@ class _HomePageState extends State<HomePage> {
     // owner taking the permission back.
     final index = !showFinance && _currentIndex == _financeTab ? 0 : _currentIndex;
 
+    // Something else may be open on top of the tabs.
+    final isOnTop = ModalRoute.of(context)?.isCurrent ?? true;
+
     final pages = [
       DashboardPage(
+        isActive: index == 0 && isOnTop,
         onTabChange: _onTabChange,
         onSwitchToProducts: _switchToProducts,
       ),
-      ProductListPage(initialFilter: _productsInitialFilter),
+      ProductListPage(
+        initialFilter: _productsInitialFilter,
+        isActive: index == 1,
+      ),
       const PosCheckoutPage(),
       // Every tab is built at once, so a hidden one would still load its data.
       showFinance ? const FinanceDashboardPage() : const SizedBox.shrink(),

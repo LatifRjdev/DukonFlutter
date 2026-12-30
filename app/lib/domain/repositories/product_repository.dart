@@ -1,7 +1,11 @@
 import '../entities/product.dart';
 
+/// What the listed products are worth, counted over all of them and not just
+/// the page. [cost] is null for whoever may not see purchase prices.
+typedef StockSummary = ({double value, double? cost});
+
 abstract class ProductRepository {
-  Future<({List<Product> data, int total, int totalPages})> getProducts(
+  Future<({List<Product> data, int total, int totalPages, StockSummary? summary})> getProducts(
     String storeId, {
     int page = 1,
     int limit = 20,
@@ -9,6 +13,9 @@ abstract class ProductRepository {
     String? categoryId,
     bool? inStock,
     bool? lowStock,
+
+    /// `in`, `low`, `out` or `attention` (low or out).
+    String? stock,
     String? sortBy,
     String? sortOrder,
   });
@@ -20,6 +27,9 @@ abstract class ProductRepository {
   Future<Product> createProduct(String storeId, Map<String, dynamic> data);
 
   Future<Product> updateProduct(String storeId, String id, Map<String, dynamic> data);
+
+  /// Replaces the photo of a product. Needs the network.
+  Future<void> uploadPhoto(String storeId, String id, String filePath);
 
   Future<void> deleteProduct(String storeId, String id);
 

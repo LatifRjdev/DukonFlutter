@@ -93,6 +93,7 @@ class CheckoutState extends Equatable {
         paymentMethod,
         paidAmount,
         customerId,
+        customerName,
         redemptionPoints,
         birthdayDiscount,
         dueDate,

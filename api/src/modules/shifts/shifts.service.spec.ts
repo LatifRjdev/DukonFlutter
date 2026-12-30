@@ -157,6 +157,9 @@ function makePrismaFake() {
     saleItem: {
       groupBy: jest.fn(async () => []),
     },
+    debtPayment: {
+      aggregate: jest.fn(async () => ({ _sum: { amount: null } })),
+    },
   };
   return fake;
 }

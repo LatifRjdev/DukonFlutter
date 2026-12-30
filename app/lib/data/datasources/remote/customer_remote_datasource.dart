@@ -6,11 +6,12 @@ import '../../../core/network/dio_client.dart';
 import '../../../domain/entities/customer.dart';
 
 abstract class CustomerRemoteDatasource {
-  Future<({List<Customer> data, int total, int totalPages})> getCustomers(
+  Future<({List<Customer> data, int total, int totalPages, double? totalDebt})> getCustomers(
     String storeId, {
     int page = 1,
     int limit = 20,
     String? search,
+    String? filter,
   });
 
   Future<Customer> getCustomer(String storeId, String id);
@@ -30,11 +31,12 @@ class CustomerRemoteDatasourceImpl implements CustomerRemoteDatasource {
       : _dioClient = dioClient;
 
   @override
-  Future<({List<Customer> data, int total, int totalPages})> getCustomers(
+  Future<({List<Customer> data, int total, int totalPages, double? totalDebt})> getCustomers(
     String storeId, {
     int page = 1,
     int limit = 20,
     String? search,
+    String? filter,
   }) async {
     try {
       final response = await _dioClient.get(
@@ -43,6 +45,7 @@ class CustomerRemoteDatasourceImpl implements CustomerRemoteDatasource {
           'page': page,
           'limit': limit,
           if (search != null && search.isNotEmpty) 'search': search,
+          'filter': ?filter,
         },
       );
 
@@ -52,6 +55,7 @@ class CustomerRemoteDatasourceImpl implements CustomerRemoteDatasource {
         data: decoded.items,
         total: decoded.total,
         totalPages: decoded.totalPages,
+        totalDebt: listSummary(response.data, 'debt'),
       );
     } on DioException catch (e) {
       throw _handleDioError(e);

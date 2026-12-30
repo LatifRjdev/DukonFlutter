@@ -96,6 +96,27 @@ void main() {
       );
     });
 
+    blocTest<PrinterBloc, PrinterState>(
+      'should say that nothing was found, until the next search',
+      setUp: () {
+        var searches = 0;
+        when(() => printerService.scanDevices())
+            .thenAnswer((_) async => searches++ == 0 ? [] : [deviceA]);
+      },
+      build: () => PrinterBloc(printerService: printerService),
+      act: (bloc) async {
+        bloc.add(PrinterScanRequested());
+        await Future<void>.delayed(Duration.zero);
+        bloc.add(PrinterScanRequested());
+      },
+      expect: () => [
+        predicate<PrinterState>((s) => s.isScanning && !s.nothingFound),
+        predicate<PrinterState>((s) => !s.isScanning && s.nothingFound),
+        predicate<PrinterState>((s) => s.isScanning && !s.nothingFound),
+        predicate<PrinterState>((s) => !s.isScanning && !s.nothingFound),
+      ],
+    );
+
     group('PrinterConnectRequested', () {
       blocTest<PrinterBloc, PrinterState>(
         'sets connectedDevice and success message when connect succeeds',

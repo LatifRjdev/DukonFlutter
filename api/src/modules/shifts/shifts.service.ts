@@ -8,7 +8,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { OMIT_PAY } from '../staff/staff-pay';
 import { OpenShiftDto } from './dto/open-shift.dto';
 import { CloseShiftDto } from './dto/close-shift.dto';
-import { Prisma } from '@prisma/client';
+import { Prisma, Shift } from '@prisma/client';
 import { closedShiftFigures, computeShiftTotals } from './shift-totals';
 
 @Injectable()
@@ -32,6 +32,25 @@ export class ShiftsService {
     }
 
     return staff.id;
+  }
+
+  /**
+   * The figures of a shift are stored when it closes. Until then its columns
+   * hold zeros, so what it has sold so far is worked out here.
+   */
+  private async withTotals<T extends Shift>(shift: T): Promise<T> {
+    if (shift.status !== 'OPEN') return shift;
+    const soFar = await computeShiftTotals(this.prisma, shift);
+    return {
+      ...shift,
+      salesTotal: soFar.salesTotal,
+      salesCount: soFar.salesCount,
+      cashSales: soFar.cashSales,
+      cardSales: soFar.cardSales,
+      debtSales: soFar.debtSales,
+      debtCollected: soFar.debtCollected,
+      expectedCash: soFar.expectedCash,
+    };
   }
 
   async openShift(storeId: string, userId: string, dto: OpenShiftDto) {
@@ -100,13 +119,18 @@ export class ShiftsService {
       }
 
       const closingCash = new Prisma.Decimal(dto.closingCash);
+      const cashWithdrawals =
+        dto.cashWithdrawals === undefined
+          ? shift.cashWithdrawals
+          : new Prisma.Decimal(dto.cashWithdrawals);
       return tx.shift.update({
         where: { id: shiftId },
         data: {
           ...closedShiftFigures(
-            await computeShiftTotals(tx, shift),
+            await computeShiftTotals(tx, { ...shift, cashWithdrawals }),
             closingCash,
           ),
+          cashWithdrawals,
           closedAt: new Date(),
           closingCash,
           status: 'CLOSED',
@@ -138,7 +162,7 @@ export class ShiftsService {
       throw new NotFoundException('No active shift found');
     }
 
-    return shift;
+    return this.withTotals(shift);
   }
 
   async findAll(
@@ -181,7 +205,13 @@ export class ShiftsService {
       this.prisma.shift.count({ where }),
     ]);
 
-    return { data, total, page, limit, totalPages: Math.ceil(total / limit) };
+    return {
+      data: await Promise.all(data.map((shift) => this.withTotals(shift))),
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit),
+    };
   }
 
   async findOne(storeId: string, shiftId: string) {
@@ -199,7 +229,7 @@ export class ShiftsService {
       throw new NotFoundException('Shift not found');
     }
 
-    return shift;
+    return this.withTotals(shift);
   }
 
   async getZReport(storeId: string, shiftId: string) {
@@ -230,8 +260,10 @@ export class ShiftsService {
             debtSales: shift.debtSales,
             returnsTotal: shift.returnsTotal,
             returnsCount: shift.returnsCount,
+            debtCollected: shift.debtCollected,
             cashReturns: shift.openingCash
               .add(shift.cashSales)
+              .add(shift.debtCollected)
               .sub(shift.cashWithdrawals)
               .sub(shift.expectedCash),
             expectedCash: shift.expectedCash,
@@ -275,6 +307,7 @@ export class ShiftsService {
         opening: shift.openingCash,
         cashSales: totals.cashSales,
         cashReturns: totals.cashReturns,
+        debtCollected: totals.debtCollected,
         withdrawals: shift.cashWithdrawals,
         expected: totals.expectedCash,
         actual: shift.closingCash,

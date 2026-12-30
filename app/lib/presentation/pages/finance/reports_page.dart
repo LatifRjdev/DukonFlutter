@@ -14,9 +14,11 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/theme_extensions.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/constants/api_endpoints.dart';
+import '../../../core/network/api_list_response.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../core/errors/error_messages.dart';
 import '../../../core/errors/exceptions.dart';
+import '../../../core/services/pdf_theme.dart';
 import '../../../injection.dart';
 import '../../widgets/common/app_snackbar.dart';
 import '../../blocs/store/store_bloc.dart';
@@ -25,6 +27,7 @@ import '../../blocs/subscription/subscription_bloc.dart';
 import '../../blocs/subscription/subscription_state.dart';
 import '../../l10n/app_message_l10n.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
+import '../../l10n/count_words_l10n.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Data models (local to this file)
@@ -42,11 +45,18 @@ class _SalesRow {
     required this.avgCheck,
   });
   factory _SalesRow.fromJson(Map<String, dynamic> j) => _SalesRow(
-    date: j['date'] as String? ?? '',
+    date: _day(j['date'] as String? ?? ''),
     count: (j['count'] as num?)?.toInt() ?? 0,
     revenue: (j['revenue'] as num?)?.toDouble() ?? 0,
     avgCheck: (j['avgCheck'] as num?)?.toDouble() ?? 0,
   );
+
+  /// The server names a day by its midnight in UTC. That is a calendar day,
+  /// not a moment, so it is not moved to the time zone of the phone.
+  static String _day(String iso) {
+    final day = DateTime.tryParse(iso);
+    return day == null ? iso : DateFormat('dd.MM.yyyy').format(day);
+  }
 }
 
 class _TopProduct {
@@ -120,13 +130,18 @@ class _ProductItem {
     required this.revenue,
     required this.isDead,
   });
-  factory _ProductItem.fromJson(Map<String, dynamic> j, {bool dead = false}) =>
-      _ProductItem(
-        name: j['name'] as String? ?? '',
-        qty: (j['qty'] as num?)?.toInt() ?? 0,
-        revenue: (j['revenue'] as num?)?.toDouble() ?? 0,
-        isDead: dead,
-      );
+  factory _ProductItem.sold(Map<String, dynamic> j) => _ProductItem(
+    name: j['productName'] as String? ?? '',
+    qty: (j['totalQty'] as num?)?.toInt() ?? 0,
+    revenue: (j['totalRevenue'] as num?)?.toDouble() ?? 0,
+    isDead: false,
+  );
+  factory _ProductItem.unsold(Map<String, dynamic> j) => _ProductItem(
+    name: j['name'] as String? ?? '',
+    qty: (j['quantity'] as num?)?.toInt() ?? 0,
+    revenue: 0,
+    isDead: true,
+  );
 }
 
 class _ProductsData {
@@ -152,7 +167,7 @@ class _StaffRow {
     required this.avgCheck,
   });
   factory _StaffRow.fromJson(Map<String, dynamic> j) => _StaffRow(
-    name: j['name'] as String? ?? '',
+    name: j['staffName'] as String? ?? '',
     salesCount: (j['salesCount'] as num?)?.toInt() ?? 0,
     totalRevenue: (j['totalRevenue'] as num?)?.toDouble() ?? 0,
     avgCheck: (j['avgCheck'] as num?)?.toDouble() ?? 0,
@@ -299,22 +314,27 @@ class _ReportsPageState extends State<ReportsPage>
       _expensesError = null;
     });
     try {
-      final resp = await _dio.get<Map<String, dynamic>>(
-        ApiEndpoints.expenses(id),
-        queryParameters: {
-          'startDate': _fmt(_from),
-          'endDate': _fmt(_to),
-          'limit': '200',
-        },
-      );
-      final body = resp.data ?? {};
-      final items = (body['data'] as List?)?.cast<Map<String, dynamic>>() ?? [];
       final grouped = <String, double>{};
-      for (final item in items) {
-        final cat = item['category'] as String? ?? 'OTHER';
-        final amount = (item['amount'] as num?)?.toDouble() ?? 0;
-        grouped[cat] = (grouped[cat] ?? 0) + amount;
-      }
+      var page = 1;
+      var totalPages = 1;
+      do {
+        final resp = await _dio.get<Map<String, dynamic>>(
+          ApiEndpoints.expenses(id),
+          queryParameters: {
+            'startDate': _fmt(_from),
+            'endDate': _fmt(_to),
+            'page': '$page',
+            'limit': '200',
+          },
+        );
+        final answer = ApiListResponse.decode(resp.data, (json) => json);
+        for (final item in answer.items) {
+          final cat = item['category'] as String? ?? 'OTHER';
+          final amount = (item['amount'] as num?)?.toDouble() ?? 0;
+          grouped[cat] = (grouped[cat] ?? 0) + amount;
+        }
+        totalPages = answer.totalPages;
+      } while (page++ < totalPages);
       final cats =
           grouped.entries
               .map(
@@ -379,16 +399,14 @@ class _ReportsPageState extends State<ReportsPage>
       );
       final body = resp.data ?? {};
       final topJson =
-          (body['topSellers'] as List?)?.cast<Map<String, dynamic>>() ?? [];
+          (body['topByRevenue'] as List?)?.cast<Map<String, dynamic>>() ?? [];
       final deadJson =
           (body['deadStock'] as List?)?.cast<Map<String, dynamic>>() ?? [];
-      final stockValue = (body['stockValue'] as num?)?.toDouble() ?? 0;
+      final stockValue = (body['totalStockValue'] as num?)?.toDouble() ?? 0;
       setState(() {
         _productsData = _ProductsData(
-          topSellers: topJson.map((j) => _ProductItem.fromJson(j)).toList(),
-          deadStock: deadJson
-              .map((j) => _ProductItem.fromJson(j, dead: true))
-              .toList(),
+          topSellers: topJson.map(_ProductItem.sold).toList(),
+          deadStock: deadJson.map(_ProductItem.unsold).toList(),
           stockValue: stockValue,
         );
       });
@@ -412,7 +430,7 @@ class _ReportsPageState extends State<ReportsPage>
         queryParameters: {'from': _fmt(_from), 'to': _fmt(_to)},
       );
       final body = resp.data ?? {};
-      final rows = (body['staff'] as List?)?.cast<Map<String, dynamic>>() ?? [];
+      final rows = (body['byStaff'] as List?)?.cast<Map<String, dynamic>>() ?? [];
       setState(() => _staffRows = rows.map(_StaffRow.fromJson).toList());
     } catch (e) {
       setState(() => _staffError = _errMsg(e));
@@ -591,35 +609,29 @@ class _ReportsPageState extends State<ReportsPage>
     final l10n = AppLocalizations.of(
       context,
     )!; // capture BEFORE the pw.Page closure — its own `context` param shadows BuildContext
-    final doc = pw.Document();
     final tabName = _tabName(_tabController.index);
     final period = '${_fmtDate(_from)} — ${_fmtDate(_to)}';
 
+    final content = _buildPdfContent(l10n);
+    final doc = pw.Document(theme: await loadPdfTheme());
     doc.addPage(
-      pw.Page(
+      pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
-        build: (pw.Context context) {
-          return pw.Column(
-            crossAxisAlignment: pw.CrossAxisAlignment.start,
-            children: [
-              pw.Text(
-                'DukonPro — $tabName',
-                style: pw.TextStyle(
-                  fontSize: 20,
-                  fontWeight: pw.FontWeight.bold,
-                ),
-              ),
-              pw.SizedBox(height: 8),
-              pw.Text(
-                l10n.reportsPdfPeriodLabel(period),
-                style: const pw.TextStyle(fontSize: 12),
-              ),
-              pw.Divider(),
-              pw.SizedBox(height: 8),
-              ..._buildPdfContent(l10n),
-            ],
-          );
-        },
+        maxPages: 500,
+        build: (_) => [
+          pw.Text(
+            'DukonPro — $tabName',
+            style: pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold),
+          ),
+          pw.SizedBox(height: 8),
+          pw.Text(
+            l10n.reportsPdfPeriodLabel(period),
+            style: const pw.TextStyle(fontSize: 12),
+          ),
+          pw.Divider(),
+          pw.SizedBox(height: 8),
+          ...content,
+        ],
       ),
     );
 
@@ -2032,7 +2044,8 @@ class _StaffTab extends StatelessWidget {
                   touchTooltipData: BarTouchTooltipData(
                     getTooltipItem: (group, groupIndex, rod, rodIndex) =>
                         BarTooltipItem(
-                          l10n.reportsSalesCountTooltip('${rod.toY.toInt()}'),
+                          l10n.reportsSalesCountTooltip('${rod.toY.toInt()}',
+                              saleWord(l10n, rod.toY.toInt())),
                           TextStyle(
                             color: context.onPrimary,
                             fontFamily: 'Inter',

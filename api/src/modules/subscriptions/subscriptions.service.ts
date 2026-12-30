@@ -19,6 +19,7 @@ import { ExtendSubscriptionDto } from './dto/extend-subscription.dto';
 import { SetDiscountDto } from './dto/set-discount.dto';
 import { AdminManualPaymentDto } from './dto/admin-manual-payment.dto';
 import * as Sentry from '@sentry/nestjs';
+import { paymentDetails } from './payment-details';
 import { PLAN_FEATURE_FLAGS, discountedPrice, toPlanView } from './plan-view';
 
 const PLAN_HIERARCHY: Record<string, number> = {
@@ -234,6 +235,7 @@ export class SubscriptionsService implements OnModuleInit {
       limits,
       availablePlans,
       calculatedPrice: currentView ? currentView.price : 0,
+      paymentDetails: paymentDetails(),
     };
   }
 

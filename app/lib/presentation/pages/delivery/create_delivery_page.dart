@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/utils/money.dart';
 import '../../../core/errors/app_message.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/theme_extensions.dart';
@@ -22,10 +23,17 @@ class _Sale {
   // number as `receiptNo`, not `orderNumber` — that field doesn't exist on
   // the backend at all, so this always fell through to the raw-UUID
   // fallback (found during the 2026-09-21 manual QA pass, Section 14).
-  factory _Sale.fromJson(Map<String, dynamic> j) => _Sale(
-        id: j['id'] as String,
-        label: j['receiptNo'] as String? ?? '#${j['id']}',
-      );
+  factory _Sale.fromJson(Map<String, dynamic> j) {
+    final total = (j['total'] as num?)?.toDouble();
+    return _Sale(
+      id: j['id'] as String,
+      label: [
+        j['receiptNo'] as String? ?? '#${j['id']}',
+        ?(j['customer'] as Map<String, dynamic>?)?['name'] as String?,
+        if (total != null) '${formatMoney(total)} TJS',
+      ].join(' · '),
+    );
+  }
 }
 
 class _StaffMember {
@@ -262,7 +270,9 @@ class _CreateViewState extends State<_CreateView> {
                           hint: Text(l10n.snackSelectOrder,
                               style: TextStyle(color: context.textMuted)),
                           items: sales
-                              .map((s) => DropdownMenuItem(value: s.id, child: Text(s.label)))
+                              .map((s) => DropdownMenuItem(
+                                  value: s.id,
+                                  child: Text(s.label, overflow: TextOverflow.ellipsis)))
                               .toList(),
                           onChanged: isSubmitting
                               ? null

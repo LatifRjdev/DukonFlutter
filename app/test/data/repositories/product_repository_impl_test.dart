@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'package:dukonpro/core/errors/exceptions.dart';
 import 'package:dukonpro/core/network/network_info.dart';
 import 'package:dukonpro/data/datasources/local/product_local_datasource.dart';
 import 'package:dukonpro/data/datasources/remote/product_remote_datasource.dart';
@@ -101,6 +102,7 @@ void main() {
             data: remoteProducts,
             total: 2,
             totalPages: 1,
+            summary: null,
           ));
 
       final result = await repo.getProducts('store-1');
@@ -109,6 +111,55 @@ void main() {
       expect(result.total, 2);
       // First page with no filter must populate local cache for offline reads.
       verify(() => local.saveProducts(remoteProducts)).called(1);
+    });
+
+    test('getProducts searches the saved products when offline', () async {
+      Product named(String id, String name, {int quantity = 5}) => Product(
+            id: id,
+            storeId: 'store-1',
+            name: name,
+            barcode: '478$id',
+            sellPrice: 1,
+            quantity: quantity,
+            minQuantity: 2,
+            createdAt: DateTime(2026),
+          );
+      when(() => network.isConnected).thenAnswer((_) async => false);
+      when(() => local.getProducts('store-1')).thenAnswer((_) async => [
+            named('1', 'Сахар'),
+            named('2', 'Соль', quantity: 0),
+            named('3', 'Чай', quantity: 1),
+          ]);
+
+      Future<List<String>> names({String? search, String? stock}) async =>
+          (await repo.getProducts('store-1', search: search, stock: stock))
+              .data
+              .map((p) => p.name)
+              .toList();
+
+      expect(await names(search: 'сах'), ['Сахар']);
+      expect(await names(search: '4783'), ['Чай']);
+      expect(await names(stock: 'attention'), ['Соль', 'Чай']);
+      expect(await names(stock: 'in'), ['Сахар', 'Чай']);
+    });
+
+    test('getProducts saves every page of the catalogue but no filtered one',
+        () async {
+      when(() => network.isConnected).thenAnswer((_) async => true);
+      when(() => remote.getProducts('store-1',
+          page: any(named: 'page'),
+          stock: any(named: 'stock'))).thenAnswer((_) async => (
+            data: [mkProduct(id: 'p21')],
+            total: 21,
+            totalPages: 2,
+            summary: null,
+          ));
+
+      await repo.getProducts('store-1', stock: 'out');
+      verifyNever(() => local.saveProducts(any()));
+
+      await repo.getProducts('store-1', page: 2);
+      verify(() => local.saveProducts(any())).called(1);
     });
 
     test('createProduct enqueues sync queue item with composite id when offline',
@@ -134,6 +185,31 @@ void main() {
             payload: any(named: 'payload'),
           )).captured;
       expect(captured.single, startsWith('store-1:temp_'));
+    });
+
+    test('should mark what waits for the network, new or edited', () async {
+      when(() => network.isConnected).thenAnswer((_) async => false);
+      when(() => local.getProduct('p1')).thenAnswer((_) async => mkProduct());
+
+      final created = await repo.createProduct('store-1', {'name': 'Чай'});
+      final edited =
+          await repo.updateProduct('store-1', 'p1', {'sellPrice': 20});
+
+      expect([created.isPending, edited.isPending], [true, true]);
+      // Seen at once, and nothing else of it is lost.
+      expect([edited.name, edited.sellPrice], ['Apple', 20.0]);
+      verify(() => local.saveProduct(edited)).called(1);
+    });
+
+    test('should keep every field when the network fails half-way', () async {
+      when(() => network.isConnected).thenAnswer((_) async => true);
+      when(() => remote.createProduct(any(), any()))
+          .thenThrow(const NetworkException());
+
+      final created = await repo.createProduct(
+          'store-1', {'name': 'Чай', 'barcode': '111', 'quantity': 4});
+
+      expect([created.barcode, created.quantity], ['111', 4]);
     });
 
     test('createProduct posts to remote when online and caches result', () async {

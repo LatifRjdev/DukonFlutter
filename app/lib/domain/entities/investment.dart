@@ -30,7 +30,20 @@ class Investment extends Equatable {
   });
 
   @override
-  List<Object?> get props => [id, storeId, name, amount, status];
+  List<Object?> get props => [
+        id,
+        storeId,
+        name,
+        description,
+        amount,
+        returnAmount,
+        investorName,
+        investorPhone,
+        status,
+        startDate,
+        endDate,
+        createdAt,
+      ];
 }
 
 class InvestmentSummary extends Equatable {
@@ -53,5 +66,13 @@ class InvestmentSummary extends Equatable {
   });
 
   @override
-  List<Object?> get props => [totalAmount, totalCount, activeCount];
+  List<Object?> get props => [
+        totalAmount,
+        totalCount,
+        activeAmount,
+        activeCount,
+        completedAmount,
+        completedReturnAmount,
+        completedCount,
+      ];
 }

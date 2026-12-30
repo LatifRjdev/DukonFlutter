@@ -84,8 +84,7 @@ void main() {
       expect(investment.endDate, isNull);
     });
 
-    test('two instances with identical id/storeId/name/amount/status are '
-        'equal (Equatable compares props only)', () {
+    test('two instances with identical fields are equal', () {
       final a = buildInvestment();
       final b = buildInvestment();
 
@@ -93,9 +92,7 @@ void main() {
       expect(a.hashCode, equals(b.hashCode));
     });
 
-    test('instances differing only in fields outside props are still '
-        'considered equal — description/investorName/investorPhone/'
-        'returnAmount/dates are NOT part of equality', () {
+    test('instances differing in description, investor or dates are not equal', () {
       final a = buildInvestment(
         description: 'Refrigeration unit',
         investorName: 'Ali',
@@ -115,7 +112,7 @@ void main() {
         createdAt: DateTime.utc(2020, 5, 5),
       );
 
-      expect(a, equals(b));
+      expect(a, isNot(equals(b)));
     });
 
     test('instances differ when id differs', () {
@@ -152,19 +149,6 @@ void main() {
 
       expect(a, isNot(equals(b)));
     });
-
-    test('props contains exactly id, storeId, name, amount, status', () {
-      final investment = buildInvestment();
-
-      expect(investment.props, [
-        investment.id,
-        investment.storeId,
-        investment.name,
-        investment.amount,
-        investment.status,
-      ]);
-      expect(investment.props.length, 5);
-    });
   });
 
   group('InvestmentSummary', () {
@@ -188,8 +172,7 @@ void main() {
       expect(summary.completedCount, 1);
     });
 
-    test('two instances with identical totalAmount/totalCount/activeCount '
-        'are equal (Equatable compares props only)', () {
+    test('instances differ when the amounts by status differ', () {
       const a = InvestmentSummary(
         totalAmount: 6200,
         totalCount: 2,
@@ -202,7 +185,6 @@ void main() {
       const b = InvestmentSummary(
         totalAmount: 6200,
         totalCount: 2,
-        // Deliberately different values for fields NOT in props.
         activeAmount: 999,
         activeCount: 1,
         completedAmount: 0,
@@ -210,7 +192,7 @@ void main() {
         completedCount: 0,
       );
 
-      expect(a, equals(b));
+      expect(a, isNot(equals(b)));
     });
 
     test('instances differ when totalAmount differs', () {
@@ -280,15 +262,6 @@ void main() {
       );
 
       expect(a, isNot(equals(b)));
-    });
-
-    test('props contains exactly totalAmount, totalCount, activeCount', () {
-      expect(summary.props, [
-        summary.totalAmount,
-        summary.totalCount,
-        summary.activeCount,
-      ]);
-      expect(summary.props.length, 3);
     });
   });
 }

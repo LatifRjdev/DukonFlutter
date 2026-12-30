@@ -10,12 +10,17 @@ import '../../../core/theme/theme_extensions.dart';
 import '../../../core/constants/enums.dart';
 import '../../../core/router/route_names.dart';
 import '../../../core/theme/app_shadows.dart';
+import '../../../core/utils/photo_url.dart';
 import '../../widgets/common/app_chip.dart';
 import '../../widgets/common/app_empty_state.dart';
 import '../../widgets/common/app_error_widget.dart';
+import '../../widgets/common/list_end.dart';
+import '../../widgets/common/reload_on_reconnect.dart';
+import '../../../domain/entities/category.dart';
 import '../../../domain/entities/product.dart';
 import '../../blocs/category/category_bloc.dart';
 import '../../blocs/category/category_event.dart';
+import '../../blocs/category/category_state.dart';
 import '../../blocs/product/product_list_bloc.dart';
 import '../../blocs/product/product_list_event.dart';
 import '../../blocs/product/product_list_state.dart';
@@ -37,16 +42,20 @@ class ProductListPage extends StatefulWidget {
   // bottom-nav passes nothing and we default to `all` (no behaviour
   // change for the existing flow).
   final String? initialFilter;
-  const ProductListPage({super.key, this.initialFilter});
+
+  /// Whether this tab is the one on screen.
+  final bool isActive;
+  const ProductListPage({super.key, this.initialFilter, this.isActive = true});
 
   @override
   State<ProductListPage> createState() => _ProductListPageState();
 }
 
-class _ProductListPageState extends State<ProductListPage> {
+class _ProductListPageState extends State<ProductListPage>
+    with ReloadOnReconnect {
   final _searchController = TextEditingController();
   late _StockFilter _stockFilter;
-  bool _showFilters = false;
+  Category? _category;
 
   @override
   void initState() {
@@ -56,6 +65,9 @@ class _ProductListPageState extends State<ProductListPage> {
         : _StockFilter.all;
     _loadData();
   }
+
+  @override
+  void onReconnected() => _loadData();
 
   @override
   void didUpdateWidget(covariant ProductListPage oldWidget) {
@@ -69,34 +81,118 @@ class _ProductListPageState extends State<ProductListPage> {
     // and the user never sees the preset chip applied.
     if (widget.initialFilter != oldWidget.initialFilter &&
         widget.initialFilter == 'attention') {
-      setState(() => _stockFilter = _StockFilter.attention);
+      _selectStock(_StockFilter.attention);
+    } else if (widget.isActive &&
+        !oldWidget.isActive &&
+        !_isOwnList(context.read<ProductListBloc>().state)) {
+      _loadProducts();
     }
   }
+
+  String? get _stock => switch (_stockFilter) {
+        _StockFilter.all => null,
+        _StockFilter.inStock => 'in',
+        _StockFilter.lowStock => 'low',
+        _StockFilter.outOfStock => 'out',
+        // Union of lowStock + outOfStock — anything that needs replenishment.
+        _StockFilter.attention => 'attention',
+      };
 
   void _loadData() {
     final storeState = context.read<StoreBloc>().state;
     if (storeState is StoreLoaded && storeState.selectedStore != null) {
       final storeId = storeState.selectedStore!.id;
-      context.read<ProductListBloc>().add(ProductListLoadRequested(storeId: storeId));
       context.read<CategoryBloc>().add(CategoryLoadRequested(storeId));
+      _loadProducts();
     }
   }
 
-  List<Product> _filterByStock(List<Product> products) {
-    switch (_stockFilter) {
-      case _StockFilter.all:
-        return products;
-      case _StockFilter.inStock:
-        return products.where((p) => p.quantity > p.minQuantity).toList();
-      case _StockFilter.lowStock:
-        return products.where((p) => p.isLowStock).toList();
-      case _StockFilter.outOfStock:
-        return products.where((p) => p.isOutOfStock).toList();
-      case _StockFilter.attention:
-        // Union of lowStock + outOfStock — anything that needs replenishment.
-        return products.where((p) => p.isLowStock || p.isOutOfStock).toList();
+  void _loadProducts() {
+    final storeState = context.read<StoreBloc>().state;
+    if (storeState is StoreLoaded && storeState.selectedStore != null) {
+      final search = _searchController.text.trim();
+      context.read<ProductListBloc>().add(ProductListLoadRequested(
+            storeId: storeState.selectedStore!.id,
+            search: search.isEmpty ? null : search,
+            categoryId: _category?.id,
+            stock: _stock,
+          ));
     }
   }
+
+  void _selectCategory(Category? category) {
+    setState(() => _category = category);
+    _loadProducts();
+  }
+
+  Future<void> _showFilters() async {
+    final l10n = AppLocalizations.of(context)!;
+    final categoryBloc = context.read<CategoryBloc>();
+    final chosen = await showModalBottomSheet<({Category? category})>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheet) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(sheet).size.height * 0.7,
+          ),
+          child: BlocBuilder<CategoryBloc, CategoryState>(
+            bloc: categoryBloc,
+            builder: (_, state) => ListView(
+              shrinkWrap: true,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                  child: Text(
+                    l10n.category,
+                    style: const TextStyle(
+                        fontSize: 18, fontWeight: FontWeight.w600),
+                  ),
+                ),
+                for (final category in <Category?>[
+                  null,
+                  if (state is CategoryLoaded) ...state.categories,
+                ])
+                  ListTile(
+                    title: Text(category?.name ?? l10n.all),
+                    selected: category?.id == _category?.id,
+                    trailing: category?.id == _category?.id
+                        ? const Icon(Icons.check)
+                        : null,
+                    onTap: () =>
+                        Navigator.pop(sheet, (category: category)),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    if (chosen != null && mounted) _selectCategory(chosen.category);
+  }
+
+  Future<void> _import() async {
+    final storeState = context.read<StoreBloc>().state;
+    await context.push(
+      '/products/import',
+      extra: storeState is StoreLoaded ? storeState.selectedStore?.id ?? '' : '',
+    );
+    // It adds categories as well as products.
+    if (mounted) _loadData();
+  }
+
+  void _selectStock(_StockFilter filter) {
+    setState(() => _stockFilter = filter);
+    _loadProducts();
+  }
+
+  /// The till and stock intake search through the same bloc, so what it holds
+  /// may be their results.
+  bool _isOwnList(ProductListState state) =>
+      state is! ProductListLoaded ||
+      (state.stock == _stock &&
+          state.categoryId == _category?.id &&
+          (state.search ?? '').trim() == _searchController.text.trim());
 
   String _formatPrice(double value) {
     return '${formatMoney(value)} TJS';
@@ -128,6 +224,8 @@ class _ProductListPageState extends State<ProductListPage> {
           (prev is StoreLoaded ? prev.selectedStore?.id : null) !=
           (curr is StoreLoaded ? curr.selectedStore?.id : null),
       listener: (context, state) {
+        // A category belongs to one shop.
+        setState(() => _category = null);
         if (state is StoreLoaded && state.selectedStore != null) {
           // Deferred to the end of the frame on purpose. The store-scoped
           // BlocProviders in app.dart are keyed by store id, so ProductList/
@@ -160,11 +258,7 @@ class _ProductListPageState extends State<ProductListPage> {
                       if (value == 'categories') {
                         context.push('/categories');
                       } else if (value == 'import') {
-                        final storeState = context.read<StoreBloc>().state;
-                        final storeId = storeState is StoreLoaded
-                            ? storeState.selectedStore?.id ?? ''
-                            : '';
-                        context.push('/products/import', extra: storeId);
+                        _import();
                       }
                     },
                     itemBuilder: (context) => [
@@ -199,7 +293,7 @@ class _ProductListPageState extends State<ProductListPage> {
                 child: TextField(
                   controller: _searchController,
                   onChanged: (query) {
-                    context.read<ProductListBloc>().add(ProductListSearchChanged(query));
+                    context.read<ProductListBloc>().add(ProductListSearchChanged(query, stock: _stock, categoryId: _category?.id));
                   },
                   decoration: InputDecoration(
                     hintText: l10n.productSearchHint,
@@ -216,17 +310,15 @@ class _ProductListPageState extends State<ProductListPage> {
                               context,
                               onScanned: (barcode) {
                                 _searchController.text = barcode;
-                                context.read<ProductListBloc>().add(ProductListSearchChanged(barcode, immediate: true));
+                                context.read<ProductListBloc>().add(ProductListSearchChanged(barcode, immediate: true, stock: _stock, categoryId: _category?.id));
                               },
                             );
                           },
                         ),
                         IconButton(
                           tooltip: l10n.a11yFilters,
-                          icon: Icon(Icons.tune, color: _showFilters ? context.primary : context.textSecondary),
-                          onPressed: () {
-                            setState(() => _showFilters = !_showFilters);
-                          },
+                          icon: Icon(Icons.tune, color: _category != null ? context.primary : context.textSecondary),
+                          onPressed: _showFilters,
                         ),
                       ],
                     ),
@@ -246,34 +338,42 @@ class _ProductListPageState extends State<ProductListPage> {
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   children: [
+                    if (_category case final category?) ...[
+                      InputChip(
+                        label: Text(category.name),
+                        onPressed: () => _selectCategory(null),
+                        onDeleted: () => _selectCategory(null),
+                      ),
+                      const SizedBox(width: 8),
+                    ],
                     AppChip(
                       label: l10n.all,
                       isSelected: _stockFilter == _StockFilter.all,
-                      onTap: () => setState(() => _stockFilter = _StockFilter.all),
+                      onTap: () => _selectStock(_StockFilter.all),
                     ),
                     const SizedBox(width: 8),
                     AppChip(
                       label: l10n.inStock,
                       isSelected: _stockFilter == _StockFilter.inStock,
-                      onTap: () => setState(() => _stockFilter = _StockFilter.inStock),
+                      onTap: () => _selectStock(_StockFilter.inStock),
                     ),
                     const SizedBox(width: 8),
                     AppChip(
                       label: l10n.productFilterLowStock,
                       isSelected: _stockFilter == _StockFilter.lowStock,
-                      onTap: () => setState(() => _stockFilter = _StockFilter.lowStock),
+                      onTap: () => _selectStock(_StockFilter.lowStock),
                     ),
                     const SizedBox(width: 8),
                     AppChip(
                       label: l10n.outOfStock,
                       isSelected: _stockFilter == _StockFilter.outOfStock,
-                      onTap: () => setState(() => _stockFilter = _StockFilter.outOfStock),
+                      onTap: () => _selectStock(_StockFilter.outOfStock),
                     ),
                     const SizedBox(width: 8),
                     AppChip(
                       label: l10n.productFilterAttention,
                       isSelected: _stockFilter == _StockFilter.attention,
-                      onTap: () => setState(() => _stockFilter = _StockFilter.attention),
+                      onTap: () => _selectStock(_StockFilter.attention),
                     ),
                   ],
                 ),
@@ -294,9 +394,9 @@ class _ProductListPageState extends State<ProductListPage> {
                     );
                   }
                   if (state is ProductListLoaded) {
-                    final filtered = _filterByStock(state.products);
-                    if (filtered.isEmpty) {
-                      final isEmptyOverall = state.products.isEmpty;
+                    final products = state.products;
+                    if (products.isEmpty) {
+                      final isEmptyOverall = state.isWholeCatalogue;
                       return RefreshIndicator(
                         onRefresh: () async => _loadData(),
                         child: ListView(
@@ -321,15 +421,14 @@ class _ProductListPageState extends State<ProductListPage> {
                       );
                     }
 
-                    // Calculate totals for footer
-                    double totalValue = 0;
-                    double totalCost = 0;
-                    for (final p in state.products) {
-                      totalValue += p.sellPrice * p.quantity;
-                      if (p.costPrice != null) {
-                        totalCost += p.costPrice! * p.quantity;
-                      }
-                    }
+                    // The server counts everything; without a network, the
+                    // rows are all there is.
+                    final totalValue = state.summary?.value ??
+                        products.fold<double>(
+                            0, (sum, p) => sum + p.sellPrice * p.quantity);
+                    final totalCost = state.summary?.cost ??
+                        products.fold<double>(0,
+                            (sum, p) => sum + (p.costPrice ?? 0) * p.quantity);
 
                     return Column(
                       children: [
@@ -338,10 +437,17 @@ class _ProductListPageState extends State<ProductListPage> {
                             onRefresh: () async => _loadData(),
                             child: ListView.separated(
                               padding: const EdgeInsets.symmetric(horizontal: 16),
-                              itemCount: filtered.length,
+                              itemCount: products.length + 1,
                               separatorBuilder: (_, _) => const SizedBox(height: 8),
-                              itemBuilder: (context, index) =>
-                                  _ProductCard(product: filtered[index], formatPrice: _formatPrice),
+                              itemBuilder: (context, index) => index < products.length
+                                  ? _ProductCard(product: products[index], formatPrice: _formatPrice)
+                                  : ListEnd(
+                                      hasMore: state.hasMore,
+                                      loadMoreFailed: state.loadMoreFailed,
+                                      currentPage: state.currentPage,
+                                      onLoadMore: () =>
+                                          context.read<ProductListBloc>().add(ProductListLoadMore()),
+                                    ),
                             ),
                           ),
                         ),
@@ -453,7 +559,7 @@ class _ProductCard extends StatelessWidget {
               clipBehavior: Clip.antiAlias,
               child: product.imageUrl != null
                   ? Image.network(
-                      product.imageUrl!,
+                      photoUrl(product.imageUrl!),
                       fit: BoxFit.cover,
                       errorBuilder: (_, _, _) =>
                           const Center(child: Icon(Icons.image_outlined, size: 28, color: AppColors.disabled)),

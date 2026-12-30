@@ -19,6 +19,12 @@ class DiscountsPage extends StatefulWidget {
 }
 
 class _DiscountsPageState extends State<DiscountsPage> {
+  static const _percentage = 'PERCENTAGE';
+  static const _fixed = 'FIXED';
+
+  String _amountText(dynamic value) =>
+      value is num ? moneyInputText(value.toDouble()) : '';
+
   final _dioClient = sl<DioClient>();
   List<Map<String, dynamic>> _discounts = [];
   bool _loading = true;
@@ -53,7 +59,7 @@ class _DiscountsPageState extends State<DiscountsPage> {
   Future<void> _toggleActive(String id, bool current) async {
     try {
       await _dioClient.put('/stores/${widget.storeId}/discounts/$id',
-          data: {'isActive': !current});
+          data: {'active': !current});
       await _load();
     } catch (e) {
       if (mounted) {
@@ -105,10 +111,12 @@ class _DiscountsPageState extends State<DiscountsPage> {
   void _showForm({Map<String, dynamic>? existing}) {
     final nameCtrl = TextEditingController(text: existing?['name'] ?? '');
     final valueCtrl = TextEditingController(
-        text: existing?['value']?.toString() ?? '');
+        text: _amountText(existing?['value']));
     final conditionCtrl = TextEditingController(
-        text: existing?['condition']?.toString() ?? '');
-    String type = existing?['type'] ?? 'percent';
+        text: _amountText(existing?['minTotal']));
+    String type = existing?['type'] as String? ?? _percentage;
+    String? nameError;
+    String? valueError;
     final isEdit = existing != null;
 
     showModalBottomSheet(
@@ -141,7 +149,9 @@ class _DiscountsPageState extends State<DiscountsPage> {
               TextField(
                 controller: nameCtrl,
                 decoration: InputDecoration(
-                    labelText: AppLocalizations.of(context)!.itemName, border: const OutlineInputBorder()),
+                    labelText: AppLocalizations.of(context)!.itemName,
+                    errorText: nameError,
+                    border: const OutlineInputBorder()),
               ),
               const SizedBox(height: 12),
               Row(
@@ -149,8 +159,8 @@ class _DiscountsPageState extends State<DiscountsPage> {
                   Expanded(
                     child: SegmentedButton<String>(
                       segments: [
-                        ButtonSegment(value: 'percent', label: Text(AppLocalizations.of(context)!.discountsTypePercent)),
-                        ButtonSegment(value: 'fixed', label: Text(AppLocalizations.of(context)!.discountsTypeFixed)),
+                        ButtonSegment(value: _percentage, label: Text(AppLocalizations.of(context)!.discountsTypePercent)),
+                        ButtonSegment(value: _fixed, label: Text(AppLocalizations.of(context)!.discountsTypeFixed)),
                       ],
                       selected: {type},
                       onSelectionChanged: (s) => setLocal(() => type = s.first),
@@ -161,16 +171,19 @@ class _DiscountsPageState extends State<DiscountsPage> {
               const SizedBox(height: 12),
               TextField(
                 controller: valueCtrl,
-                keyboardType: TextInputType.number,
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
                 decoration: InputDecoration(
-                  labelText: type == 'percent' ? AppLocalizations.of(context)!.discountsValuePercentLabel : AppLocalizations.of(context)!.discountsValueFixedLabel,
+                  labelText: type == _percentage ? AppLocalizations.of(context)!.discountsValuePercentLabel : AppLocalizations.of(context)!.discountsValueFixedLabel,
+                  errorText: valueError,
                   border: const OutlineInputBorder(),
                 ),
               ),
               const SizedBox(height: 12),
               TextField(
                 controller: conditionCtrl,
-                keyboardType: TextInputType.number,
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
                 decoration: InputDecoration(
                     labelText: AppLocalizations.of(context)!.discountsMinOrderLabel,
                     border: const OutlineInputBorder()),
@@ -187,13 +200,30 @@ class _DiscountsPageState extends State<DiscountsPage> {
                         borderRadius: BorderRadius.circular(AppConstants.radiusLg)),
                   ),
                   onPressed: () async {
+                    final l10n = AppLocalizations.of(context)!;
+                    final value = parseMoneyInput(valueCtrl.text);
+                    setLocal(() {
+                      nameError = nameCtrl.text.trim().isEmpty
+                          ? l10n.requiredFieldError
+                          : null;
+                      valueError = type == _percentage
+                          ? (value > 0 && value <= 100
+                              ? null
+                              : l10n.discountsValueInvalidError)
+                          : (value > 0
+                              ? null
+                              : l10n.discountsAmountInvalidError);
+                    });
+                    if (nameError != null || valueError != null) return;
                     Navigator.pop(ctx);
                     await _save(
                       id: existing?['id'] as String?,
                       name: nameCtrl.text.trim(),
                       type: type,
-                      value: tryParseAmount(valueCtrl.text) ?? 0,
-                      minTotal: tryParseAmount(conditionCtrl.text),
+                      value: value,
+                      minTotal: conditionCtrl.text.trim().isEmpty
+                          ? null
+                          : parseMoneyInput(conditionCtrl.text),
                     );
                   },
                   child: Text(isEdit ? AppLocalizations.of(context)!.save : AppLocalizations.of(context)!.create,
@@ -217,11 +247,12 @@ class _DiscountsPageState extends State<DiscountsPage> {
     try {
       final payload = {
         'name': name,
-        'type': type == 'percent' ? 'PERCENTAGE' : 'FIXED',
+        'type': type,
         'value': value,
         'condition': 'CART',
-        'startDate': DateTime.now().toUtc().toIso8601String(),
-        'minTotal': ?minTotal,
+        // Kept when editing: a running discount must not start over.
+        if (id == null) 'startDate': DateTime.now().toUtc().toIso8601String(),
+        if (id != null || minTotal != null) 'minTotal': minTotal,
       };
       if (id != null) {
         await _dioClient.put('/stores/${widget.storeId}/discounts/$id', data: payload);
@@ -279,9 +310,9 @@ class _DiscountsPageState extends State<DiscountsPage> {
                         final d = _discounts[index];
                         final id = d['id'] as String? ?? '';
                         final name = d['name'] as String? ?? '';
-                        final type = d['type'] as String? ?? 'percent';
+                        final type = d['type'] as String? ?? _percentage;
                         final value = d['value'];
-                        final isActive = d['isActive'] as bool? ?? true;
+                        final isActive = d['active'] as bool? ?? true;
 
                         return Container(
                           padding: const EdgeInsets.symmetric(
@@ -297,19 +328,19 @@ class _DiscountsPageState extends State<DiscountsPage> {
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 10, vertical: 6),
                                 decoration: BoxDecoration(
-                                  color: type == 'percent'
+                                  color: type == _percentage
                                       ? AppColors.primary.withValues(alpha: 0.12)
                                       : AppColors.success.withValues(alpha: 0.12),
                                   borderRadius: BorderRadius.circular(AppConstants.radiusSm),
                                 ),
                                 child: Text(
-                                  type == 'percent'
-                                      ? '${value ?? 0}%'
-                                      : '${value ?? 0} TJS',
+                                  type == _percentage
+                                      ? '${_amountText(value)}%'
+                                      : '${_amountText(value)} TJS',
                                   style: TextStyle(
                                     fontSize: 13,
                                     fontWeight: FontWeight.w700,
-                                    color: type == 'percent'
+                                    color: type == _percentage
                                         ? AppColors.primary
                                         : AppColors.success,
                                   ),

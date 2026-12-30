@@ -555,8 +555,8 @@ export class LoyaltyService {
       if (customer.loyaltyPoints >= LOW_BALANCE_THRESHOLD) return;
       void this.notifications.sendToStoreUsers(
         storeId,
-        '📉 Низкий баланс',
-        `${customer.name}: ${customer.loyaltyPoints} баллов`,
+        '📉 Мало баллов у клиента',
+        `${customer.name}: осталось ${customer.loyaltyPoints} баллов`,
         'LOYALTY_LOW_BALANCE',
       );
     } catch (err) {

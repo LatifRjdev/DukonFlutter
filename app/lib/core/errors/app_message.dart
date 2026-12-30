@@ -63,6 +63,19 @@ enum AppMessage {
   /// fall back on (422).
   noRecoveryEmail,
 
+  /// Two products of a shop cannot share a code (409).
+  barcodeTaken,
+  skuTaken,
+
+  /// The uploaded file is over the server's limit (413).
+  fileTooLarge,
+
+  // Why a file with products was refused (400).
+  importNotExcel,
+  importEmpty,
+  importTooMuch,
+  importTooComplex,
+
   /// Account deletion refused because a store this user owns still has other
   /// active staff (server returns 400). Its own member rather than reusing
   /// [badRequest]: "Некорректные данные" says nothing about what to do, and
@@ -75,6 +88,9 @@ enum AppMessage {
   profileUpdated,
   recoveryEmailConfirmed,
   expenseAdded,
+
+  /// Entered without a connection: it waits on the phone for the next sync.
+  expenseSavedOffline,
   expenseUpdated,
   expenseDeleted,
   paymentRecorded,

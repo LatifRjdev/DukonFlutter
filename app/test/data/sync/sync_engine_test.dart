@@ -13,7 +13,7 @@ import 'package:dukonpro/data/sync/sync_queue.dart';
 // We can't extend SyncQueue without a real Database, so we mock it via
 // mocktail (already a dev_dependency). SyncEngine only ever calls these
 // methods on the queue: getPendingItems, markProcessing, markCompleted,
-// markFailed, cleanup, pendingCount.
+// markFailed, recoverInterrupted, pendingCount.
 class _MockSyncQueue extends Mock implements SyncQueue {}
 
 class _MockNetworkInfo extends Mock implements NetworkInfo {}
@@ -68,8 +68,10 @@ void main() {
     when(() => queue.getPendingItems()).thenAnswer((_) async => <SyncQueueItem>[]);
     when(() => queue.markProcessing(any())).thenAnswer((_) async {});
     when(() => queue.markCompleted(any())).thenAnswer((_) async {});
-    when(() => queue.markFailed(any())).thenAnswer((_) async {});
-    when(() => queue.cleanup()).thenAnswer((_) async {});
+    when(() => queue.markFailed(any(),
+        statusCode: any(named: 'statusCode'),
+        error: any(named: 'error'))).thenAnswer((_) async {});
+    when(() => queue.recoverInterrupted()).thenAnswer((_) async {});
     when(() => queue.pendingCount()).thenAnswer((_) async => 0);
   });
 
@@ -186,45 +188,25 @@ void main() {
     expect(received, isEmpty);
   });
 
-  test('markFailed is called when remote dispatch throws (retry path)', () async {
+  DioException refusal(int status, [Object? message]) => DioException(
+        requestOptions: RequestOptions(path: '/x'),
+        type: DioExceptionType.badResponse,
+        response: Response(
+          requestOptions: RequestOptions(path: '/x'),
+          statusCode: status,
+          data: {'message': message},
+        ),
+      );
+
+  test('should try again later when the server fails', () async {
     when(() => queue.getPendingItems()).thenAnswer((_) async => [item()]);
     when(() => dio.post(any(), data: any(named: 'data')))
-        .thenThrow(DioException(requestOptions: RequestOptions(path: '/x')));
+        .thenThrow(refusal(500, 'boom'));
 
     final engine = buildEngine();
-    // Use runZonedGuarded-style fast-forward: the engine awaits a backoff
-    // delay, but for retryCount=0 that's 2s. We just await processQueue —
-    // 2s is acceptable for a single test, but we keep it tight by stubbing
-    // exactly one item.
     await engine.processQueue().timeout(const Duration(seconds: 5));
 
-    verify(() => queue.markFailed(1)).called(1);
-    await engine.dispose();
-  });
-
-  test('items past max retries are cleaned up from the queue', () async {
-    // SyncQueue.getPendingItems already filters retry_count < maxRetries,
-    // so the engine never re-dispatches dead items. After processing it
-    // calls cleanup() which deletes rows with retry_count >= maxRetries.
-    when(() => queue.getPendingItems()).thenAnswer((_) async => []);
-
-    final engine = buildEngine();
-    await engine.processQueue();
-
-    // Even with no pending items the engine must still emit idle and
-    // never call cleanup unnecessarily — but after a non-empty batch
-    // cleanup runs. We assert the no-op contract here, then a batched
-    // contract below.
-    verifyNever(() => queue.cleanup());
-
-    when(() => queue.getPendingItems()).thenAnswer((_) async => [
-          item(operation: 'DELETE'),
-        ]);
-    when(() => dio.delete(any())).thenAnswer(
-      (_) async => Response(requestOptions: RequestOptions(path: '/'), statusCode: 204),
-    );
-    await engine.processQueue();
-    verify(() => queue.cleanup()).called(1);
+    verify(() => queue.markFailed(1, statusCode: 500, error: 'boom')).called(1);
     await engine.dispose();
   });
 
@@ -251,11 +233,6 @@ void main() {
   });
 
   test('syncStatus stream emits error when an item fails', () async {
-    when(() => queue.getPendingItems()).thenAnswer((_) async => [
-          item(retryCount: 4), // backoff = 1<<5 = 32s. We need a fast failure.
-        ]);
-    // Make the call fail FAST (no real delay); the engine itself awaits the
-    // exponential backoff so we use a small retryCount to keep wallclock low.
     when(() => queue.getPendingItems()).thenAnswer((_) async => [item()]);
     when(() => dio.post(any(), data: any(named: 'data')))
         .thenThrow(DioException(requestOptions: RequestOptions(path: '/x')));
@@ -298,6 +275,32 @@ void main() {
     await engine.processQueue();
 
     expect(captured.single, '/stores/store-XYZ/products/prod-ABC');
+    verify(() => queue.markCompleted(1)).called(1);
+    await engine.dispose();
+  });
+
+  test('should send an expense entered without a connection', () async {
+    when(() => queue.getPendingItems()).thenAnswer((_) async => [
+          item(
+            entityType: 'expense',
+            entityId: 'store-1:temp_1',
+            payload: {'amount': 500, 'localId': 'e-1'},
+          ),
+        ]);
+    when(() => queue.replaceTempId(any(), any())).thenAnswer((_) async {});
+    when(() => dio.post(any(), data: any(named: 'data'))).thenAnswer(
+      (_) async => Response(
+        requestOptions: RequestOptions(path: '/'),
+        statusCode: 201,
+        data: {'id': 'exp-1'},
+      ),
+    );
+
+    final engine = buildEngine();
+    await engine.processQueue();
+
+    verify(() => dio.post('/stores/store-1/expenses',
+        data: {'amount': 500, 'localId': 'e-1'})).called(1);
     verify(() => queue.markCompleted(1)).called(1);
     await engine.dispose();
   });

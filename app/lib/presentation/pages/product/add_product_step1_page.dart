@@ -1,9 +1,7 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../widgets/common/barcode_scanner_sheet.dart';
 import 'package:go_router/go_router.dart';
-import 'package:image_picker/image_picker.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/theme_extensions.dart';
@@ -17,6 +15,7 @@ import '../../blocs/store/store_bloc.dart';
 import '../../blocs/store/store_state.dart';
 import '../../widgets/common/app_button.dart';
 import '../../widgets/common/app_text_field.dart';
+import '../../widgets/product/product_photo_picker.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
 
 class AddProductStep1Page extends StatefulWidget {
@@ -36,7 +35,10 @@ class _AddProductStep1PageState extends State<AddProductStep1Page> {
 
   bool _isEditing = false;
   bool _initialized = false;
-  File? _selectedImage;
+  bool _isChecking = false;
+
+  /// The barcode another product turned out to have.
+  String? _takenBarcode;
 
   @override
   void initState() {
@@ -103,24 +105,38 @@ class _AddProductStep1PageState extends State<AddProductStep1Page> {
     );
   }
 
-  Future<void> _pickImage() async {
-    final picker = ImagePicker();
-    final pickedFile = await picker.pickImage(source: ImageSource.gallery, maxWidth: 800);
-    if (pickedFile != null) {
-      setState(() => _selectedImage = File(pickedFile.path));
-    }
+  String? _textOrNull(TextEditingController controller) {
+    final text = controller.text.trim();
+    return text.isEmpty ? null : text;
   }
 
-  void _next() {
+  Future<void> _next() async {
+    if (_isChecking) return;
     if (_formKey.currentState?.validate() ?? false) {
-      context.read<ProductFormBloc>().add(ProductFormSaveStep(
+      final form = context.read<ProductFormBloc>();
+      final storeState = context.read<StoreBloc>().state;
+      final storeId = storeState is StoreLoaded ? storeState.selectedStore?.id : null;
+      final barcode = _textOrNull(_barcodeController);
+      setState(() => _isChecking = true);
+      final isTaken = await form.isBarcodeTaken(storeId ?? '', barcode);
+      if (!mounted) return;
+      setState(() {
+        _isChecking = false;
+        _takenBarcode = isTaken ? barcode : null;
+      });
+      if (isTaken) {
+        _formKey.currentState?.validate();
+        return;
+      }
+      form.add(ProductFormSaveStep(
         step: 0,
         data: {
-          'name': _nameController.text,
-          'sku': _skuController.text,
-          'barcode': _barcodeController.text,
+          'name': _nameController.text.trim(),
+          // Codes are unique in a shop, and an empty one counts as a code.
+          'sku': _textOrNull(_skuController),
+          'barcode': _textOrNull(_barcodeController),
           'categoryId': _selectedCategoryId,
-          'description': _descriptionController.text,
+          'description': _textOrNull(_descriptionController),
         },
       ));
       context.push('/products/add/step2');
@@ -172,55 +188,34 @@ class _AddProductStep1PageState extends State<AddProductStep1Page> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Photo upload zone
-                      Semantics(
-                        label: l10n.a11yUploadPhoto,
-                        button: true,
-                        child: GestureDetector(
-                        onTap: _pickImage,
-                        child: Container(
-                          width: double.infinity,
-                          height: 150,
-                          decoration: BoxDecoration(
-                            color: context.surface,
-                            borderRadius: BorderRadius.circular(AppConstants.radiusLg),
-                            border: Border.all(
-                              color: _selectedImage != null ? context.primary : context.border,
-                              width: _selectedImage != null ? 2 : 1,
+                      ProductPhotoPicker(
+                        height: 150,
+                        color: context.surface,
+                        placeholder: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Container(
+                              width: 56,
+                              height: 56,
+                              decoration: BoxDecoration(
+                                color: AppColors.primary.withValues(alpha: 0.1),
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(Icons.add_a_photo_outlined,
+                                color: AppColors.primary, size: 28),
                             ),
-                          ),
-                          child: _selectedImage != null
-                              ? ClipRRect(
-                                  borderRadius: BorderRadius.circular(AppConstants.radiusLg - 1),
-                                  child: Image.file(_selectedImage!, fit: BoxFit.cover),
-                                )
-                              : Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Container(
-                                      width: 56,
-                                      height: 56,
-                                      decoration: BoxDecoration(
-                                        color: AppColors.primary.withValues(alpha: 0.1),
-                                        shape: BoxShape.circle,
-                                      ),
-                                      child: const Icon(Icons.add_a_photo_outlined,
-                                        color: AppColors.primary, size: 28),
-                                    ),
-                                    const SizedBox(height: 8),
-                                    Text(l10n.addPhotoLabel,
-                                      style: TextStyle(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w500,
-                                        color: context.textSecondary,
-                                      )),
-                                    const SizedBox(height: 4),
-                                    Text(l10n.addProductImageSizeHint,
-                                      style: TextStyle(fontSize: 12, color: context.textMuted)),
-                                  ],
-                                ),
+                            const SizedBox(height: 8),
+                            Text(l10n.addPhotoLabel,
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w500,
+                                color: context.textSecondary,
+                              )),
+                            const SizedBox(height: 4),
+                            Text(l10n.addProductImageSizeHint,
+                              style: TextStyle(fontSize: 12, color: context.textMuted)),
+                          ],
                         ),
-                      ),
                       ),
                       const SizedBox(height: 16),
                       AppTextField(
@@ -245,6 +240,10 @@ class _AddProductStep1PageState extends State<AddProductStep1Page> {
                         controller: _barcodeController,
                         label: l10n.barcode,
                         prefixIcon: Icons.qr_code,
+                        validator: (v) =>
+                            _takenBarcode != null && v?.trim() == _takenBarcode
+                                ? l10n.errorBarcodeTaken
+                                : null,
                         suffix: IconButton(
                           tooltip: l10n.scanBarcode,
                           icon: const Icon(Icons.qr_code_scanner,
@@ -296,6 +295,7 @@ class _AddProductStep1PageState extends State<AddProductStep1Page> {
                 text: l10n.next,
                 icon: Icons.arrow_forward,
                 onPressed: _next,
+                isLoading: _isChecking,
               ),
             ),
           ],

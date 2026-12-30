@@ -88,7 +88,7 @@ void main() {
     // "#ec406a6c-5281-458f-85e5-03fcc9369be1".
     await tester.tap(find.byType(DropdownButton<String>).first);
     await tester.pumpAndSettle();
-    expect(find.text('R-000042'), findsWidgets);
+    expect(find.text('R-000042 · 500 TJS'), findsWidgets);
     expect(find.textContaining('#ec406a6c'), findsNothing);
     await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();

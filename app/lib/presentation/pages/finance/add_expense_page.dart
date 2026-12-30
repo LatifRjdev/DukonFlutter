@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/utils/money.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/theme_extensions.dart';
+import '../../../domain/entities/expense.dart';
 import '../../blocs/expense/expense_bloc.dart';
 import '../../blocs/expense/expense_event.dart';
 import '../../blocs/expense/expense_state.dart';
@@ -15,9 +16,12 @@ import 'package:dukonpro/l10n/app_localizations.dart';
 
 class AddExpensePage extends StatefulWidget {
   final String storeId;
+
+  /// The expense to change, or null to add one.
+  final Expense? expense;
   /// Optional clock for deterministic golden tests. Defaults to [DateTime.now].
   final DateTime Function()? now;
-  const AddExpensePage({super.key, required this.storeId, this.now});
+  const AddExpensePage({super.key, required this.storeId, this.expense, this.now});
   @override
   State<AddExpensePage> createState() => _AddExpensePageState();
 }
@@ -35,7 +39,13 @@ class _AddExpensePageState extends State<AddExpensePage> {
   @override
   void initState() {
     super.initState();
-    _date = _now();
+    final expense = widget.expense;
+    _date = expense?.date ?? _now();
+    if (expense == null) return;
+    _category = expense.category;
+    _amountController.text = moneyInputText(expense.amount);
+    _descriptionController.text = expense.description ?? '';
+    _notesController.text = expense.notes ?? '';
   }
 
   List<(String, String)> _categoryOptions(AppLocalizations l10n) => [
@@ -73,24 +83,28 @@ class _AddExpensePageState extends State<AddExpensePage> {
     final amount = tryParseAmount(_amountController.text);
     if (amount == null || amount <= 0) return;
 
-    context.read<ExpenseBloc>().add(ExpenseCreateRequested(
-      storeId: widget.storeId,
-      data: {
-        'category': _category,
-        'amount': amount,
-        'description': _descriptionController.text.isEmpty ? null : _descriptionController.text,
-        'notes': _notesController.text.isEmpty ? null : _notesController.text,
-        'date': _date.toIso8601String(),
-      },
-    ));
+    final data = {
+      'category': _category,
+      'amount': amount,
+      'description': _descriptionController.text.isEmpty ? null : _descriptionController.text,
+      'notes': _notesController.text.isEmpty ? null : _notesController.text,
+      'date': _date.toUtc().toIso8601String(),
+    };
+    final expense = widget.expense;
+    context.read<ExpenseBloc>().add(expense == null
+        ? ExpenseCreateRequested(storeId: widget.storeId, data: data)
+        : ExpenseUpdateRequested(
+            storeId: widget.storeId, id: expense.id, data: data));
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.addExpense)),
+      appBar: AppBar(title: Text(widget.expense == null ? l10n.addExpense : l10n.editExpense)),
       body: BlocListener<ExpenseBloc, ExpenseState>(
+        // Once saved, what the list behind goes through is not said here.
+        listenWhen: (_, _) => ModalRoute.of(context)?.isCurrent ?? true,
         listener: (context, state) {
           if (state is ExpenseActionSuccess) {
             AppSnackbar.success(context, state.message.resolve(l10n));
@@ -137,7 +151,9 @@ class _AddExpensePageState extends State<AddExpensePage> {
                   prefixIcon: Icons.attach_money,
                   validator: (v) {
                     if (v == null || v.isEmpty) return l10n.amountRequired;
-                    if (tryParseAmount(v) == null) return l10n.invalidAmount;
+                    final amount = tryParseAmount(v);
+                    if (amount == null) return l10n.invalidAmount;
+                    if (amount <= 0) return l10n.amountMustBePositive;
                     return null;
                   },
                 ),

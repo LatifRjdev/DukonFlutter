@@ -9,6 +9,14 @@ abstract class SettingsEvent extends Equatable {
 
 class SettingsProfileRequested extends SettingsEvent {}
 
+/// A photo of the person was chosen; [path] is the file on the phone.
+class SettingsPhotoPicked extends SettingsEvent {
+  final String path;
+  const SettingsPhotoPicked(this.path);
+  @override
+  List<Object?> get props => [path];
+}
+
 class SettingsProfileUpdated extends SettingsEvent {
   final String? name;
   const SettingsProfileUpdated({this.name});

@@ -2,17 +2,21 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/theme_extensions.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../domain/entities/receipt_template.dart';
 import '../../../domain/entities/sale.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
+import '../../l10n/payment_type_l10n.dart';
 
 class ReceiptWidget extends StatelessWidget {
   final Sale sale;
   final String storeName;
+  final ReceiptTemplate template;
 
   const ReceiptWidget({
     super.key,
     required this.sale,
     required this.storeName,
+    this.template = const ReceiptTemplate(),
   });
 
   @override
@@ -31,7 +35,8 @@ class ReceiptWidget extends StatelessWidget {
         children: [
           // Store name
           Text(
-            storeName,
+            template.header.isEmpty ? storeName : template.header,
+            textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.w700,
@@ -49,16 +54,28 @@ class ReceiptWidget extends StatelessWidget {
               fontFamily: 'Inter',
             ),
           ),
-          const SizedBox(height: AppConstants.spacingXs),
-          // Date
-          Text(
-            Formatters.dateTime(sale.createdAt),
-            style: TextStyle(
-              fontSize: 13,
-              color: context.textSecondary,
-              fontFamily: 'Inter',
+          if (template.showDate) ...[
+            const SizedBox(height: AppConstants.spacingXs),
+            Text(
+              Formatters.dateTime(sale.createdAt),
+              style: TextStyle(
+                fontSize: 13,
+                color: context.textSecondary,
+                fontFamily: 'Inter',
+              ),
             ),
-          ),
+          ],
+          if (template.showCashier && sale.staffName != null) ...[
+            const SizedBox(height: AppConstants.spacingXs),
+            Text(
+              l10n.shiftsCashierLine(sale.staffName!),
+              style: TextStyle(
+                fontSize: 13,
+                color: context.textSecondary,
+                fontFamily: 'Inter',
+              ),
+            ),
+          ],
           const SizedBox(height: AppConstants.spacingMd),
           // Dashed divider
           _buildDashedDivider(context),
@@ -155,7 +172,7 @@ class ReceiptWidget extends StatelessWidget {
           const SizedBox(height: AppConstants.spacingSm),
           // Subtotal
           _buildTotalRow(context, l10n.subtotal, Formatters.price(sale.subtotal)),
-          if (sale.discount > 0)
+          if (template.showDiscount && sale.discount > 0)
             _buildTotalRow(context, l10n.discount, '- ${Formatters.price(sale.discount)}'),
           const SizedBox(height: AppConstants.spacingXs),
           // Total
@@ -170,14 +187,19 @@ class ReceiptWidget extends StatelessWidget {
           _buildDashedDivider(context),
           const SizedBox(height: AppConstants.spacingSm),
           // Payment info
-          _buildTotalRow(context, l10n.payment, sale.paymentType),
+          _buildTotalRow(context, l10n.payment, paymentTypeName(l10n, sale.paymentType)),
           _buildTotalRow(context, l10n.paidAmount, Formatters.price(sale.paidAmount)),
           if (sale.change > 0)
             _buildTotalRow(context, l10n.change, Formatters.price(sale.change)),
+          if (sale.debtAmount > 0)
+            _buildTotalRow(context, l10n.debtLabel, Formatters.price(sale.debtAmount)),
           const SizedBox(height: AppConstants.spacingMd),
           // Footer
           Text(
-            l10n.receiptPreviewDefaultFooter,
+            template.footer.isEmpty
+                ? l10n.receiptPreviewDefaultFooter
+                : template.footer,
+            textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w500,

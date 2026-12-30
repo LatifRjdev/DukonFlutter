@@ -45,14 +45,12 @@ void main() {
       expect(expense.createdBy, isNull);
     });
 
-    test('two expenses with same id/storeId/category/amount/date are equal '
-        'even when description/notes differ (props excludes them)', () {
+    test('expenses with different descriptions are not equal', () {
       final date = DateTime(2026, 3, 5);
       final a = buildExpense(date: date, description: 'Rent for March');
       final b = buildExpense(date: date, description: 'Something else');
 
-      expect(a, equals(b));
-      expect(a.hashCode, equals(b.hashCode));
+      expect(a, isNot(equals(b)));
     });
 
     test('expenses with different amounts are not equal', () {

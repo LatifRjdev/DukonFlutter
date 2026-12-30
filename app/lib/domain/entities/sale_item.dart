@@ -31,5 +31,16 @@ class SaleItem extends Equatable {
   int get refundableQuantity => quantity - refundedQuantity;
 
   @override
-  List<Object?> get props => [id, saleId, productId, quantity, total, refundedQuantity];
+  List<Object?> get props => [
+        id,
+        saleId,
+        productId,
+        productName,
+        quantity,
+        unitPrice,
+        costPrice,
+        discount,
+        total,
+        refundedQuantity,
+      ];
 }

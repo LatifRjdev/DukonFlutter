@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
+import '../../../core/router/home_tab.dart';
 import '../../../core/network/dio_client.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -8,8 +9,11 @@ import '../../../core/theme/theme_extensions.dart';
 import '../../../core/utils/money.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../domain/entities/sale.dart';
+import '../../../domain/repositories/receipt_template_repository.dart';
 import '../../../core/services/thermal_printer_service.dart';
 import '../../../injection.dart';
+import '../../blocs/auth/auth_bloc.dart';
+import '../../blocs/auth/auth_state.dart';
 import '../../blocs/pos/cart_bloc.dart';
 import '../../blocs/pos/cart_event.dart';
 import '../../blocs/store/store_bloc.dart';
@@ -76,10 +80,17 @@ class _SaleSuccessPageState extends State<SaleSuccessPage>
       return;
     }
 
+    // Whoever is signed in has just made this sale.
+    final auth = context.read<AuthBloc>().state;
+    final template = await sl<ReceiptTemplateRepository>()
+        .current(widget.sale.storeId);
     final success = await printerService.printReceipt(
       sale: widget.sale,
       storeName: storeName,
       l10n: l10n,
+      cashierName: widget.sale.staffName ??
+          (auth is AuthAuthenticated ? auth.user.name : null),
+      template: template,
     );
 
     if (!mounted) return;
@@ -168,7 +179,7 @@ class _SaleSuccessPageState extends State<SaleSuccessPage>
                 width: double.infinity,
                 height: 50,
                 child: ElevatedButton(
-                  onPressed: () => context.go('/home'),
+                  onPressed: () => context.go('/home', extra: HomeTab.till()),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primary,
                     foregroundColor: context.onPrimary,
@@ -229,10 +240,24 @@ class _SaleSuccessPageState extends State<SaleSuccessPage>
   Future<void> _sendTelegram(Sale sale) async {
     try {
       final dio = sl<DioClient>();
-      await dio.post('/stores/${sale.storeId}/telegram/send-receipt', data: {'saleId': sale.id});
-      if (mounted) {
-        AppSnackbar.success(context, AppLocalizations.of(context)!.snackReceiptSentToTelegram);
+      final response = await dio.post(
+          '/stores/${sale.storeId}/telegram/send-receipt',
+          data: {'saleId': sale.id});
+      if (!mounted) return;
+      final l10n = AppLocalizations.of(context)!;
+      final answer = response.data;
+      if (answer is! Map || answer['sent'] != false) {
+        AppSnackbar.success(context, l10n.snackReceiptSentToTelegram);
+        return;
       }
+      AppSnackbar.error(
+        context,
+        switch (answer['reason']) {
+          'BOT_DISABLED' => l10n.snackTelegramBotDisabled,
+          'CUSTOMER_NOT_LINKED' => l10n.snackTelegramCustomerNotLinked,
+          _ => l10n.snackTelegramSendFailed,
+        },
+      );
     } catch (_) {
       if (mounted) {
         AppSnackbar.error(context, AppLocalizations.of(context)!.snackTelegramSendFailed);

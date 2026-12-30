@@ -7,6 +7,9 @@ class PrinterState extends Equatable {
   final String? defaultPrinterName;
   final String? defaultPrinterAddress;
   final bool isScanning;
+
+  /// The last search has ended and there was no printer.
+  final bool nothingFound;
   final bool isPrinting;
   final String? error;
   final String? successMessage;
@@ -17,6 +20,7 @@ class PrinterState extends Equatable {
     this.defaultPrinterName,
     this.defaultPrinterAddress,
     this.isScanning = false,
+    this.nothingFound = false,
     this.isPrinting = false,
     this.error,
     this.successMessage,
@@ -29,6 +33,7 @@ class PrinterState extends Equatable {
     String? defaultPrinterName,
     String? defaultPrinterAddress,
     bool? isScanning,
+    bool? nothingFound,
     bool? isPrinting,
     String? error,
     bool clearError = false,
@@ -41,6 +46,7 @@ class PrinterState extends Equatable {
       defaultPrinterName: defaultPrinterName ?? this.defaultPrinterName,
       defaultPrinterAddress: defaultPrinterAddress ?? this.defaultPrinterAddress,
       isScanning: isScanning ?? this.isScanning,
+      nothingFound: nothingFound ?? this.nothingFound,
       isPrinting: isPrinting ?? this.isPrinting,
       error: clearError ? null : (error ?? this.error),
       successMessage: clearSuccessMessage ? null : (successMessage ?? this.successMessage),
@@ -54,6 +60,7 @@ class PrinterState extends Equatable {
         defaultPrinterName,
         defaultPrinterAddress,
         isScanning,
+        nothingFound,
         isPrinting,
         error,
         successMessage,

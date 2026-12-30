@@ -5,6 +5,8 @@ import '../../../core/utils/money.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/theme_extensions.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/utils/photo_url.dart';
+import '../../../domain/entities/staff_member.dart';
 import '../../blocs/staff/staff_bloc.dart';
 import '../../blocs/staff/staff_event.dart';
 import '../../blocs/staff/staff_state.dart';
@@ -12,6 +14,8 @@ import '../../blocs/shift/shift_bloc.dart';
 import '../../blocs/shift/shift_event.dart';
 import '../../blocs/shift/shift_state.dart';
 import '../../l10n/app_message_l10n.dart';
+import '../../widgets/common/app_dialog.dart';
+import '../../widgets/common/app_snackbar.dart';
 import '../../widgets/shifts/shift_card.dart';
 import '../../widgets/staff/staff_invite_card.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
@@ -39,6 +43,36 @@ class _StaffDetailPageState extends State<StaffDetailPage> with SingleTickerProv
   void dispose() {
     _tabController.dispose();
     super.dispose();
+  }
+
+  bool _deleting = false;
+
+  Future<void> _delete(StaffMember member) async {
+    final l10n = AppLocalizations.of(context)!;
+    final confirmed = await AppDialog.show(
+      context,
+      title: l10n.staffDeleteTitle,
+      message: l10n.staffDeleteBody(member.name),
+      confirmText: l10n.delete,
+      isDanger: true,
+    );
+    if (confirmed != true || !mounted) return;
+    _deleting = true;
+    context
+        .read<StaffBloc>()
+        .add(DeleteStaff(storeId: widget.storeId, id: member.id));
+  }
+
+  void _onStaffState(BuildContext context, StaffState state) {
+    if (state is StaffDeleted) context.pop();
+    if (state is StaffError && _deleting) {
+      _deleting = false;
+      AppSnackbar.error(
+          context, state.message.resolve(AppLocalizations.of(context)!));
+      context
+          .read<StaffBloc>()
+          .add(LoadStaffDetail(storeId: widget.storeId, id: widget.staffId));
+    }
   }
 
   String _roleLabel(String role) {
@@ -97,9 +131,24 @@ class _StaffDetailPageState extends State<StaffDetailPage> with SingleTickerProv
               return const SizedBox.shrink();
             },
           ),
+          BlocBuilder<StaffBloc, StaffState>(
+            builder: (context, state) {
+              // The server never lets the store go without its owner.
+              if (state is! StaffDetailLoaded ||
+                  state.staffMember.role == 'OWNER') {
+                return const SizedBox.shrink();
+              }
+              return IconButton(
+                icon: const Icon(Icons.delete_outline),
+                tooltip: l10n.staffDeleteAction,
+                onPressed: () => _delete(state.staffMember),
+              );
+            },
+          ),
         ],
       ),
-      body: BlocBuilder<StaffBloc, StaffState>(
+      body: BlocConsumer<StaffBloc, StaffState>(
+        listener: _onStaffState,
         builder: (context, state) {
           if (state is StaffLoading) {
             return const Center(child: CircularProgressIndicator());
@@ -121,7 +170,7 @@ class _StaffDetailPageState extends State<StaffDetailPage> with SingleTickerProv
                       CircleAvatar(
                         radius: 40,
                         backgroundColor: roleColor.withValues(alpha: 0.15),
-                        backgroundImage: member.avatar != null ? NetworkImage(member.avatar!) : null,
+                        backgroundImage: member.avatar != null ? NetworkImage(photoUrl(member.avatar!)) : null,
                         child: member.avatar == null
                             ? Text(
                                 member.name.isNotEmpty ? member.name[0].toUpperCase() : '?',

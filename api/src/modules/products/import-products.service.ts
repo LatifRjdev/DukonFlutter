@@ -1,150 +1,20 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
-import * as ExcelJS from 'exceljs';
-
-interface ParsedRow {
-  row: number;
-  name: string;
-  barcode?: string;
-  category?: string;
-  purchasePrice?: number;
-  salePrice: number;
-  quantity: number;
-  unit: string;
-  description?: string;
-}
-
-export interface RowError {
-  row: number;
-  field: string;
-  message: string;
-}
-
-const UNIT_MAP: Record<string, string> = {
-  шт: 'PCS',
-  штук: 'PCS',
-  штука: 'PCS',
-  pcs: 'PCS',
-  кг: 'KG',
-  kg: 'KG',
-  л: 'L',
-  литр: 'L',
-  l: 'L',
-  м: 'M',
-  метр: 'M',
-  m: 'M',
-  уп: 'PACK',
-  упаковка: 'PACK',
-  pack: 'PACK',
-};
+import type { ParsedFile, RowError } from './import-file';
+import { readImportFile } from './import-file-sandbox';
 
 @Injectable()
 export class ImportProductsService {
   constructor(private prisma: PrismaService) {}
 
-  async parseFile(
-    buffer: Buffer,
-  ): Promise<{ rows: ParsedRow[]; errors: RowError[] }> {
+  async parseFile(buffer: Buffer): Promise<ParsedFile> {
     if (!buffer || buffer.length === 0) {
-      throw new BadRequestException('Файл пустой или повреждён');
-    }
-    const workbook = new ExcelJS.Workbook();
-    await workbook.xlsx.load(buffer as any);
-
-    const sheet = workbook.worksheets[0];
-    if (!sheet) {
-      throw new BadRequestException('Файл не содержит листов');
-    }
-
-    const rows: ParsedRow[] = [];
-    const errors: RowError[] = [];
-
-    sheet.eachRow((row, rowNumber) => {
-      if (rowNumber === 1) return; // skip header
-
-      const name = row.getCell(1).text?.trim();
-      const barcode = row.getCell(2).text?.trim() || undefined;
-      const category = row.getCell(3).text?.trim() || undefined;
-      const purchasePriceRaw = row.getCell(4).value;
-      const salePriceRaw = row.getCell(5).value;
-      const quantityRaw = row.getCell(6).value;
-      const unitRaw = row.getCell(7).text?.trim()?.toLowerCase() || 'шт';
-      const description = row.getCell(8).text?.trim() || undefined;
-
-      // Skip completely empty rows
-      if (!name && !barcode && !salePriceRaw) return;
-
-      // Validate name
-      if (!name) {
-        errors.push({
-          row: rowNumber,
-          field: 'name',
-          message: 'Название обязательно',
-        });
-        return;
-      }
-
-      // Validate sale price
-      const salePrice =
-        typeof salePriceRaw === 'number'
-          ? salePriceRaw
-          : parseFloat(String(salePriceRaw));
-      if (!salePrice || isNaN(salePrice) || salePrice <= 0) {
-        errors.push({
-          row: rowNumber,
-          field: 'salePrice',
-          message: 'Цена продажи обязательна и должна быть > 0',
-        });
-        return;
-      }
-
-      const purchasePrice = purchasePriceRaw
-        ? typeof purchasePriceRaw === 'number'
-          ? purchasePriceRaw
-          : parseFloat(String(purchasePriceRaw))
-        : undefined;
-      if (
-        purchasePrice !== undefined &&
-        (isNaN(purchasePrice) || purchasePrice < 0)
-      ) {
-        errors.push({
-          row: rowNumber,
-          field: 'purchasePrice',
-          message: 'Некорректная цена закупки',
-        });
-        return;
-      }
-
-      const quantity = quantityRaw
-        ? typeof quantityRaw === 'number'
-          ? Math.floor(quantityRaw)
-          : parseInt(String(quantityRaw), 10)
-        : 0;
-      if (isNaN(quantity) || quantity < 0) {
-        errors.push({
-          row: rowNumber,
-          field: 'quantity',
-          message: 'Некорректное количество',
-        });
-        return;
-      }
-
-      const unit = UNIT_MAP[unitRaw] || 'PCS';
-
-      rows.push({
-        row: rowNumber,
-        name,
-        barcode,
-        category,
-        purchasePrice,
-        salePrice,
-        quantity,
-        unit,
-        description,
+      throw new BadRequestException({
+        code: 'IMPORT_EMPTY',
+        message: 'Файл пустой или повреждён',
       });
-    });
-
-    return { rows, errors };
+    }
+    return readImportFile(buffer);
   }
 
   async preview(buffer: Buffer) {
@@ -167,11 +37,17 @@ export class ImportProductsService {
     const { rows, errors } = await this.parseFile(buffer);
 
     if (rows.length === 0) {
-      throw new BadRequestException('Файл не содержит данных для импорта');
+      throw new BadRequestException({
+        code: 'IMPORT_EMPTY',
+        message: 'Файл не содержит данных для импорта',
+      });
     }
 
     if (rows.length > 1000) {
-      throw new BadRequestException('Максимум 1000 товаров за один импорт');
+      throw new BadRequestException({
+        code: 'IMPORT_TOO_MUCH',
+        message: 'Максимум 1000 товаров за один импорт',
+      });
     }
 
     let created = 0;
@@ -207,6 +83,19 @@ export class ImportProductsService {
       });
       for (const c of created) categoryMap.set(c.name, c.id);
     }
+
+    // A deleted product keeps its row, but not its barcode once the same goods
+    // are entered again.
+    await this.prisma.product.updateMany({
+      where: {
+        storeId,
+        isActive: false,
+        barcode: {
+          in: rows.map((r) => r.barcode).filter((b): b is string => !!b),
+        },
+      },
+      data: { barcode: null },
+    });
 
     // Fetch existing barcodes for this store
     const existingBarcodes = new Set(

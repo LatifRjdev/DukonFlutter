@@ -16,6 +16,7 @@ import '../../widgets/common/app_error_widget.dart';
 import '../../widgets/common/app_snackbar.dart';
 import '../../widgets/common/app_text_field.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
+import '../../l10n/count_words_l10n.dart';
 
 class ShiftsPage extends StatefulWidget {
   final String storeId;
@@ -40,58 +41,26 @@ class _ShiftsPageState extends State<ShiftsPage> {
     context.read<ShiftBloc>().add(LoadShifts(storeId: widget.storeId));
   }
 
+  /// The report is loaded into the same bloc, so the shifts are asked for
+  /// again once it is closed.
+  Future<void> _openZReport(String shiftId) async {
+    await context.push('/shifts/$shiftId/z-report', extra: widget.storeId);
+    if (mounted) _loadData();
+  }
+
   void _showCloseShiftDialog(ShiftModel currentShift) {
-    final cashController = TextEditingController();
-    final formKey = GlobalKey<FormState>();
-    // Dispose controller once the dialog route is gone (FE-P1-004).
-    showDialog(
+    showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(AppLocalizations.of(ctx)!.closeShift),
-        content: Form(
-          key: formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(AppLocalizations.of(ctx)!.shiftsCloseCashPrompt),
-              const SizedBox(height: 12),
-              AppTextField(
-                controller: cashController,
-                label: AppLocalizations.of(ctx)!.shiftsCashAmountLabel,
-                prefixIcon: Icons.attach_money,
-                keyboardType: TextInputType.number,
-                validator: (v) {
-                  if (v == null || v.isEmpty) return AppLocalizations.of(ctx)!.amountRequired;
-                  if (tryParseAmount(v) == null) return AppLocalizations.of(ctx)!.invalidAmount;
-                  if (tryParseAmount(v)! < 0) return AppLocalizations.of(ctx)!.shiftsCashAmountNegative;
-                  return null;
-                },
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text(AppLocalizations.of(ctx)!.cancel),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              if (!formKey.currentState!.validate()) return;
-              final cash = tryParseAmount(cashController.text)!;
-              context.read<ShiftBloc>().add(CloseShift(
-                storeId: widget.storeId,
-                shiftId: currentShift.id,
-                closingCash: cash,
-              ));
-              Navigator.pop(ctx);
-            },
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
-            child: Text(AppLocalizations.of(ctx)!.close, style: const TextStyle(color: AppColors.onPrimary)),
-          ),
-        ],
+      builder: (_) => _CloseShiftDialog(
+        onClose: (closingCash, withdrawn) =>
+            context.read<ShiftBloc>().add(CloseShift(
+          storeId: widget.storeId,
+          shiftId: currentShift.id,
+          closingCash: closingCash,
+          cashWithdrawals: withdrawn,
+        )),
       ),
-    ).whenComplete(cashController.dispose);
+    );
   }
 
   String _formatDuration(DateTime start) {
@@ -152,8 +121,7 @@ class _ShiftsPageState extends State<ShiftsPage> {
                   }
                   if (state is ShiftClosed) {
                     AppSnackbar.success(context, l10n.snackShiftClosed);
-                    context.push('/shifts/${state.shift.id}/z-report', extra: widget.storeId);
-                    _loadData();
+                    _openZReport(state.shift.id);
                   }
                   if (state is ShiftError) {
                     AppSnackbar.error(context, state.message.resolve(l10n));
@@ -275,7 +243,7 @@ class _ShiftsPageState extends State<ShiftsPage> {
       label: l10n.a11yOpenZReport,
       button: true,
       child: GestureDetector(
-      onTap: () => context.push('/shifts/${shift.id}/z-report', extra: widget.storeId),
+      onTap: () => _openZReport(shift.id),
       child: Container(
         margin: const EdgeInsets.only(bottom: 8),
         padding: const EdgeInsets.all(14),
@@ -304,6 +272,7 @@ class _ShiftsPageState extends State<ShiftsPage> {
                       timeFormat.format(shift.openedAt),
                       shift.closedAt != null ? timeFormat.format(shift.closedAt!) : '...',
                       shift.salesCount.toString(),
+                      saleWord(l10n, shift.salesCount),
                       _formatPrice(shift.salesTotal),
                     ),
                     style: TextStyle(fontSize: 12, color: context.textSecondary),
@@ -332,6 +301,92 @@ class _ShiftsPageState extends State<ShiftsPage> {
         ),
       ),
     ),
+    );
+  }
+}
+
+class _CloseShiftDialog extends StatefulWidget {
+  final void Function(double closingCash, double withdrawn) onClose;
+  const _CloseShiftDialog({required this.onClose});
+
+  @override
+  State<_CloseShiftDialog> createState() => _CloseShiftDialogState();
+}
+
+class _CloseShiftDialogState extends State<_CloseShiftDialog> {
+  final _formKey = GlobalKey<FormState>();
+  final _cash = TextEditingController();
+  final _withdrawn = TextEditingController();
+
+  @override
+  void dispose() {
+    _cash.dispose();
+    _withdrawn.dispose();
+    super.dispose();
+  }
+
+  String? _amountError(String text) {
+    final l10n = AppLocalizations.of(context)!;
+    final amount = tryParseAmount(text);
+    if (amount == null) return l10n.invalidAmount;
+    if (amount < 0) return l10n.shiftsCashAmountNegative;
+    return null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return AlertDialog(
+      title: Text(l10n.closeShift),
+      content: Form(
+        key: _formKey,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(l10n.shiftsCloseCashPrompt),
+              const SizedBox(height: 12),
+              AppTextField(
+                controller: _cash,
+                label: l10n.shiftsCashAmountLabel,
+                prefixIcon: Icons.attach_money,
+                keyboardType: TextInputType.number,
+                validator: (v) => v == null || v.isEmpty
+                    ? l10n.amountRequired
+                    : _amountError(v),
+              ),
+              const SizedBox(height: 12),
+              AppTextField(
+                controller: _withdrawn,
+                label: l10n.shiftsWithdrawalsLabel,
+                hint: '0',
+                prefixIcon: Icons.outbox_outlined,
+                keyboardType: TextInputType.number,
+                validator: (v) =>
+                    v == null || v.isEmpty ? null : _amountError(v),
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.cancel),
+        ),
+        ElevatedButton(
+          onPressed: () {
+            if (!_formKey.currentState!.validate()) return;
+            widget.onClose(
+              roundMoney(tryParseAmount(_cash.text)!),
+              parseMoneyInput(_withdrawn.text),
+            );
+            Navigator.pop(context);
+          },
+          style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
+          child: Text(l10n.close, style: const TextStyle(color: AppColors.onPrimary)),
+        ),
+      ],
     );
   }
 }

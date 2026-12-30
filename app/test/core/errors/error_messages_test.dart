@@ -57,6 +57,42 @@ void main() {
         });
       }
 
+      // One status, several reasons: the server names which.
+      const reasons = <String, AppMessage>{
+        'BARCODE_TAKEN': AppMessage.barcodeTaken,
+        'SKU_TAKEN': AppMessage.skuTaken,
+        'IMPORT_NOT_EXCEL': AppMessage.importNotExcel,
+        'IMPORT_EMPTY': AppMessage.importEmpty,
+        'IMPORT_TOO_MUCH': AppMessage.importTooMuch,
+        'IMPORT_TOO_COMPLEX': AppMessage.importTooComplex,
+      };
+      for (final entry in reasons.entries) {
+        test('should name the reason when the server says ${entry.key}', () {
+          expect(
+            mapErrorToAppMessage(
+              ServerException('x', statusCode: 400, code: entry.key),
+            ),
+            entry.value,
+          );
+        });
+      }
+
+      test('should go by the status when the reason is not known here', () {
+        expect(
+          mapErrorToAppMessage(
+            const ServerException('x', statusCode: 409, code: 'NEW_ONE'),
+          ),
+          AppMessage.conflict,
+        );
+      });
+
+      test('should say the file is too big', () {
+        expect(
+          mapErrorToAppMessage(const ServerException('x', statusCode: 413)),
+          AppMessage.fileTooLarge,
+        );
+      });
+
       test('should fall back to unknown when the status is unmapped', () {
         expect(
           mapErrorToAppMessage(ServerException('teapot', statusCode: 418)),

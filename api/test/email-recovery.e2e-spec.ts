@@ -167,4 +167,40 @@ describe('Password recovery by email (e2e)', () => {
     expect(letters[0].to).toBe('ali@example.com');
     await post('/users/me/email/confirm', { code: letters[0].code }).expect(200);
   });
+
+  it('should tell a wrong code before a new password is typed, and keep the right one usable', async () => {
+    await attach('ali@example.com');
+    await auth.forgotPassword(PHONE);
+    const { code } = letters.at(-1)!;
+    const check = (value: string) =>
+      request(app.getHttpServer())
+        .post('/auth/verify-reset-code')
+        .send({ phone: PHONE, code: value });
+
+    const wrong = code === '111111' ? '222222' : '111111';
+    // One attempt is left, and the right code must not spend it.
+    for (let i = 0; i < 4; i++) {
+      expect((await check(wrong)).status).toBe(400);
+    }
+    expect((await check(code)).status).toBe(200);
+
+    await auth.resetPassword(PHONE, code, 'new-password-2');
+    await expect(
+      auth.login({ phone: PHONE, password: 'new-password-2' }),
+    ).resolves.toMatchObject({ accessToken: expect.any(String) });
+  });
+
+  it('should count checks as guesses', async () => {
+    await attach('ali@example.com');
+    await auth.forgotPassword(PHONE);
+    const { code } = letters.at(-1)!;
+    const wrong = code === '111111' ? '222222' : '111111';
+    for (let i = 0; i < 5; i++) {
+      await expect(auth.verifyResetCode(PHONE, wrong)).rejects.toThrow();
+    }
+    await expect(auth.verifyResetCode(PHONE, code)).rejects.toThrow();
+    await expect(
+      auth.resetPassword(PHONE, code, 'new-password-2'),
+    ).rejects.toThrow();
+  });
 });

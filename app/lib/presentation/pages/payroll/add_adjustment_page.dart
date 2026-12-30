@@ -5,6 +5,8 @@ import '../../../core/utils/money.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/theme_extensions.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../domain/entities/payroll_entry.dart';
+import '../../../domain/entities/payroll_period.dart';
 import '../../blocs/payroll/payroll_bloc.dart';
 import '../../blocs/payroll/payroll_event.dart';
 import '../../blocs/payroll/payroll_state.dart';
@@ -26,14 +28,38 @@ class _AddAdjustmentPageState extends State<AddAdjustmentPage> {
   final _formKey = GlobalKey<FormState>();
   final _amountController = TextEditingController();
   final _descriptionController = TextEditingController();
-  final _staffIdController = TextEditingController();
   String _type = 'BONUS';
+
+  static const _everyone = '';
+
+  /// A staff id, [_everyone], or null while nobody is chosen.
+  String? _staffId;
+
+  /// Those not paid yet; the server changes nothing for the others.
+  List<PayrollEntry> _staff = const [];
+  bool _submitted = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final bloc = context.read<PayrollBloc>();
+    final state = bloc.state;
+    if (state is PayrollPeriodDetailLoaded &&
+        state.period.id == widget.periodId) {
+      _staff = _unpaid(state.period);
+    } else {
+      bloc.add(LoadPayrollPeriod(
+          storeId: widget.storeId, periodId: widget.periodId));
+    }
+  }
+
+  static List<PayrollEntry> _unpaid(PayrollPeriod period) =>
+      period.payrolls.where((entry) => !entry.isPaid).toList();
 
   @override
   void dispose() {
     _amountController.dispose();
     _descriptionController.dispose();
-    _staffIdController.dispose();
     super.dispose();
   }
 
@@ -48,10 +74,9 @@ class _AddAdjustmentPageState extends State<AddAdjustmentPage> {
       'description': _descriptionController.text.trim(),
     };
 
-    if (_staffIdController.text.trim().isNotEmpty) {
-      data['staffId'] = _staffIdController.text.trim();
-    }
+    if (_staffId != _everyone) data['staffId'] = _staffId;
 
+    _submitted = true;
     context.read<PayrollBloc>().add(AddAdjustment(
       storeId: widget.storeId,
       periodId: widget.periodId,
@@ -66,11 +91,16 @@ class _AddAdjustmentPageState extends State<AddAdjustmentPage> {
       appBar: AppBar(title: Text(l10n.payrollAdjustmentPageTitle)),
       body: BlocListener<PayrollBloc, PayrollState>(
         listener: (context, state) {
-          if (state is PayrollPeriodDetailLoaded) {
+          if (state is PayrollPeriodDetailLoaded && !_submitted) {
+            setState(() => _staff = _unpaid(state.period));
+          } else if (state is PayrollPeriodDetailLoaded) {
+            // The payroll reads the period anew while this one still closes.
+            _submitted = false;
             AppSnackbar.success(context, AppLocalizations.of(context)!.snackAdjustmentAdded);
             context.pop();
           }
           if (state is PayrollError) {
+            _submitted = false;
             AppSnackbar.error(context, state.message.resolve(l10n));
           }
         },
@@ -139,11 +169,34 @@ class _AddAdjustmentPageState extends State<AddAdjustmentPage> {
                   ],
                 ),
                 const SizedBox(height: AppConstants.spacingLg),
-                AppTextField(
-                  controller: _staffIdController,
-                  label: l10n.payrollAdjustmentStaffIdLabel,
-                  prefixIcon: Icons.person_outline,
-                  hint: l10n.payrollAdjustmentStaffIdHint,
+                DropdownButtonFormField<String>(
+                  initialValue: _staffId,
+                  isExpanded: true,
+                  decoration: InputDecoration(
+                    labelText: l10n.unknownStaffLabel,
+                    hintText: l10n.payrollAdjustmentStaffRequiredError,
+                    prefixIcon: const Icon(Icons.person_outline),
+                  ),
+                  items: [
+                    for (final entry in _staff)
+                      DropdownMenuItem(
+                        value: entry.staffId,
+                        child: Text(
+                          entry.staffName.isEmpty
+                              ? l10n.unknownStaffLabel
+                              : entry.staffName,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    DropdownMenuItem(
+                      value: _everyone,
+                      child: Text(l10n.payrollAdjustmentEveryoneOption),
+                    ),
+                  ],
+                  onChanged: (value) => setState(() => _staffId = value),
+                  validator: (value) => value == null
+                      ? l10n.payrollAdjustmentStaffRequiredError
+                      : null,
                 ),
                 const SizedBox(height: AppConstants.spacingMd),
                 AppTextField(
@@ -154,7 +207,7 @@ class _AddAdjustmentPageState extends State<AddAdjustmentPage> {
                   validator: (v) {
                     if (v == null || v.isEmpty) return l10n.amountRequired;
                     if (tryParseAmount(v) == null) return l10n.invalidAmount;
-                    if (tryParseAmount(v)! <= 0) return l10n.payrollAdjustmentAmountMustBePositiveError;
+                    if (tryParseAmount(v)! <= 0) return l10n.amountMustBePositive;
                     return null;
                   },
                 ),

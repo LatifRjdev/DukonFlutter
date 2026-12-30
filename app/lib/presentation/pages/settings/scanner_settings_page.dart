@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/theme_extensions.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/services/scanner_settings.dart';
 import '../../widgets/common/app_snackbar.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
 
@@ -14,21 +14,13 @@ class ScannerSettingsPage extends StatefulWidget {
 }
 
 class _ScannerSettingsPageState extends State<ScannerSettingsPage> {
-  static const _keyCamera = 'scanner_camera';
-  static const _keySound = 'scanner_sound';
-  static const _keyVibration = 'scanner_vibration';
-  static const _keyAutoAdd = 'scanner_auto_add';
-  static const _keyFormats = 'scanner_formats';
-
   String _camera = 'back';
   bool _sound = true;
   bool _vibration = true;
   bool _autoAdd = false;
-  final Set<String> _formats = {'EAN-13', 'EAN-8', 'QR', 'Code128'};
+  Set<String> _formats = {};
   bool _loading = true;
   bool _saving = false;
-
-  final List<String> _allFormats = ['EAN-13', 'EAN-8', 'QR', 'Code128'];
 
   @override
   void initState() {
@@ -37,29 +29,27 @@ class _ScannerSettingsPageState extends State<ScannerSettingsPage> {
   }
 
   Future<void> _load() async {
-    final prefs = await SharedPreferences.getInstance();
+    final saved = await ScannerSettings.load();
+    if (!mounted) return;
     setState(() {
-      _camera = prefs.getString(_keyCamera) ?? 'back';
-      _sound = prefs.getBool(_keySound) ?? true;
-      _vibration = prefs.getBool(_keyVibration) ?? true;
-      _autoAdd = prefs.getBool(_keyAutoAdd) ?? false;
-      final saved = prefs.getStringList(_keyFormats);
-      if (saved != null) {
-        _formats.clear();
-        _formats.addAll(saved);
-      }
+      _camera = saved.camera;
+      _sound = saved.sound;
+      _vibration = saved.vibration;
+      _autoAdd = saved.autoAdd;
+      _formats = saved.formats;
       _loading = false;
     });
   }
 
   Future<void> _save() async {
     setState(() => _saving = true);
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_keyCamera, _camera);
-    await prefs.setBool(_keySound, _sound);
-    await prefs.setBool(_keyVibration, _vibration);
-    await prefs.setBool(_keyAutoAdd, _autoAdd);
-    await prefs.setStringList(_keyFormats, _formats.toList());
+    await ScannerSettings(
+      camera: _camera,
+      sound: _sound,
+      vibration: _vibration,
+      autoAdd: _autoAdd,
+      formats: _formats,
+    ).save();
     if (mounted) {
       setState(() => _saving = false);
       AppSnackbar.success(context, AppLocalizations.of(context)!.snackScannerSettingsSaved);
@@ -207,9 +197,9 @@ class _ScannerSettingsPageState extends State<ScannerSettingsPage> {
                       borderRadius: BorderRadius.circular(AppConstants.radiusLg),
                     ),
                     child: Column(
-                      children: _allFormats.asMap().entries.map((entry) {
+                      children: ScannerSettings.allFormats.asMap().entries.map((entry) {
                         final format = entry.value;
-                        final isLast = entry.key == _allFormats.length - 1;
+                        final isLast = entry.key == ScannerSettings.allFormats.length - 1;
                         return Column(
                           children: [
                             CheckboxListTile(

@@ -100,6 +100,9 @@
   "@errorNotFound": { "description": "Error for a 404 — the requested object does not exist. AppMessage vocabulary" },
   "errorConflict": "Конфликт — объект уже существует",
   "@errorConflict": { "description": "Error for a 409 — the object being created already exists. AppMessage vocabulary" },
+  "errorBarcodeTaken": "Товар с таким штрихкодом уже есть",
+  "errorSkuTaken": "Товар с таким артикулом уже есть",
+  "errorFileTooLarge": "Файл слишком большой: можно до 5 МБ",
   "errorTooManyRequests": "Слишком много попыток — попробуйте позже",
   "@errorTooManyRequests": { "description": "Error for a 429 — the client is rate limited. AppMessage vocabulary" },
   "errorServer": "Ошибка сервера — попробуйте позже",
@@ -112,6 +115,8 @@
   "@success": { "description": "Generic success label" },
   "saved": "Сохранено",
   "@saved": { "description": "Generic short past-tense confirmation snackbar shown after a save action completes — distinct from `snackSettingsSaved` (\"Настройки сохранены\"), which is specifically about settings" },
+  "noCustomer": "Без клиента",
+  "@noCustomer": { "description": "Shown where a customer would be named and there is none — the till's customer picker and a delivery. Generic, unprefixed" },
   "noData": "Нет данных",
   "@noData": { "description": "No data available" },
   "noResults": "Ничего не найдено",
@@ -295,6 +300,12 @@
   "@myStoresEmptyState": { "description": "My-stores page — message shown when the user has no stores yet" },
   "myStoresActiveStatus": "Активный",
   "@myStoresActiveStatus": { "description": "My-stores page — badge label marking the currently selected/active store in the list" },
+  "myStoresDeleteAction": "Удалить магазин",
+  "@myStoresDeleteAction": { "description": "My-stores edit sheet: the button only the owner sees; opens the confirmation titled `myStoresDeleteTitle`" },
+  "myStoresDeleteTitle": "Удалить магазин?",
+  "@myStoresDeleteTitle": { "description": "My-stores: title of the delete confirmation; the question form of `myStoresDeleteAction`" },
+  "myStoresDeleteBody": "Магазин «{name}» пропадёт у вас и у сотрудников вместе с товарами, продажами и отчётами. Вернуть его в приложении нельзя.",
+  "@myStoresDeleteBody": { "description": "My-stores: body of the delete confirmation, naming the store", "placeholders": { "name": { "type": "String" }}},
 
   "products": "Товары",
   "@products": { "description": "Products section title" },
@@ -328,6 +339,8 @@
   "@addProductTapToUploadHint": { "description": "Add-product step 3 — hint inside the empty photo upload zone prompting the user to tap it" },
   "addProductSavedSyncingMessage": "Товар сохранён. Синхронизация в фоне.",
   "@addProductSavedSyncingMessage": { "description": "Success snackbar after the add-product wizard submits — tells the user the product is saved locally and will sync in the background" },
+  "addProductSavedMessage": "Товар сохранён",
+  "addProductSavedWithoutPhotoMessage": "Товар сохранён, но без фото: оно загружается только через интернет. Добавьте его позже",
   "addPhotoLabel": "Добавить фото",
   "@addPhotoLabel": { "description": "Generic 'Add photo' call-to-action inside an empty image upload zone (add-product step 1) — distinct from `a11yUploadPhoto` (\"Загрузить фото\", the screen-reader label on that same zone) and `editProfileChangePhotoLabel` (\"Изменить фото\", replacing an existing photo)" },
   "productName": "Название товара",
@@ -338,6 +351,12 @@
   "@productCountFew": { "description": "Russian few-form (2-4) of 'product(s)', same usage as productCountOne" },
   "productCountMany": "товаров",
   "@productCountMany": { "description": "Russian many-form (0, 5+, 11-14) of 'product(s)', same usage as productCountOne" },
+  "saleCountOne": "продажа",
+  "@saleCountOne": { "description": "The word after a number of sales, see saleWord()" },
+  "saleCountFew": "продажи",
+  "@saleCountFew": { "description": "The word after a number of sales, see saleWord()" },
+  "saleCountMany": "продаж",
+  "@saleCountMany": { "description": "The word after a number of sales, see saleWord()" },
   "itemName": "Название",
   "@itemName": { "description": "Generic bare 'Name' field/column label (e.g. table column header, form field for a category/supplier/investment/discount name) — distinct from `name` (\"Имя\", a person's name) and `productName` (\"Название товара\", the fuller product-specific label)" },
   "barcode": "Штрихкод",
@@ -364,6 +383,8 @@
   "@sellPriceRequiredError": { "description": "Validation error shown when a sell price field is left empty" },
   "invalidFormatError": "Неверный формат",
   "@invalidFormatError": { "description": "Generic validation error for a malformed numeric field value" },
+  "wholeNumberOnlyError": "Только целое число",
+  "@wholeNumberOnlyError": { "description": "Generic validation error under a quantity field when something like 10,5 is typed: stock is kept in whole units. Distinct from `invalidFormatError`, which is for text that is not a number at all." },
   "enterName": "Введите имя",
   "@enterName": { "description": "Generic 'name is required' validation error, used across multiple forms with a name field" },
   "enterQuantityHint": "Введите количество",
@@ -378,6 +399,8 @@
   "@passwordsDoNotMatch": { "description": "Generic 'passwords do not match' validation error, used across multiple password-confirmation forms" },
   "invalidAmount": "Некорректная сумма",
   "@invalidAmount": { "description": "Generic 'invalid amount' validation error, used across multiple forms with a monetary/numeric amount field" },
+  "amountMustBePositive": "Сумма должна быть больше 0",
+  "@amountMustBePositive": { "description": "Generic validation error for an amount field holding zero or less — unprefixed and shared across forms (add-expense, payroll adjustment)" },
   "amountExceedsMax": "Сумма не может превышать {maxAmount}",
   "@amountExceedsMax": {
     "description": "Generic validation error shown when an entered amount exceeds the allowed maximum for the field (e.g. debt payment can't exceed the remaining debt); placeholder is a pre-formatted String",
@@ -445,7 +468,7 @@
   "@lowStock": { "description": "Low stock warning" },
   "importProducts": "Импорт товаров",
   "@importProducts": { "description": "Import products action" },
-  "importProductsSubtitle": "Загрузите список товаров из Excel или CSV файла.\nСкачайте шаблон для правильного формата.",
+  "importProductsSubtitle": "Загрузите список товаров из файла Excel (.xlsx).\nСкачайте шаблон для правильного формата.",
   "@importProductsSubtitle": { "description": "Import products screen — instructions shown before a file is picked" },
   "importProductsSelectFile": "Выбрать файл",
   "@importProductsSelectFile": { "description": "Import products screen — button to open the file picker" },
@@ -493,6 +516,12 @@
     "description": "Import completion dialog — shown when there are more errors than fit in the visible list",
     "placeholders": { "count": { "type": "String" } }
   },
+  "importProductsNotExcelError": "Не удалось открыть файл. Сохраните таблицу в формате Excel (.xlsx) и загрузите её снова",
+  "importProductsEmptyError": "В файле нет товаров. Заполните шаблон и загрузите его снова",
+  "importProductsTooMuchError": "В файле слишком много данных. Оставьте только список товаров, до 1000 строк",
+  "importProductsTooComplexError": "Таблицу не удалось прочитать из-за сложного оформления. Скопируйте товары в наш шаблон и загрузите его",
+  "importProductsTemplateSaved": "Шаблон скачан, но на телефоне нет программы для таблиц. Перешлите файл туда, где есть Excel",
+  "@importProductsTemplateSaved": { "description": "Shown when no app on the phone can open the downloaded xlsx template; the share sheet opens next" },
   "scanBarcode": "Сканировать штрихкод",
   "@scanBarcode": { "description": "Scan barcode action" },
   "step1BasicInfo": "Основная информация",
@@ -620,7 +649,6 @@
   "@mixed": { "description": "Mixed payment method" },
   "paymentMixedShort": "Смешанная",
   "@paymentMixedShort": { "description": "Bare 'Mixed' payment-method label (as used on compact payment-method selector buttons/status labels) — distinct from `mixed` (\"Смешанная оплата\", the fuller phrase used in the checkout confirmation flow). Five consumers, all using the bare form for the same UI role (a compact payment-method chip/label): pos_checkout_page.dart, transaction_detail_page.dart, sales_history_page.dart, and the two receipt builders lib/core/services/thermal_printer_service.dart and receipt_pdf_service.dart." },
-  "posCheckoutNoCustomerOption": "Без клиента",
   "posCheckoutSearchHint": "Поиск по названию",
   "posCheckoutEmptyCartSubtitle": "Найдите товар через поиск или выберите из списка выше",
   "posCheckoutCartHeader": "Корзина ({count} {word})",
@@ -629,17 +657,33 @@
   "@posCheckoutCta": { "placeholders": { "total": { "type": "String" } } },
   "posCheckoutBirthdayDiscountLabel": "День рождения (-{percent}%)",
   "@posCheckoutBirthdayDiscountLabel": { "description": "Till totals block — label of the automatic birthday discount row, the amount is shown at the other end of the row", "placeholders": { "percent": { "type": "String" } } },
-  "posCheckoutPointsRedeemPreview": "{points} баллов = -{value} сом",
+  "posCheckoutPointsRedeemPreview": "{points} баллов = -{value} TJS",
   "@posCheckoutPointsRedeemPreview": { "placeholders": { "points": { "type": "String" }, "value": { "type": "String" } } },
   "posCheckoutPointsAvailableInline": "{points} баллов доступно",
   "@posCheckoutPointsAvailableInline": { "placeholders": { "points": { "type": "String" } } },
   "posCheckoutRedeemPointsTitle": "Списать баллы",
   "posCheckoutPointsAvailableLabel": "Доступно: {points} баллов",
   "@posCheckoutPointsAvailableLabel": { "placeholders": { "points": { "type": "String" } } },
-  "posCheckoutDiscountPreview": "Скидка: -{amount} сом",
+  "posCheckoutDiscountPreview": "Скидка: -{amount} TJS",
   "@posCheckoutDiscountPreview": { "placeholders": { "amount": { "type": "String" } } },
+  "posCheckoutDiscountTooBig": "Скидка не может быть больше суммы чека",
+  "@posCheckoutDiscountTooBig": { "description": "Error under the amount in the till's discount dialog, for more than 100 % or more than the receipt comes to" },
+  "posCheckoutFreeSaleTitle": "Отдать бесплатно?",
+  "@posCheckoutFreeSaleTitle": { "description": "Asked at the till before a sale whose discount leaves nothing to pay" },
+  "posCheckoutFreeSaleBody": "Скидка равна сумме чека: покупатель ничего не заплатит.",
+  "@posCheckoutFreeSaleBody": { "description": "Body of the dialog titled posCheckoutFreeSaleTitle" },
   "posCheckoutDiscountPercentHint": "Процент",
   "posCheckoutDiscountAmountHint": "Сумма",
+  "posCheckoutStoreDiscountLine": "{name}: {value}",
+  "@posCheckoutStoreDiscountLine": {
+    "description": "One of the store's own discounts in the till's discount dialog, tapped to apply it. `value` arrives formatted: 10% or 5,50 TJS.",
+    "placeholders": {
+      "name": { "type": "String" },
+      "value": { "type": "String" }
+    }
+  },
+  "posCheckoutStoreDiscountsFailed": "Скидки магазина не загрузились",
+  "@posCheckoutStoreDiscountsFailed": { "description": "Note in the till's discount dialog when the store's own discounts could not be fetched, e.g. without a network. A discount can still be typed by hand below it." },
   "transfer": "Перевод",
   "@transfer": { "description": "Bank transfer payment method option (distinct from the POS cash/card/debt/mixed payment methods)" },
   "paidAmount": "Оплачено",
@@ -674,12 +718,12 @@
   },
   "saleSuccessSendToTelegramButton": "Отправить в Telegram",
   "@saleSuccessSendToTelegramButton": { "description": "Sale-success screen — button that opens the share sheet for sending the receipt (labelled for Telegram, the primary option). Distinct from `shareReceipt` (\"Отправить чек\", the generic share-receipt action) and from `snackReceiptSentToTelegram` (the success snackbar)." },
-  "saleSuccessReceiptShareTextWhatsapp": "Чек #{receiptNo}\nИтого: {total} сом.",
+  "saleSuccessReceiptShareTextWhatsapp": "Чек #{receiptNo}\nИтого: {total} TJS",
   "@saleSuccessReceiptShareTextWhatsapp": {
     "description": "Sale-success screen — receipt body shared via the WhatsApp option of the share sheet. Newline-separated (receipt number on the first line, total on the second), because WhatsApp preserves line breaks. Distinct from `saleSuccessReceiptShareTextSms`, which carries the same information comma-separated on a single line for SMS. {receiptNo} is the receipt number, {total} the total formatted to two decimals.",
     "placeholders": { "receiptNo": { "type": "String" }, "total": { "type": "String" } }
   },
-  "saleSuccessReceiptShareTextSms": "Чек #{receiptNo}, Итого: {total} сом.",
+  "saleSuccessReceiptShareTextSms": "Чек #{receiptNo}, Итого: {total} TJS",
   "@saleSuccessReceiptShareTextSms": {
     "description": "Sale-success screen — receipt body shared via the SMS option of the share sheet. Single line, comma-separated, to stay compact in an SMS. Distinct from `saleSuccessReceiptShareTextWhatsapp`, which is the same information split across two lines with a newline. {receiptNo} is the receipt number, {total} the total formatted to two decimals.",
     "placeholders": { "receiptNo": { "type": "String" }, "total": { "type": "String" } }
@@ -734,11 +778,12 @@
   "@salesHistoryCustomDateChip": { "description": "Sales-history period-filter chip for opening a custom date-range picker (bare \"Выбрать\") — distinct from `salesFilterCustomDates` (\"Выбрать даты\"), the fuller wording used in the sales-filter bottom sheet's period section. Also shares its bare value with `subscriptionSelectPlanButton` (\"Выбрать\"), a plan-selection button — unrelated actions that coincide in Russian and may not in tg/uz. Do not merge." },
   "salesHistoryEmptySubtitle": "История продаж появится здесь после первой транзакции",
   "@salesHistoryEmptySubtitle": { "description": "Sales-history empty-state subtitle shown when there are no sales yet" },
-  "salesHistoryStatsLine": "{count} продаж  |  {amount}",
+  "salesHistoryStatsLine": "{count} {word}  |  {amount}",
   "@salesHistoryStatsLine": {
     "description": "Stats banner above the sales list — sale count and total amount, both pre-formatted strings",
     "placeholders": {
       "count": { "type": "String" },
+      "word": { "type": "String" },
       "amount": { "type": "String" }
     }
   },
@@ -750,12 +795,13 @@
       "word": { "type": "String" }
     }
   },
-  "salesHistorySaleSummaryLine": "{customer}  •  {itemsCount} товаров",
+  "salesHistorySaleSummaryLine": "{customer}  •  {itemsCount} {word}",
   "@salesHistorySaleSummaryLine": {
     "description": "Sales-history list row's second line — customer name (or the retail-customer fallback, reusing `transactionDetailRetailCustomerFallback`) bullet-separated from the item count",
     "placeholders": {
       "customer": { "type": "String" },
-      "itemsCount": { "type": "String" }
+      "itemsCount": { "type": "String" },
+      "word": { "type": "String" }
     }
   },
   "recordsCountOne": "запись",
@@ -770,6 +816,8 @@
   "@transactionDetail": { "description": "Transaction detail screen" },
   "transactionDetailItemQtyLine": "{quantity} шт × {price}",
   "@transactionDetailItemQtyLine": { "placeholders": { "quantity": { "type": "String" }, "price": { "type": "String" } } },
+  "transactionDetailRefundedLabel": "Возвращено",
+  "@transactionDetailRefundedLabel": { "description": "Receipt card: the sum handed back so far. Distinct from `returned`, the status of a whole sale" },
   "transactionDetailStatusReturned": "Возвращён",
   "@transactionDetailStatusReturned": { "description": "Sale status badge — 'Returned' (masculine form, agrees with 'чек'). Distinct from `returned` (\"Возвращена\", feminine form used elsewhere) — different grammatical gender, do not merge." },
   "transactionDetailInfoSectionTitle": "Информация",
@@ -854,8 +902,10 @@
   "@writeOff": { "description": "Write-off type" },
   "intakeType": "Приход",
   "@intakeType": { "description": "Stock movement type — goods arriving (IN), bare short form; distinct from `stockIntake` (\"Приход товара\"), the fuller action-button label used elsewhere. Also reused here for the page's own 'record an intake' bottom button, since it's the same bare word in the same underlying concept." },
-  "outflowType": "Расход",
-  "@outflowType": { "description": "Stock movement type — goods leaving (OUT/sold), bare short form. Distinct from `expense` (\"Расход\", a financial-ledger transaction-type fallback label used in balance_page.dart) — identical Russian spelling, different domain; do not merge." },
+  "movementSale": "Продано",
+  "@movementSale": { "description": "Row title in a product's stock history: units sold. Differs from `sale`, the name of the document" },
+  "movementReturn": "Возврат от покупателя",
+  "movementTransfer": "Перемещение",
   "supplier": "Поставщик",
   "@supplier": { "description": "Supplier label" },
   "selectSupplier": "Выберите поставщика",
@@ -922,6 +972,8 @@
       "count": { "type": "String" }
     }
   },
+  "offlineBannerShowFailed": "Посмотреть",
+  "@offlineBannerShowFailed": { "description": "Offline banner — opens the list of operations the server refused" },
   "offlineResetSyncStatusButton": "Сбросить статус синхронизации",
   "@offlineResetSyncStatusButton": { "description": "Offline mode page — button that clears the locally displayed last-synced timestamp. Does NOT reset the pending-ops count (a live read from the real sync queue as of the 2026-09-23 SyncEngine rewiring — it can't be honestly reset without discarding real queued data) and does NOT delete any cached product/category/sale data (that data doubles as the offline-first read source and may hold unsynced local writes), so the label must not say anything implying data is erased" },
   "offlineResetSyncStatusTitle": "Сбросить статус синхронизации?",
@@ -958,6 +1010,51 @@
   "@offlineInfoBody": { "description": "Offline mode page — info banner explaining offline-first behaviour. Distinct from `offline` (\"Нет подключения к интернету. Работаем офлайн.\"), the transient no-connection message" },
   "offlineDataSectionLabel": "Данные",
   "@offlineDataSectionLabel": { "description": "Offline mode page — section header above the reset-sync-status button" },
+  "offlineFailedOpsCount": "Не отправлено: {count}",
+  "@offlineFailedOpsCount": {
+    "description": "Offline mode page headline and settings tile label when the server refused some operations. They stay on the phone until they are sent again or deleted",
+    "placeholders": {
+      "count": { "type": "String" }
+    }
+  },
+  "offlineFailedTitle": "Сервер не принял",
+  "@offlineFailedTitle": { "description": "Offline mode page — heading above the list of operations the server refused" },
+  "offlineFailedBody": "Эти операции есть только на этом телефоне. Исправьте причину и отправьте их ещё раз.",
+  "@offlineFailedBody": { "description": "Offline mode page — what to do about refused operations" },
+  "offlineFailedRetryButton": "Отправить ещё раз",
+  "@offlineFailedRetryButton": { "description": "Offline mode page — queues every refused operation again" },
+  "offlineFailedDiscardTitle": "Удалить операцию?",
+  "@offlineFailedDiscardTitle": { "description": "Offline mode page — confirmation title before a refused operation is deleted from the phone" },
+  "offlineFailedDiscardBody": "«{operation}» пропадёт с этого телефона, а на сервере её нет. Вернуть её будет нельзя.",
+  "@offlineFailedDiscardBody": {
+    "description": "Offline mode page — confirmation body before a refused operation is deleted",
+    "placeholders": {
+      "operation": { "type": "String" }
+    }
+  },
+  "offlineFailedReasonStock": "Не хватает товара «{product}», на складе {available}",
+  "@offlineFailedReasonStock": {
+    "description": "Offline mode page — why a sale was refused: the goods were sold elsewhere first",
+    "placeholders": {
+      "product": { "type": "String" },
+      "available": { "type": "String" }
+    }
+  },
+  "offlineFailedReasonStockGone": "Товар «{product}» уже продан на другой кассе",
+  "@offlineFailedReasonStockGone": {
+    "description": "Offline mode page — why a sale was refused when another till took the last units at the same moment",
+    "placeholders": {
+      "product": { "type": "String" }
+    }
+  },
+  "offlineOperationShift": "Открытие смены",
+  "@offlineOperationShift": { "description": "Offline mode page — name of a queued shift opening" },
+  "offlineOperationStock": "Движение товара",
+  "@offlineOperationStock": { "description": "Offline mode page — name of a queued stock movement" },
+  "offlineOperationDebtPayment": "Оплата долга",
+  "@offlineOperationDebtPayment": { "description": "Offline mode page — name of a queued customer debt payment" },
+  "offlineOperationSupplierPayment": "Оплата поставщику",
+  "@offlineOperationSupplierPayment": { "description": "Offline mode page — name of a queued supplier payment" },
 
   "dashboardGreeting": "Салом 👋",
   "@dashboardGreeting": { "description": "Dashboard header greeting" },
@@ -969,15 +1066,15 @@
   "@dashboardOperationsTitle": { "description": "Dashboard action tiles section title" },
   "dashboardStockTitle": "Остатки на складе",
   "@dashboardStockTitle": { "description": "Stock levels action tile title" },
-  "dashboardStockSubtitle": "{count} товаров",
+  "dashboardStockSubtitle": "{count} {word}",
   "@dashboardStockSubtitle": {
     "description": "Stock levels action tile subtitle (no low-stock items)",
-    "placeholders": { "count": { "type": "String" } }
+    "placeholders": { "count": { "type": "String" }, "word": { "type": "String" } }
   },
-  "dashboardStockSubtitleLow": "{count} товаров · {lowCount} мало",
+  "dashboardStockSubtitleLow": "{count} {word} · {lowCount} мало",
   "@dashboardStockSubtitleLow": {
     "description": "Stock levels action tile subtitle (with low-stock items)",
-    "placeholders": { "count": { "type": "String" }, "lowCount": { "type": "String" } }
+    "placeholders": { "count": { "type": "String" }, "word": { "type": "String" }, "lowCount": { "type": "String" } }
   },
   "dashboardCustomerOwedTitle": "Вам должны",
   "@dashboardCustomerOwedTitle": { "description": "Customer debts action tile title" },
@@ -1001,10 +1098,10 @@
   "@dashboardRevenueMonth": { "description": "Hero revenue card label, month period" },
   "dashboardRevenuePeriod": "Выручка за период",
   "@dashboardRevenuePeriod": { "description": "Hero revenue card label, custom period" },
-  "dashboardSalesCountLabel": "{count} продаж",
+  "dashboardSalesCountLabel": "{count} {word}",
   "@dashboardSalesCountLabel": {
     "description": "Hero revenue card sales count meta",
-    "placeholders": { "count": { "type": "String" } }
+    "placeholders": { "count": { "type": "String" }, "word": { "type": "String" } }
   },
   "dashboardAvgCheckLabel": "Средний чек {value}",
   "@dashboardAvgCheckLabel": {
@@ -1073,7 +1170,7 @@
   "@customerFormBirthdayLabel": { "description": "Customer form — optional date of birth field, used for the birthday discount" },
   "customerFormPhoneLabel": "Телефон (+992)",
   "@customerFormPhoneLabel": { "description": "Phone field label with inline country-code hint, specific to the customer create/edit form — distinct from the bare `phoneLabel` (\"Телефон\") used elsewhere" },
-  "customerFormPhoneCodeError": "Введите номер с кодом +992",
+  "customerFormPhoneCodeError": "Введите 9 цифр номера, например 92 700 11 22",
   "@customerFormPhoneCodeError": { "description": "Validation error shown on the customer form's phone field when the entered number doesn't start with the +992/992 country code — distinct from `phoneRequired` (\"Введите номер телефона\"), which just checks the field isn't empty" },
   "customerListSearchHint": "Поиск клиента",
   "customerListFilterDebt": "С долгом",
@@ -1088,7 +1185,7 @@
   "customerListNameHint": "Введите имя клиента",
   "customerListAddConfirm": "Добавить",
   "@customerListAddConfirm": { "description": "Confirm button on the add-customer dialog — distinct from `addCustomer` (\"Добавить покупателя\"), which labels the nav action that opens this dialog" },
-  "customerListStatsLine": "{count} клиентов  |  Долг: {debt}",
+  "customerListStatsLine": "Клиентов: {count}  |  Долг: {debt}",
   "@customerListStatsLine": {
     "placeholders": {
       "count": { "type": "String" },
@@ -1180,21 +1277,21 @@
   "notificationSettingsRemainingPercentLabel": "Остаток, % от партии",
   "@notificationSettingsRemainingPercentLabel": { "description": "Notification settings — label of the numeric field setting the minimum remaining stock, as a percentage of the original batch, for the stale-product alert to fire" },
 
-  "debtReminderDueTomorrowBody": "{customer} должен {amount} сом. Срок оплаты завтра.",
+  "debtReminderDueTomorrowBody": "{customer} должен {amount} TJS. Срок оплаты завтра.",
   "@debtReminderDueTomorrowBody": {
     "description": "Push notification body sent the day before a debt is due. amount is the bare number from debtAmount.toStringAsFixed(2); the currency abbreviation is part of this value, not the argument. Deliberately NOT Formatters.price, which uses NumberFormat(ru_RU) and would render \"500,00\" with a comma decimal separator plus thousands grouping — a visible change from the literal this replaces. The matching title reuses `notificationSettingsDebtReminderTitle` (\"Напоминание о долге\") — there is deliberately no due-tomorrow title key.",
     "placeholders": { "customer": { "type": "String" }, "amount": { "type": "String" } }
   },
   "debtReminderDueTodayTitle": "Срок оплаты долга",
   "@debtReminderDueTodayTitle": { "description": "Push notification title sent on the day a debt falls due — distinct from `notificationSettingsDebtReminderTitle` (\"Напоминание о долге\"), the generic debt-reminder wording reused as the due-tomorrow notification title and as the settings switch label" },
-  "debtReminderDueTodayBody": "{customer} должен {amount} сом. Срок оплаты сегодня!",
+  "debtReminderDueTodayBody": "{customer} должен {amount} TJS. Срок оплаты сегодня!",
   "@debtReminderDueTodayBody": {
     "description": "Push notification body sent on the day a debt falls due.",
     "placeholders": { "customer": { "type": "String" }, "amount": { "type": "String" } }
   },
   "debtReminderOverdueTitle": "Просроченный долг",
   "@debtReminderOverdueTitle": { "description": "Push notification title sent once a debt is past due — distinct from `debtReminderDueTodayTitle` (\"Срок оплаты долга\", fired on the due date itself) and from `notificationSettingsDebtReminderTitle` (\"Напоминание о долге\", the generic wording)" },
-  "debtReminderOverdueBody": "{customer}: просрочен долг {amount} сом.",
+  "debtReminderOverdueBody": "{customer}: просрочен долг {amount} TJS",
   "@debtReminderOverdueBody": {
     "description": "Push notification body sent once a debt is past due.",
     "placeholders": { "customer": { "type": "String" }, "amount": { "type": "String" } }
@@ -1403,8 +1500,8 @@
   "@reportsQuantityUnitsLine": { "placeholders": { "qty": { "type": "String" } } },
   "reportsDeadStockSectionTitle": "Залёжные товары (30+ дней)",
   "reportsSalesByCashierChartTitle": "Продажи по кассирам",
-  "reportsSalesCountTooltip": "{count} продаж",
-  "@reportsSalesCountTooltip": { "placeholders": { "count": { "type": "String" } } },
+  "reportsSalesCountTooltip": "{count} {word}",
+  "@reportsSalesCountTooltip": { "placeholders": { "count": { "type": "String" }, "word": { "type": "String" } } },
 
   "finances": "Финансы",
   "financeDashboard": "Финансовый дашборд",
@@ -1465,6 +1562,8 @@
   "monthDecember": "Декабрь",
   "year": "Год",
   "addExpense": "Добавить расход",
+  "editExpense": "Изменить расход",
+  "@editExpense": { "description": "Title of the expense form opened for an existing expense" },
   "expenseCategory": "Категория расхода",
   "rent": "Аренда",
   "salary": "Зарплата",
@@ -1535,10 +1634,6 @@
   "@creditsAcceptPayment": { "description": "Credits screen — button label and payment dialog title on the receivables tab (accepting a payment owed to the store)" },
   "creditsMakePayment": "Внести платёж",
   "@creditsMakePayment": { "description": "Credits screen — button label and payment dialog title on the payables tab (the store paying a supplier)" },
-  "creditsPaymentMethodLabel": "Метод оплаты",
-  "@creditsPaymentMethodLabel": { "description": "Credits screen — payment dialog dropdown label. Wording differs slightly from the existing `paymentMethod` (\"Способ оплаты\") key; kept as-is to preserve this screen's original text rather than silently changing displayed copy" },
-  "creditsInvalidAmountError": "Введите корректную сумму",
-  "@creditsInvalidAmountError": { "description": "Credits screen — payment dialog validation error when the entered amount is missing or not positive" },
   "cashPaymentPageTitle": "Оплата наличными",
   "@cashPaymentPageTitle": { "description": "Cash-payment screen — header title. Distinct from `cash` (\"Наличные\", the bare payment-method name) — this is the full screen title." },
   "cashPaymentAmountToPayLabel": "Сумма к оплате",
@@ -1553,7 +1648,7 @@
   "@cashPaymentCompleteButton": { "description": "Cash-payment screen — primary button that completes the sale and prints the receipt (shows `processing` instead while the request is in flight)" },
   "creditSaleTitle": "Продажа в долг",
   "@creditSaleTitle": { "description": "Credit-sale screen — app bar title. Distinct from `debtSales` (\"Продажи в долг\", plural, the Z-report category label)" },
-  "creditSaleAmountLabel": "{amount} сом.",
+  "creditSaleAmountLabel": "{amount} TJS",
   "@creditSaleAmountLabel": {
     "description": "Credit-sale screen — the formatted debt total with currency suffix, shown below the `debtAmount` (\"Сумма долга\") heading label",
     "placeholders": { "amount": { "type": "String" } }
@@ -1570,6 +1665,10 @@
   "@creditSaleCreateCustomerButton": { "description": "Credit-sale screen — button on the customer picker sheet to open the new-customer dialog" },
   "creditSaleConfirmButton": "Оформить в долг",
   "@creditSaleConfirmButton": { "description": "Credit-sale screen — primary button to submit the credit sale (shows `processing` instead while the request is in flight)" },
+  "creditSalePaidNowLabel": "Оплачено сейчас *",
+  "@creditSalePaidNowLabel": { "description": "Label above the amount field of a mixed payment on the credit-sale screen: the part the customer hands over now in cash. The rest becomes a debt." },
+  "creditSaleRemainingDebtLabel": "Останется в долг",
+  "@creditSaleRemainingDebtLabel": { "description": "Header of the amount card on the credit-sale screen when the payment is mixed: the price less what is paid now. Distinct from `debtAmount`, shown when the whole price is a debt." },
   "creditSaleCustomerListEmpty": "Список клиентов пуст",
   "@creditSaleCustomerListEmpty": { "description": "Credit-sale screen — shown on the customer picker sheet when the store has no customers yet" },
   "zakat": "Закят",
@@ -1595,7 +1694,7 @@
   "@zakatCalculatorInfoBanner": {
     "placeholders": { "rate": { "type": "String" } }
   },
-  "zakatCalculatorShareText": "Закят: {due} сом.\nНисаб: {nisab} сом.\nЧистые активы: {netAssets} сом.",
+  "zakatCalculatorShareText": "Закят: {due} TJS\nНисаб: {nisab} TJS\nЧистые активы: {netAssets} TJS",
   "@zakatCalculatorShareText": {
     "description": "Full multi-line text passed to the OS share sheet — combines what were three separate concatenated string literals into one full-sentence key per the label+separator+value composite convention",
     "placeholders": {
@@ -1735,6 +1834,8 @@
   "profileUpdated": "Профиль обновлён",
   "noExpenses": "Расходов пока нет",
   "expenseAdded": "Расход добавлен",
+  "expenseSavedOffline": "Сохранено на телефоне. Отправим, когда появится интернет",
+  "@expenseSavedOffline": { "description": "Snackbar after an expense is entered without a connection: it waits in the sync queue. Distinct from `expenseAdded`, which means the server has it" },
   "expenseDeleted": "Расход удалён",
   "expenseUpdated": "Расход обновлён",
   "@expenseUpdated": { "description": "Snackbar after an existing expense is edited. Distinct from `expenseAdded` and `expenseDeleted`" },
@@ -1805,11 +1906,11 @@
   "@loyaltySettingsActive": { "description": "Loyalty settings screen — label next to the enable/disable toggle" },
   "loyaltySettingsAccrualSection": "Начисление баллов",
   "@loyaltySettingsAccrualSection": { "description": "Loyalty settings screen — section header for the points-accrual fields" },
-  "loyaltySettingsAmountForPointsLabel": "За каждые __ сом",
+  "loyaltySettingsAmountForPointsLabel": "За каждые __ TJS",
   "@loyaltySettingsAmountForPointsLabel": { "description": "Loyalty settings screen — field label for the spend amount that earns points" },
   "loyaltySettingsPointsPerAmountLabel": "Начислять __ баллов",
   "@loyaltySettingsPointsPerAmountLabel": { "description": "Loyalty settings screen — field label for how many points are awarded per the configured amount" },
-  "loyaltySettingsPointValueLabel": "1 балл = __ сом",
+  "loyaltySettingsPointValueLabel": "1 балл = __ TJS",
   "@loyaltySettingsPointValueLabel": { "description": "Loyalty settings screen — field label for the monetary value of one point" },
   "loyaltySettingsBonusSection": "Бонусы",
   "@loyaltySettingsBonusSection": { "description": "Loyalty settings screen — section header for the bonus fields (welcome points, birthday discount, points expiry)" },
@@ -1838,7 +1939,7 @@
     "description": "Loyalty analytics screen — a points count formatted as '<n> points'; used for the earned/redeemed/expired stat card values and each top customer's balance",
     "placeholders": { "value": { "type": "String" } }
   },
-  "loyaltyAnalyticsSavingsValue": "{value} сом",
+  "loyaltyAnalyticsSavingsValue": "{value} TJS",
   "@loyaltyAnalyticsSavingsValue": {
     "description": "Loyalty analytics screen — the savings stat card value, a monetary amount in somoni",
     "placeholders": { "value": { "type": "String" } }
@@ -1867,6 +1968,8 @@
   "@printerSettingsScanningButton": { "description": "Printer settings screen — scan button label while a scan is in progress" },
   "printerSettingsFoundDevicesTitle": "Найденные устройства",
   "@printerSettingsFoundDevicesTitle": { "description": "Printer settings screen — section header above the list of discovered Bluetooth devices" },
+  "printerSettingsNothingFound": "Принтеры не найдены. Включите принтер и Bluetooth на телефоне и попробуйте ещё раз.",
+  "@printerSettingsNothingFound": { "description": "Printer settings: shown when a search has ended and found nothing" },
   "printerSettingsTestPrintButton": "Тестовая печать",
   "@printerSettingsTestPrintButton": { "description": "Printer settings screen — button to send a test print to the connected printer" },
   "printerSettingsPrintingButton": "Печать...",
@@ -1942,8 +2045,6 @@
   "@receiptTemplatePaperWidth80mm": { "description": "Receipt template settings screen — 80mm paper-width segment label" },
   "receiptTemplateShowOnReceiptLabel": "Показывать на чеке",
   "@receiptTemplateShowOnReceiptLabel": { "description": "Receipt template settings screen — section header above the show/hide toggles list" },
-  "receiptTemplateQrToggleLabel": "QR-код",
-  "@receiptTemplateQrToggleLabel": { "description": "Receipt template settings screen — toggle label for showing a QR code on the receipt" },
   "receiptTemplateDateTimeToggleLabel": "Дата и время",
   "@receiptTemplateDateTimeToggleLabel": { "description": "Receipt template settings screen — toggle label for showing the date and time on the receipt" },
   "receiptPreviewDefaultHeader": "Ваш магазин",
@@ -1971,6 +2072,10 @@
   "@ecommerceSettingsKeyLabel": { "description": "Ecommerce settings screen — short noun for the API key, used as the {label} in `ecommerceSettingsCopiedMessage` when the key is copied to clipboard" },
   "ecommerceSettingsRegenerateKeyButton": "Перегенерировать ключ",
   "@ecommerceSettingsRegenerateKeyButton": { "description": "Ecommerce settings screen — button to regenerate the API key" },
+  "ecommerceSettingsRegenerateKeyTitle": "Перегенерировать ключ?",
+  "@ecommerceSettingsRegenerateKeyTitle": { "description": "Online shop settings: title of the confirmation before the API key is replaced; the question form of `ecommerceSettingsRegenerateKeyButton`" },
+  "ecommerceSettingsRegenerateKeyBody": "Старый ключ сразу перестанет работать. Пока вы не впишете новый на сайте, заказы с сайта приходить не будут.",
+  "@ecommerceSettingsRegenerateKeyBody": { "description": "Online shop settings: what replacing the API key does" },
   "ecommerceSettingsOutboundUrlLabel": "URL вебхука вашего сайта",
   "@ecommerceSettingsOutboundUrlLabel": { "description": "Ecommerce settings screen — field label above the outbound webhook URL text field, where the store owner enters their storefront's webhook endpoint" },
   "ecommerceSettingsIntegrationActiveLabel": "Интеграция активна",
@@ -2022,6 +2127,17 @@
   "@unknownStaffLabel": { "description": "Fallback shown in place of a staff member's name when the record has none — the bare noun 'Employee'. Deliberately unprefixed and shared by the current-shift card and the shift history card. Distinct from `shiftsUnknownCashier` (\"Не указан\", literally 'not specified'), the differently-worded fallback used inside `shiftsCashierLine`, and from `employees` (\"Сотрудники\", plural)." },
   "addEmployee": "Добавить сотрудника",
   "editEmployee": "Редактировать сотрудника",
+  "staffDeleteAction": "Удалить сотрудника",
+  "@staffDeleteAction": { "description": "Staff detail page: tooltip of the bin button in the app bar" },
+  "staffDeleteTitle": "Удалить сотрудника?",
+  "@staffDeleteTitle": { "description": "Staff detail page: title of the removal confirmation; the question form of `staffDeleteAction`" },
+  "staffDeleteBody": "{name} больше не сможет работать в этом магазине. Прошлые продажи и смены останутся в отчётах. Его можно добавить снова с тем же номером телефона.",
+  "@staffDeleteBody": {
+    "description": "Staff detail page: body of the removal confirmation. The last sentence: adding the same phone again brings the person back",
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
   "employeeDetail": "Профиль сотрудника",
   "staffFormNameLabel": "Имя сотрудника",
   "@staffFormNameLabel": { "description": "Staff name field label on the add/edit staff form — distinct from bare `name` (\"Имя\")" },
@@ -2124,6 +2240,8 @@
   "@shiftsCloseCashPrompt": { "description": "Close-shift dialog — prompt above the closing cash amount field" },
   "shiftsCashAmountLabel": "Сумма наличных",
   "shiftsCashAmountNegative": "Сумма не может быть отрицательной",
+  "shiftsWithdrawalsLabel": "Изъято из кассы",
+  "@shiftsWithdrawalsLabel": { "description": "Close-shift dialog — cash taken out of the drawer during the shift. `withdrawals` is the row of the Z-report" },
   "shiftsDurationFormat": "{hours}ч {minutes}м",
   "@shiftsDurationFormat": {
     "description": "Elapsed shift duration, e.g. '3ч 15м'",
@@ -2149,13 +2267,14 @@
     "description": "Current-shift card — sales count and total amount line",
     "placeholders": { "count": { "type": "String" }, "amount": { "type": "String" } }
   },
-  "shiftsHistoryRowLine": "{openedTime}–{closedTime}  •  {count} продаж  •  {amount}",
+  "shiftsHistoryRowLine": "{openedTime}–{closedTime}  •  {count} {word}  •  {amount}",
   "@shiftsHistoryRowLine": {
     "description": "Shift history list row — opened/closed time range, sales count, and total amount",
     "placeholders": {
       "openedTime": { "type": "String" },
       "closedTime": { "type": "String" },
       "count": { "type": "String" },
+      "word": { "type": "String" },
       "amount": { "type": "String" }
     }
   },
@@ -2166,10 +2285,10 @@
 
   "shiftCardClosedStatus": "Закрыта",
   "@shiftCardClosedStatus": { "description": "Shift history card status badge for a closed shift — the adjective 'Closed', paired with `shiftsOpenStatus` (\"Открыта\") in the same ternary. Distinct from `shiftsClosedStatus` (\"Сдано\", literally 'handed over'), a differently-worded closed-shift badge, and from `close`/`closeShift` action labels." },
-  "shiftCardSalesCountLine": "{count} продаж",
+  "shiftCardSalesCountLine": "{count} {word}",
   "@shiftCardSalesCountLine": {
     "description": "Shift history card — trailing sales-count caption, e.g. '12 продаж'. Shares its value with `dashboardSalesCountLabel` and `reportsSalesCountTooltip`, but those prefixes are scoped to the dashboard and the reports page respectively, so neither can be reused here; a generic promotion would have to repoint all three at once. Distinct from `salesCountAbbrev` (\"Продаж\"), the bare noun with no numeral. Placeholder is a pre-formatted String.",
-    "placeholders": { "count": { "type": "String" } }
+    "placeholders": { "count": { "type": "String" }, "word": { "type": "String" } }
   },
 
   "zReport": "Z-отчёт",
@@ -2190,6 +2309,8 @@
   "zReportOpeningAmount": "Начальная сумма",
   "zReportCashSalesLabel": "Продажи (нал.)",
   "zReportCashReturnsLabel": "Возвраты (нал.)",
+  "zReportDebtCollectedLabel": "Погашение долгов (нал.)",
+  "@zReportDebtCollectedLabel": { "description": "Z-report, drawer section — debts customers paid in cash during the shift" },
   "zReportExpectedAmount": "Ожидаемая сумма",
   "zReportActualAmount": "Фактическая сумма",
   "zReportPrintButton": "Печать Z-отчёта",
@@ -2203,7 +2324,7 @@
     "description": "Z-report PDF receipt: debt total line",
     "placeholders": { "debt": { "type": "String" } }
   },
-  "zReportPdfTotalLine": "ИТОГО: {total} сом.",
+  "zReportPdfTotalLine": "ИТОГО: {total} TJS",
   "@zReportPdfTotalLine": {
     "description": "Z-report PDF receipt: grand total line",
     "placeholders": { "total": { "type": "String" } }
@@ -2233,6 +2354,10 @@
   "payrollPayAllConfirmBody": "Вы уверены, что хотите выплатить зарплату всем сотрудникам?",
   "payrollPayAllConfirm": "Выплатить",
   "@payrollPayAllConfirm": { "description": "Confirm button inside the pay-all dialog (bare verb) — distinct from `payAll` (\"Оплатить всем\") and `pay` (\"Оплатить\"), and from `payrollPayAllTitle`, which is the same text used for the dialog title and the button that opens it" },
+  "payrollPayOneTitle": "Выплатить зарплату?",
+  "@payrollPayOneTitle": { "description": "Confirmation dialog title before one employee is marked as paid. The body is `payrollPayOneBody`" },
+  "payrollPayOneBody": "{name} — {amount} TJS",
+  "@payrollPayOneBody": { "description": "Confirmation dialog body before one employee is marked as paid: who, and how much", "placeholders": { "name": { "type": "String" }, "amount": { "type": "String" }}},
   "payrollStaffCardPayButton": "Выплатить",
   "@payrollStaffCardPayButton": { "description": "Pay button on an individual staff member's payroll card — same word as `payrollPayAllConfirm` but pays only this one employee's entry, not all staff, so kept as a separate key" },
   "payrollDeleteAdjustmentTitle": "Удалить корректировку?",
@@ -2249,15 +2374,16 @@
   "payrollPaidLabel": "Выплачено",
   "@payrollPaidLabel": { "description": "Payroll period card — disbursed-amount column label; distinct from `paid`/`paidAmount` (\"Оплачено\", an adjective/status word) — this labels the actual paid-out sum" },
   "payrollAdjustmentPageTitle": "Корректировка",
-  "@payrollAdjustmentPageTitle": { "description": "AppBar title of the add-payroll-adjustment screen. Do not merge with `adjustment` (\"Корректировка\"), despite the identical Russian: `adjustment` is an enum-member label bound to the ADJUSTMENT stock-movement type, used in product_detail_page.dart's _typeLabel() switch alongside `intakeType`/`outflowType`. Its meaning is tied to that closed {IN, OUT, ADJUSTMENT} classification, so disambiguating or shortening that inventory badge must not silently retitle this payroll screen." },
+  "@payrollAdjustmentPageTitle": { "description": "AppBar title of the add-payroll-adjustment screen. Do not merge with `adjustment` (\"Корректировка\"), despite the identical Russian: `adjustment` is an enum-member label bound to the ADJUSTMENT stock-movement type, used in product_detail_page.dart's _typeLabel() switch alongside the other movement types. Its meaning is tied to that closed classification, so disambiguating or shortening that inventory badge must not silently retitle this payroll screen." },
   "payrollAdjustmentInstructions": "Укажите тип, сумму и описание корректировки",
   "payrollAdjustmentTypeLabel": "Тип корректировки",
+  "payrollAdjustmentStaffRequiredError": "Выберите сотрудника",
+  "@payrollAdjustmentStaffRequiredError": { "description": "Add-adjustment form: hint of the empty employee dropdown, and its validation error when nobody is chosen." },
+  "payrollAdjustmentEveryoneOption": "Всем сотрудникам",
+  "@payrollAdjustmentEveryoneOption": { "description": "Add-adjustment form: the dropdown entry that gives the bonus or deduction to every employee not paid yet. Always an explicit choice, never the default." },
   "payrollDeductionTypeLabel": "Удержание",
   "@payrollDeductionTypeLabel": { "description": "Add-adjustment form's deduction-type toggle label; distinct from `deduction` (\"Вычет\"), a different Russian word used elsewhere for the same underlying concept — do not merge, values differ character-for-character" },
-  "payrollAdjustmentStaffIdLabel": "ID сотрудника (необязательно)",
-  "payrollAdjustmentStaffIdHint": "Оставьте пустым для всех",
   "payrollAdjustmentDescriptionRequiredError": "Введите описание",
-  "payrollAdjustmentAmountMustBePositiveError": "Сумма должна быть больше 0",
   "payrollAdjustmentSubmit": "Добавить",
   "@payrollAdjustmentSubmit": { "description": "Add-adjustment form's bare submit button label; same bare verb as `customerListAddConfirm` (\"Добавить\"), which is scoped to the add-customer dialog — no unprefixed generic `add` key exists in this ARB, so each bare-\"Добавить\" confirm button stays feature-scoped" },
 
@@ -2347,14 +2473,16 @@
   "discountsValuePercentLabel": "Значение (%)",
   "discountsValueFixedLabel": "Значение (TJS)",
   "discountsMinOrderLabel": "Мин. сумма заказа (условие, необязательно)",
+  "discountsValueInvalidError": "Больше 0 и не больше 100 %",
+  "@discountsValueInvalidError": { "description": "Validation error under the value of a percentage discount in settings." },
+  "discountsAmountInvalidError": "Введите сумму больше 0",
+  "@discountsAmountInvalidError": { "description": "Validation error under the value of a fixed-amount discount in settings." },
   "a11yEditCategory": "Редактировать категорию",
   "@a11yEditCategory": { "description": "Edit category action (tooltip)" },
   "a11yDeleteCategory": "Удалить категорию",
   "@a11yDeleteCategory": { "description": "Delete category action (tooltip)" },
   "a11yOpenReports": "Открыть отчёты",
   "@a11yOpenReports": { "description": "Open reports action (tooltip)" },
-  "a11yDownloadReport": "Скачать отчёт",
-  "@a11yDownloadReport": { "description": "Download report action (tooltip)" },
   "a11yCalculationHistory": "История расчётов",
   "@a11yCalculationHistory": { "description": "Calculation history action (tooltip)" },
   "a11yIncreaseQuantity": "Увеличить количество",
@@ -2412,8 +2540,7 @@
   "@snackSyncStatusReset": { "description": "Confirmation after offlineResetSyncStatusButton runs — replaces the old, inaccurate 'cache cleared' wording since no local data is actually deleted" },
   "snackScannerSettingsSaved": "Настройки сканера сохранены",
   "snackSettingsSaved": "Настройки сохранены",
-  "snackTelegramSendFailed": "Не удалось отправить. Клиент не привязан к боту?",
-  "snackSettingSaveFailed": "Не удалось сохранить настройку",
+  "snackTelegramSendFailed": "Не удалось отправить чек. Попробуйте ещё раз",
   "snackNoPhoneNumber": "Номер телефона не указан",
   "snackPrintError": "Ошибка печати",
   "snackSaveError": "Ошибка сохранения",
@@ -2429,6 +2556,12 @@
   "snackTestMessageSent": "Тестовое сообщение отправлено",
   "snackReceiptPrinted": "Чек напечатан",
   "snackReceiptSentToTelegram": "Чек отправлен в Telegram",
+  "snackTelegramBotDisabled": "Бот магазина не подключён. Подключите его в настройках",
+  "@snackTelegramBotDisabled": { "description": "Shown when a receipt cannot go to Telegram because the shop has no bot switched on" },
+  "snackTelegramCustomerNotLinked": "Покупатель не подключён к боту магазина",
+  "@snackTelegramCustomerNotLinked": { "description": "Shown when a receipt cannot go to Telegram because this customer never opened the shop's bot, or the sale has no customer" },
+  "snackContactAppMissing": "Не удалось открыть приложение. Номер: {phone}",
+  "@snackContactAppMissing": { "description": "Shown when the phone has nothing that can place the call or write the message", "placeholders": { "phone": { "type": "String" }}},
   "snackTemplateSaved": "Шаблон сохранён",
   "snackLanguageSaved": "Язык сохранён. Перезапустите приложение для применения.",
   "snackCustomerSelectedForSale": "Клиент {name} выбран для продажи",
@@ -2469,6 +2602,12 @@
   "investmentDeleted": "Вложение удалено",
   "@investmentDeleted": { "description": "Snackbar after an investment is deleted" },
   "investmentAddPageTitle": "Добавить вложение",
+  "investmentEditPageTitle": "Изменить вложение",
+  "@investmentEditPageTitle": { "description": "Title of the investment form opened for an existing investment" },
+  "investmentDeleteTitle": "Удалить вложение?",
+  "@investmentDeleteTitle": { "description": "Delete-confirmation dialog title on the investment form" },
+  "investmentStatusLabel": "Статус",
+  "@investmentStatusLabel": { "description": "Investment form — label above the choice between active, finished and cancelled" },
   "investmentInvestorNameRequiredError": "Введите имя инвестора",
   "investmentStartDateLabel": "Дата начала",
   "investmentEndDateLabel": "Дата окончания (необязательно)",

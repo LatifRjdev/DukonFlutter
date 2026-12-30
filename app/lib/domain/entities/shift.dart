@@ -75,5 +75,25 @@ class ShiftModel extends Equatable {
   }
 
   @override
-  List<Object?> get props => [id, storeId, staffId, status];
+  List<Object?> get props => [
+        id,
+        storeId,
+        staffId,
+        staffName,
+        openedAt,
+        closedAt,
+        openingCash,
+        closingCash,
+        expectedCash,
+        difference,
+        salesTotal,
+        salesCount,
+        cashSales,
+        cardSales,
+        debtSales,
+        returnsTotal,
+        returnsCount,
+        status,
+        notes,
+      ];
 }

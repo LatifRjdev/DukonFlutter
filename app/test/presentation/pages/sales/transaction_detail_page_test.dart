@@ -22,7 +22,7 @@ import 'package:mocktail/mocktail.dart';
 
 import '../../../fixtures/mock_blocs.dart';
 
-Sale _fakeSale({required String status}) => Sale(
+Sale _fakeSale({required String status, double refundedAmount = 0}) => Sale(
       id: 'test-sale-id',
       storeId: 'test-store-id',
       receiptNo: '#0001',
@@ -31,6 +31,7 @@ Sale _fakeSale({required String status}) => Sale(
       paymentType: 'CASH',
       paidAmount: 100.0,
       status: status,
+      refundedAmount: refundedAmount,
       createdAt: DateTime(2026, 1, 15, 10, 30),
     );
 
@@ -63,6 +64,18 @@ Future<void> _pump(WidgetTester tester, Sale sale,
 }
 
 void main() {
+  testWidgets('should show how much was handed back', (tester) async {
+    await _pump(tester, _fakeSale(status: 'COMPLETED'));
+    expect(find.text('Возвращено'), findsNothing);
+
+    await _pump(
+      tester,
+      _fakeSale(status: 'PARTIALLY_RETURNED', refundedAmount: 14.4),
+    );
+    expect(find.text('Возвращено'), findsOneWidget);
+    expect(find.text('14,40 TJS'), findsOneWidget);
+  });
+
   group('TransactionDetailPage refund action (#11)', () {
     testWidgets(
         'hides the "Возврат" button when the sale is already RETURNED',
