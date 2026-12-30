@@ -1,4 +1,4 @@
-import { Prisma, SalesChannel, SaleStatus } from '@prisma/client';
+import { Prisma, ProductUnit, SalesChannel, SaleStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 
 /**
@@ -39,6 +39,7 @@ export interface TopProduct {
   productId: string;
   productName: string;
   totalQuantity: number;
+  unit: ProductUnit;
   totalRevenue: number;
 }
 
@@ -64,7 +65,8 @@ export async function topProducts(
     SELECT
       si."productId",
       si."productName",
-      SUM(si."quantity" - si."refundedQuantity")::int AS "totalQuantity",
+      si."unit",
+      SUM(si."quantity" - si."refundedQuantity")::float AS "totalQuantity",
       ROUND(SUM(
         si."total" * (si."quantity" - si."refundedQuantity") / si."quantity"
         * CASE WHEN s."subtotal" > 0
@@ -78,7 +80,7 @@ export async function topProducts(
       AND s."status" IN ${COUNTED_SALE_STATUSES_SQL}
       AND si."quantity" > si."refundedQuantity"
       ${opts.channel ? Prisma.sql`AND s."channel" = ${opts.channel}::"SalesChannel"` : Prisma.empty}
-    GROUP BY si."productId", si."productName"
+    GROUP BY si."productId", si."productName", si."unit"
     ORDER BY ${opts.by === 'quantity' ? Prisma.sql`"totalQuantity"` : Prisma.sql`"totalRevenue"`} DESC
     LIMIT ${opts.take}
   `;

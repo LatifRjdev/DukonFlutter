@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/theme_extensions.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/utils/quantity.dart';
+import '../../../core/utils/quantity_l10n.dart';
 import '../../../domain/entities/receipt_template.dart';
 import '../../../domain/entities/sale.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
@@ -126,44 +128,63 @@ class ReceiptWidget extends StatelessWidget {
           // Items
           ...sale.items.map((item) => Padding(
                 padding: const EdgeInsets.only(bottom: 6),
-                child: Row(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(
-                      flex: 3,
-                      child: Text(
-                        item.productName,
+                    Row(
+                      children: [
+                        Expanded(
+                          flex: 3,
+                          child: Text(
+                            item.productName,
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: context.textPrimary,
+                              fontFamily: 'Inter',
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        Expanded(
+                          child: Text(
+                            item.unit == 'PCS' ? formatQuantity(item.quantity) : '',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: context.textPrimary,
+                              fontFamily: 'Inter',
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          flex: 2,
+                          child: Text(
+                            Formatters.price(item.total),
+                            textAlign: TextAlign.right,
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: context.textPrimary,
+                              fontFamily: 'Inter',
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    // Anything but pieces says how much of what, and for how
+                    // much each: "1,5 кг × 12,50 TJS".
+                    if (item.unit != 'PCS')
+                      Text(
+                        l10n.quantityByPrice(
+                          quantityWithUnit(item.quantity, item.unit, l10n),
+                          Formatters.price(item.unitPrice),
+                        ),
                         style: TextStyle(
-                          fontSize: 13,
-                          color: context.textPrimary,
+                          fontSize: 12,
+                          color: context.textSecondary,
                           fontFamily: 'Inter',
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                       ),
-                    ),
-                    Expanded(
-                      child: Text(
-                        '${item.quantity}',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: context.textPrimary,
-                          fontFamily: 'Inter',
-                        ),
-                      ),
-                    ),
-                    Expanded(
-                      flex: 2,
-                      child: Text(
-                        Formatters.price(item.total),
-                        textAlign: TextAlign.right,
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: context.textPrimary,
-                          fontFamily: 'Inter',
-                        ),
-                      ),
-                    ),
                   ],
                 ),
               )),

@@ -74,7 +74,9 @@ describe('Inventory count while selling (e2e)', () => {
   const count = (id: string, productId: string, actualQty: number) =>
     counts.updateItems(storeId, id, { items: [{ productId, actualQty }] });
   const stock = async (id: string) =>
-    (await prisma.product.findUniqueOrThrow({ where: { id } })).quantity;
+    Number(
+      (await prisma.product.findUniqueOrThrow({ where: { id } })).quantity,
+    );
 
   it('should keep a sale made after the shelf was counted', async () => {
     const { id } = await counts.create(storeId);
@@ -89,9 +91,9 @@ describe('Inventory count while selling (e2e)', () => {
     const { id } = await counts.create(storeId);
     await sell(bread, 3);
     const updated = await count(id, bread, 7); // exactly what is left
-    expect(updated.items.find((i) => i.productId === bread)?.expectedQty).toBe(
-      7,
-    );
+    expect(
+      Number(updated.items.find((i) => i.productId === bread)?.expectedQty),
+    ).toBe(7);
     await counts.apply(storeId, id);
 
     expect(await stock(bread)).toBe(7);
@@ -145,7 +147,7 @@ describe('Inventory count while selling (e2e)', () => {
 
     const history = async (productId: string) =>
       (await prisma.stockMovement.findMany({ where: { productId } })).map(
-        (m) => [m.type, m.quantity],
+        (m) => [m.type, Number(m.quantity)],
       );
     expect(await history(bread)).toEqual([['ADJUSTMENT', -2]]);
     expect(await history(milk)).toEqual([['ADJUSTMENT', 3]]);
@@ -160,6 +162,6 @@ describe('Inventory count while selling (e2e)', () => {
     const [move] = await prisma.stockMovement.findMany({
       where: { productId: bread, type: 'ADJUSTMENT' },
     });
-    expect(move.quantity).toBe(-5);
+    expect(Number(move.quantity)).toBe(-5);
   });
 });

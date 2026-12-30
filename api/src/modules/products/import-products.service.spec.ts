@@ -105,6 +105,59 @@ function forgeDeclaredSize(file: Buffer, name: string, size: number) {
   return forged;
 }
 
+// 10.5 kg used to be read as 10 without a word.
+describe('ImportProductsService — quantities', () => {
+  const service = new ImportProductsService({} as PrismaService);
+  const read = async (quantity: ExcelJS.CellValue, unit: string) => {
+    const workbook = new ExcelJS.Workbook();
+    const sheet = workbook.addWorksheet('Товары');
+    sheet.addRow(['Название']);
+    sheet.addRow(['Товар', '', '', 1, 2, quantity, unit]);
+    const { rows, errors } = await service.parseFile(
+      Buffer.from(await workbook.xlsx.writeBuffer()),
+    );
+    return errors.length
+      ? errors.map((e) => [e.row, e.field, e.message])
+      : rows[0].quantity;
+  };
+
+  it('should read a fraction of a kilogram typed either way', async () => {
+    expect(await read(10.5, 'кг')).toBe(10.5);
+    expect(await read('10,5', 'кг')).toBe(10.5);
+    expect(await read(' 1.533 ', 'л')).toBe(1.533);
+    expect(await read(null, 'кг')).toBe(0);
+    expect(await read(12, 'шт')).toBe(12);
+  });
+
+  it('should read the number people write with spaces or words', async () => {
+    expect(await read('10 шт', 'шт')).toBe(10);
+    expect(await read('1 000,5 кг', 'кг')).toBe(1000.5);
+  });
+
+  it('should drop the noise a formula leaves after the grams', async () => {
+    expect(await read(0.1 + 0.2, 'кг')).toBe(0.3);
+    expect(await read(2.9999999999999996, 'шт')).toBe(3);
+  });
+
+  it('should refuse a fraction of a piece and name the row', async () => {
+    expect(await read(10.5, 'шт')).toEqual([
+      [2, 'quantity', 'Для единицы «шт» количество должно быть целым'],
+    ]);
+    expect(await read('2,5', 'коробка')).toEqual([
+      [2, 'quantity', 'Для единицы «кор» количество должно быть целым'],
+    ]);
+  });
+
+  it.each(['много', '1,2,3', -1, '-0,5'])(
+    'should refuse %p',
+    async (quantity) => {
+      expect(await read(quantity, 'кг')).toEqual([
+        [2, 'quantity', 'Некорректное количество'],
+      ]);
+    },
+  );
+});
+
 // The app shows a refusal in its own words and in the shop's language, so it
 // has to be told which one it is.
 describe('ImportProductsService — why a file was refused', () => {

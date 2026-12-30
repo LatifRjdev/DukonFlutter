@@ -1,6 +1,10 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../prisma/prisma.service';
+import {
+  formatQuantity,
+  quantityWithUnit,
+} from '../../common/quantity/quantity';
 import { TelegramBotClient, TelegramUpdate } from './telegram-bot.client';
 
 export type ReceiptDelivery =
@@ -160,7 +164,12 @@ export class TelegramService {
     const itemLines = sale.items
       .map((item) => {
         const name = item.productName.padEnd(14, ' ').slice(0, 14);
-        const qty = `× ${item.quantity}`;
+        // Pieces need no word: `× 2`, but `× 1,5 кг`.
+        const qty = `× ${
+          item.unit === 'PCS'
+            ? formatQuantity(item.quantity)
+            : quantityWithUnit(item.quantity, item.unit)
+        }`;
         const total = Number(item.total).toFixed(2);
         return `${name} ${qty.padStart(5)}  ${total}`;
       })

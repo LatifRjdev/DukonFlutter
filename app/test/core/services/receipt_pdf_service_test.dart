@@ -37,7 +37,7 @@ void main() {
   SaleItem item({
     String id = 'item-1',
     String name = 'Хлеб',
-    int qty = 1,
+    double qty = 1,
     double price = 5,
     double discount = 0,
   }) =>

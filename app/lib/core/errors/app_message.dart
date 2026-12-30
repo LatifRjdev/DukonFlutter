@@ -67,6 +67,12 @@ enum AppMessage {
   barcodeTaken,
   skuTaken,
 
+  /// Half of something that is sold by the piece.
+  quantityNotWhole,
+
+  /// A product cannot go from kilograms to pieces with 10.5 of them in stock.
+  unitNeedsWholeStock,
+
   /// The uploaded file is over the server's limit (413).
   fileTooLarge,
 

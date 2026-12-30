@@ -139,7 +139,10 @@ void main() {
         requestOptions: RequestOptions(path: '/x'),
         type: DioExceptionType.badResponse,
         response: Response(
-          data: {'message': 'Not found'},
+          data: {
+            // As the API sends it, always a list.
+            'message': ['Not found'],
+          },
           statusCode: 404,
           requestOptions: RequestOptions(path: '/x'),
         ),

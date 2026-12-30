@@ -107,7 +107,9 @@ class _HomePageState extends State<HomePage>
       ),
       const PosCheckoutPage(),
       // Every tab is built at once, so a hidden one would still load its data.
-      showFinance ? const FinanceDashboardPage() : const SizedBox.shrink(),
+      showFinance
+          ? FinanceDashboardPage(isActive: index == _financeTab && isOnTop)
+          : const SizedBox.shrink(),
       const MorePage(),
     ];
 

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:uuid/uuid.dart';
+import '../../../core/utils/quantity.dart';
 import '../../../core/errors/error_messages.dart';
 import '../../../core/utils/money.dart';
 import '../../../domain/repositories/sale_repository.dart';
@@ -134,7 +135,7 @@ class CheckoutBloc extends Bloc<CheckoutEvent, CheckoutState> {
         // What was sold, in words: if the server later refuses the sale, the
         // cashier has to recognise it.
         '_offlineSummary': state.items
-            .map((item) => '${item.productName} × ${item.quantity}')
+            .map((item) => '${item.productName} × ${formatQuantity(item.quantity)}')
             .join(', '),
       };
 

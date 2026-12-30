@@ -94,7 +94,8 @@ class _ReportsDio extends Fake implements DioClient {
             {
               'productId': 'p2',
               'productName': 'Рис',
-              'totalQty': 2,
+              'unit': 'KG',
+              'totalQty': 2.5,
               'totalRevenue': 1024,
             },
             {
@@ -218,7 +219,7 @@ void main() {
 
       expect(find.text('1\u00a0576,10 TJS'), findsOneWidget);
       expect(find.text('Рис'), findsOneWidget);
-      expect(find.text('2 шт'), findsOneWidget);
+      expect(find.text('2,5 кг'), findsOneWidget);
       expect(find.text('1\u00a0024 TJS'), findsOneWidget);
       expect(find.text('Чай'), findsOneWidget);
       expect(find.text('12 шт'), findsNWidgets(2)); // sold, and left unsold

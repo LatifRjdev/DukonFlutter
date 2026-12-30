@@ -3,20 +3,21 @@ import 'dart:math';
 import 'package:equatable/equatable.dart';
 
 import '../../../core/utils/money.dart';
+import '../../../core/utils/quantity.dart';
 
 class CartItem {
   final String productId;
   final String productName;
   final double unitPrice;
   final double? costPrice;
-  final int quantity;
+  final double quantity;
   final double discount;
   final String unit;
   // Stock on hand (Product.quantity) captured when this line item was
   // added/refreshed by CartBloc._onItemAdded. Null means unknown (e.g.
   // a hand-built CartItem in a test) — in that case CartBloc doesn't
   // clamp CartItemQuantityChanged. SPEC.md #6.
-  final int? stockQuantity;
+  final double? stockQuantity;
 
   const CartItem({
     required this.productId,
@@ -29,9 +30,13 @@ class CartItem {
     this.stockQuantity,
   });
 
-  double get total => (unitPrice * quantity) - discount;
+  double get total => roundMoney(lineTotal(unitPrice, quantity) - discount);
 
-  CartItem copyWith({int? quantity, double? discount, int? stockQuantity}) {
+  CartItem copyWith({
+    double? quantity,
+    double? discount,
+    double? stockQuantity,
+  }) {
     return CartItem(
       productId: productId,
       productName: productName,
@@ -114,7 +119,13 @@ class CartState extends Equatable {
     final rawTotal = payableBeforePoints - loyaltyRedemptionValue;
     return rawTotal > 0 ? roundMoney(rawTotal) : 0;
   }
-  int get itemCount => items.fold(0, (sum, item) => sum + item.quantity);
+
+  /// Goods sold by weight count once: a kilogram and a half is not two items.
+  int get itemCount => items.fold(
+      0,
+      (sum, item) =>
+          sum + (allowsFraction(item.unit) ? 1 : item.quantity.toInt()));
+
   bool get isEmpty => items.isEmpty;
 
   CartState copyWith({

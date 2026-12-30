@@ -13,6 +13,7 @@ import {
   Matches,
   Min,
 } from 'class-validator';
+import { IsQuantity } from '../../../common/quantity/quantity';
 
 export class EcommerceOrderItemDto {
   @ApiProperty()
@@ -20,8 +21,7 @@ export class EcommerceOrderItemDto {
   externalProductId: string;
 
   @ApiProperty()
-  @IsNumber()
-  @Min(1)
+  @IsQuantity()
   quantity: number;
 
   @ApiPropertyOptional()

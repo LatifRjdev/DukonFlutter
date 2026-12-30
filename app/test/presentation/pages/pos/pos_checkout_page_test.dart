@@ -64,7 +64,7 @@ void main() {
     createdAt: DateTime(2024, 1, 1),
   );
 
-  CartState cartStateWithQuantity(int quantity) => CartState(
+  CartState cartStateWithQuantity(double quantity) => CartState(
         items: [
           CartItem(
             productId: product.id,
@@ -178,6 +178,94 @@ void main() {
             const CartItemQuantityChanged(productId: 'p1', quantity: 3),
           )).called(1);
       expect(find.text('Больше нет в наличии'), findsNothing);
+    });
+  });
+
+  group('weighed goods', () {
+    final rice = Product(
+      id: 'rice',
+      storeId: 'test-store-id',
+      name: 'Рис длиннозёрный пропаренный',
+      sellPrice: 1250.5,
+      quantity: 10.533,
+      unit: 'KG',
+      createdAt: DateTime(2026),
+    );
+    CartState weighed(double quantity) => CartState(items: [
+          CartItem(
+            productId: rice.id,
+            productName: rice.name,
+            unitPrice: rice.sellPrice,
+            quantity: quantity,
+            unit: 'KG',
+            stockQuantity: rice.quantity,
+          ),
+        ]);
+
+    /// The bottom of the page covers the cart until something is in it.
+    Future<void> openCart(WidgetTester tester, CartState cart,
+        {Size size = const Size(390, 844)}) async {
+      when(() => cartBloc.state).thenReturn(cart);
+      await pumpPageWithTheme(tester, page(),
+          brightness: Brightness.light, wrap: wrapWithBlocs, size: size);
+    }
+
+    Future<void> type(WidgetTester tester, String shown, String text) async {
+      await tester.ensureVisible(find.text(shown));
+      await tester.tap(find.text(shown));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+          find.descendant(
+              of: find.byType(AlertDialog), matching: find.byType(TextField)),
+          text);
+      await tester.tap(find.text('Сохранить'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('should take the weight typed after tapping the number',
+        (tester) async {
+      await openCart(tester, weighed(1.5));
+
+      await type(tester, '1,5 кг', '0,75');
+
+      verify(() => cartBloc.add(const CartItemQuantityChanged(
+          productId: 'rice', quantity: 0.75))).called(1);
+      expect(find.byType(AlertDialog), findsNothing);
+    });
+
+    testWidgets('should say how much there is instead of selling more',
+        (tester) async {
+      await openCart(tester, weighed(1.5));
+
+      await type(tester, '1,5 кг', '11');
+      expect(find.text('Не больше 10,533 кг'), findsOneWidget);
+      await tester.enterText(find.byType(TextField).last, '1,2345');
+      await tester.pump();
+      expect(find.text('Не больше трёх знаков после запятой'), findsOneWidget);
+      await tester.enterText(find.byType(TextField).last, '0');
+      await tester.tap(find.text('Сохранить'));
+      await tester.pump();
+
+      expect(find.byType(AlertDialog), findsOneWidget);
+      verifyNever(() => cartBloc.add(any(that: isA<CartItemQuantityChanged>())));
+    });
+
+    testWidgets('should not sell half of a piece', (tester) async {
+      await openCart(tester, cartStateWithQuantity(2));
+
+      await type(tester, '2', '1,5');
+
+      expect(find.text('Только целое число'), findsOneWidget);
+      verifyNever(() => cartBloc.add(any(that: isA<CartItemQuantityChanged>())));
+    });
+
+    testWidgets('should fit a long weight on a narrow phone', (tester) async {
+      await openCart(tester, weighed(10.533), size: const Size(320, 640));
+
+      expect(find.text('10,533 кг'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      final name = tester.renderObject<RenderBox>(find.text(rice.name).last);
+      expect(name.size.width, greaterThan(100));
     });
   });
 

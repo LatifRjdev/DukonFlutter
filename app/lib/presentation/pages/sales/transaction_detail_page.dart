@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../../core/utils/money.dart';
+import '../../../core/utils/quantity_l10n.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/theme_extensions.dart';
 import '../../../core/constants/app_constants.dart';
@@ -160,7 +161,7 @@ class TransactionDetailPage extends StatelessWidget {
                                             Text(item.productName,
                                               style: const TextStyle(fontWeight: FontWeight.w500)),
                                             const SizedBox(height: 2),
-                                            Text(l10n.transactionDetailItemQtyLine(item.quantity.toString(), _formatPrice(item.unitPrice)),
+                                            Text(l10n.quantityByPrice(quantityWithUnit(item.quantity, item.unit, l10n), _formatPrice(item.unitPrice)),
                                               style: TextStyle(
                                                 fontSize: 13,
                                                 color: context.textSecondary,

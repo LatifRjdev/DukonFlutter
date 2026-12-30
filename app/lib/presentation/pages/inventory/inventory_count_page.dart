@@ -4,13 +4,16 @@ import 'package:intl/intl.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
 import '../../../core/errors/app_message.dart';
 import '../../../core/constants/app_colors.dart';
-import '../../../core/utils/whole_number.dart';
+import '../../../core/utils/quantity.dart';
+import '../../../core/utils/quantity_l10n.dart';
 import '../../../core/theme/theme_extensions.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../core/errors/error_messages.dart';
 import '../../l10n/app_message_l10n.dart';
 import '../../../injection.dart';
+import '../../blocs/product/product_list_bloc.dart';
+import '../../blocs/product/product_list_event.dart';
 import '../../widgets/common/barcode_scanner_sheet.dart';
 import '../../widgets/common/app_snackbar.dart';
 
@@ -21,6 +24,7 @@ class _CountProduct {
   final String id;
   final String name;
   final String? barcode;
+  final String unit;
 
   /// Stock at the moment the line was counted, or when the count was opened
   /// for a line nobody has counted yet.
@@ -36,10 +40,11 @@ class _CountProduct {
     required this.id,
     required this.name,
     this.barcode,
+    required this.unit,
     required this.expected,
   });
 
-  double get diff => (actual ?? expected) - expected;
+  double get diff => roundQuantity((actual ?? expected) - expected);
 
   factory _CountProduct.fromJson(Map<String, dynamic> j) {
     final product = j['product'] as Map<String, dynamic>?;
@@ -47,6 +52,7 @@ class _CountProduct {
       id: j['productId'] as String,
       name: product?['name'] as String? ?? '',
       barcode: product?['barcode'] as String?,
+      unit: product?['unit'] as String? ?? 'PCS',
       expected: (j['expectedQty'] as num).toDouble(),
     );
   }
@@ -200,6 +206,11 @@ class _InventoryView extends StatelessWidget {
           ScaffoldMessenger.of(context).showSnackBar(SnackBar(
               content: Text(
                   state.message.resolve(AppLocalizations.of(context)!))));
+        }
+        if (state is _InvDone) {
+          // The list behind still has the stock from before the count.
+          context.read<ProductListBloc>().add(ProductListLoadRequested(
+              storeId: context.read<_InvCubit>().storeId));
         }
       },
       builder: (context, state) {
@@ -381,7 +392,7 @@ class _CountScreenState extends State<_CountScreen> {
     super.initState();
     _controllers = [
       for (final p in widget.products)
-        TextEditingController(text: (p.actual ?? p.expected).toStringAsFixed(0)),
+        TextEditingController(text: formatQuantity(p.actual ?? p.expected)),
     ];
     _focusNodes = [
       for (var i = 0; i < widget.products.length; i++)
@@ -415,14 +426,15 @@ class _CountScreenState extends State<_CountScreen> {
   void _countLine(int i) {
     final product = widget.products[i];
     final text = _controllers[i].text.trim();
-    final value = tryParseWholeNumber(text)?.toDouble();
+    final value = tryParseQuantity(text, product.unit);
     if (value == null) {
       if (text.isNotEmpty) {
         AppSnackbar.error(
-            context, AppLocalizations.of(context)!.wholeNumberOnlyError);
+            context,
+            quantityError(text, product.unit, AppLocalizations.of(context)!)!);
       }
       _controllers[i].text =
-          (product.actual ?? product.expected).toStringAsFixed(0);
+          formatQuantity(product.actual ?? product.expected);
       return;
     }
     if (value == product.actual) return;
@@ -476,7 +488,7 @@ class _CountScreenState extends State<_CountScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final fmt = NumberFormat('#,##0.##', 'ru');
+    final fmt = NumberFormat('#,##0.###', 'ru');
 
     return Column(
       children: [
@@ -532,7 +544,9 @@ class _CountScreenState extends State<_CountScreen> {
                               style: const TextStyle(
                                   fontFamily: 'Inter', fontWeight: FontWeight.w500)),
                           const SizedBox(height: 2),
-                          Text(l10n.inventoryExpectedLine(fmt.format(product.expected)),
+                          Text(
+                              l10n.inventoryExpectedLine(
+                                  '${fmt.format(product.expected)} ${unitName(product.unit, l10n)}'),
                               style: TextStyle(
                                   fontFamily: 'Inter',
                                   fontSize: 12,
@@ -555,13 +569,14 @@ class _CountScreenState extends State<_CountScreen> {
                                   : context.textSecondary),
                     ),
                     SizedBox(
-                      width: 80,
+                      // Fits 1234,567: cut off, it would read as 34,567.
+                      width: 104,
                       child: TextFormField(
                         controller: _controllers[i],
                         focusNode: _focusNodes[i],
                         enabled: !widget.isSaving,
-                        // Stock is kept in whole units.
-                        keyboardType: TextInputType.number,
+                        keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true),
                         inputFormatters: [quantityInputFormatter],
                         textAlign: TextAlign.center,
                         style: const TextStyle(
@@ -650,7 +665,7 @@ class _DiffScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final fmt = NumberFormat('#,##0.##', 'ru');
+    final fmt = NumberFormat('#,##0.###', 'ru');
 
     return Column(
       children: [
@@ -795,45 +810,62 @@ class _DiffRow extends StatelessWidget {
         children: [
           Expanded(
             flex: 3,
-            child: Text(product.name,
-                style: const TextStyle(fontFamily: 'Inter', fontSize: 13),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(product.name,
+                    style: const TextStyle(fontFamily: 'Inter', fontSize: 13),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis),
+                Text(unitName(product.unit, AppLocalizations.of(context)!),
+                    style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 12,
+                        color: context.textSecondary)),
+              ],
+            ),
           ),
           SizedBox(
             width: 60,
-            child: Text(fmt.format(product.expected),
-                style: TextStyle(
+            child: _number(
+                fmt.format(product.expected),
+                TextStyle(
                     fontFamily: 'Inter',
                     fontSize: 13,
-                    color: context.textSecondary),
-                textAlign: TextAlign.center),
+                    color: context.textSecondary)),
           ),
           SizedBox(
             width: 50,
-            child: Text(fmt.format(product.actual ?? product.expected),
-                style: const TextStyle(
+            child: _number(
+                fmt.format(product.actual ?? product.expected),
+                const TextStyle(
                     fontFamily: 'Inter',
                     fontSize: 13,
-                    fontWeight: FontWeight.w600),
-                textAlign: TextAlign.center),
+                    fontWeight: FontWeight.w600)),
           ),
           SizedBox(
             width: 60,
-            child: Text(
+            child: _number(
               '${diff >= 0 ? '+' : ''}${fmt.format(diff)}',
-              style: TextStyle(
+              TextStyle(
                   fontFamily: 'Inter',
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
                   color: diffColor),
-              textAlign: TextAlign.center,
             ),
           ),
         ],
       ),
     );
   }
+
+  /// Shrinks rather than breaks: 1 000,125 is wider than its column.
+  Widget _number(String text, TextStyle style) => Center(
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(text, style: style),
+        ),
+      );
 }
 
 // ─── Step 4: Done ─────────────────────────────────────────────────────────────

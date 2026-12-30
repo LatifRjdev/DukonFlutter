@@ -9,6 +9,7 @@ import '../../widgets/common/app_snackbar.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/theme_extensions.dart';
+import '../../../core/utils/quantity_l10n.dart';
 import '../../../injection.dart';
 import '../../blocs/import/import_bloc.dart';
 import '../../blocs/import/import_event.dart';
@@ -444,7 +445,8 @@ class _PreviewView extends StatelessWidget {
                     DataCell(Text(row['barcode']?.toString() ?? '-')),
                     DataCell(Text(row['category']?.toString() ?? '-')),
                     DataCell(Text(row['salePrice']?.toString() ?? '0')),
-                    DataCell(Text(row['quantity']?.toString() ?? '0')),
+                    DataCell(Text(quantityWithUnit(
+                        row['quantity'] as num? ?? 0, row['unit'] as String? ?? 'PCS', l10n))),
                   ]);
                 }).toList(),
               ),

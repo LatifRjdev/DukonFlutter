@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
 import '../../../core/router/home_tab.dart';
 import '../../../core/utils/money.dart';
+import '../../../core/utils/quantity.dart';
+import '../../../core/utils/quantity_l10n.dart';
 import '../../widgets/common/app_snackbar.dart';
 import 'package:intl/intl.dart';
 import '../../../core/constants/api_endpoints.dart';
@@ -13,7 +15,6 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/theme_extensions.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../core/theme/app_shadows.dart';
-import '../../../core/constants/enums.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/photo_url.dart';
 import '../../../domain/entities/product.dart';
@@ -79,17 +80,6 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
         : product.quantity > 0
             ? 1.0
             : 0.0;
-
-    String unitName;
-    try {
-      final productUnit = ProductUnit.values.firstWhere(
-        (u) => u.name.toUpperCase() == product.unit.toUpperCase(),
-        orElse: () => ProductUnit.pcs,
-      );
-      unitName = productUnit.displayName(l10n);
-    } catch (e) {
-      unitName = product.unit;
-    }
 
     return Scaffold(
       backgroundColor: context.bg,
@@ -276,6 +266,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                                 : '';
                           }(),
                           productId: product.id,
+                          unit: product.unit,
                         );
                       },
                     ),
@@ -299,9 +290,11 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text(l10n.productDetailCurrentStockLine('${product.quantity}', unitName),
+                              Text(l10n.productDetailCurrentStockLine(
+                                  formatQuantity(product.quantity), unitName(product.unit, l10n)),
                                 style: const TextStyle(fontSize: 14)),
-                              Text(l10n.productDetailMinStockLine('${product.minQuantity}', unitName),
+                              Text(l10n.productDetailMinStockLine(
+                                  formatQuantity(product.minQuantity), unitName(product.unit, l10n)),
                                 style: TextStyle(fontSize: 13, color: context.textSecondary)),
                             ],
                           ),
@@ -347,7 +340,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                           const Divider(height: 20),
                           _InfoRow(label: l10n.category, value: product.categoryName ?? '—'),
                           const Divider(height: 20),
-                          _InfoRow(label: l10n.productDetailUnitLabel, value: unitName),
+                          _InfoRow(label: l10n.productDetailUnitLabel, value: unitName(product.unit, l10n)),
                         ],
                       ),
                     ),
@@ -695,7 +688,7 @@ class _StockMovementsSectionState extends State<_StockMovementsSection> {
                           ),
                         ),
                         Text(
-                          '${change > 0 ? '+' : ''}$change',
+                          '${change > 0 ? '+' : ''}${formatQuantity(change)}',
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
@@ -721,11 +714,13 @@ class _StockMovementsSectionState extends State<_StockMovementsSection> {
 class _BatchProfitabilitySection extends StatefulWidget {
   final String storeId;
   final String productId;
+  final String unit;
 
   const _BatchProfitabilitySection({
     super.key,
     required this.storeId,
     required this.productId,
+    required this.unit,
   });
 
   @override
@@ -839,7 +834,8 @@ class _BatchProfitabilitySectionState
           _InfoRow(
             label: AppLocalizations.of(context)!.productDetailStockRemainingLabel,
             value: AppLocalizations.of(context)!.productDetailStockRemainingValue(
-                '${(data['remainingQuantity'] as num?)?.round() ?? 0}',
+                quantityWithUnit(data['remainingQuantity'] as num? ?? 0, widget.unit,
+                    AppLocalizations.of(context)!),
                 _formatMoney((data['remainingStockValue'] as num?))),
           ),
           if (paybackPercent != null) ...[

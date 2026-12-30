@@ -1,13 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
-import {
-  IsArray,
-  IsString,
-  IsNumber,
-  IsOptional,
-  Min,
-  ValidateNested,
-} from 'class-validator';
+import { IsArray, IsString, IsOptional, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
+import { IsQuantity } from '../../../common/quantity/quantity';
 
 export class CountItemUpdateDto {
   @ApiProperty({ description: 'Product ID' })
@@ -15,8 +9,7 @@ export class CountItemUpdateDto {
   productId: string;
 
   @ApiProperty({ description: 'Actual quantity counted', minimum: 0 })
-  @IsNumber({ maxDecimalPlaces: 3 })
-  @Min(0)
+  @IsQuantity({ allowZero: true })
   actualQty: number;
 }
 

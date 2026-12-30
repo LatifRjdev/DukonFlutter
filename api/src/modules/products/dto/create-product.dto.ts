@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsString, IsOptional, IsNumber, IsEnum, Min } from 'class-validator';
 import { Transform, Type } from 'class-transformer';
+import { IsQuantity } from '../../../common/quantity/quantity';
 
 export enum ProductUnit {
   PCS = 'PCS',
@@ -73,15 +74,13 @@ export class CreateProductDto {
   @ApiPropertyOptional({ default: 0 })
   @IsOptional()
   @Type(() => Number)
-  @IsNumber()
-  @Min(0)
+  @IsQuantity({ allowZero: true })
   quantity?: number;
 
   @ApiPropertyOptional({ default: 0 })
   @IsOptional()
   @Type(() => Number)
-  @IsNumber()
-  @Min(0)
+  @IsQuantity({ allowZero: true })
   minQuantity?: number;
 
   @ApiPropertyOptional({ enum: ProductUnit, default: ProductUnit.PCS })

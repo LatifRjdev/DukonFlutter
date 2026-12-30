@@ -58,7 +58,7 @@ class StockRepositoryImpl implements StockRepository {
       id: tempId,
       productId: productId,
       type: data['type'] as String? ?? 'PURCHASE',
-      quantity: (data['quantity'] as num?)?.toInt() ?? 0,
+      quantity: (data['quantity'] as num?)?.toDouble() ?? 0,
       unitCost: (data['unitCost'] as num?)?.toDouble(),
       totalCost: (data['totalCost'] as num?)?.toDouble(),
       supplierId: data['supplierId'] as String?,
@@ -110,7 +110,7 @@ class StockRepositoryImpl implements StockRepository {
       id: json['id'] as String,
       productId: json['productId'] as String,
       type: json['type'] as String,
-      quantity: (json['quantity'] as num).toInt(),
+      quantity: (json['quantity'] as num).toDouble(),
       unitCost: (json['unitCost'] as num?)?.toDouble(),
       totalCost: (json['totalCost'] as num?)?.toDouble(),
       supplierId: json['supplierId'] as String?,
@@ -130,15 +130,25 @@ class StockRepositoryImpl implements StockRepository {
     }
 
     final statusCode = e.response?.statusCode;
-    final message =
-        (e.response?.data is Map)
-            ? (e.response?.data['message'] as String? ?? e.message ?? 'Unknown error')
-            : (e.message ?? 'Unknown error');
+    final rawMessage = (e.response?.data is Map) ? e.response?.data['message'] : null;
+    final String message;
+    if (rawMessage is List) {
+      message = rawMessage.join(', ');
+    } else if (rawMessage is String) {
+      message = rawMessage;
+    } else {
+      message = e.message ?? 'Unknown error';
+    }
 
     if (statusCode == 401) {
       return UnauthorizedException(message);
     }
 
-    return ServerException(message, statusCode: statusCode);
+    final code = (e.response?.data is Map) ? e.response?.data['code'] : null;
+    return ServerException(
+      message,
+      statusCode: statusCode,
+      code: code is String ? code : null,
+    );
   }
 }

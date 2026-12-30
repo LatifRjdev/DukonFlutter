@@ -8,7 +8,7 @@ void main() {
     String id = 'sm-1',
     String productId = 'prod-1',
     String type = 'PURCHASE',
-    int quantity = 10,
+    double quantity = 10,
     double? unitCost,
     double? totalCost,
     String? supplierId,

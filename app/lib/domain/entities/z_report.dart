@@ -99,6 +99,7 @@ class ZReport extends Equatable {
               .map((p) => {
                     'name': p['productName'],
                     'quantity': p['quantitySold'],
+                    'unit': p['unit'] ?? 'PCS',
                     'total': p['totalRevenue'],
                   })
               .toList() ??

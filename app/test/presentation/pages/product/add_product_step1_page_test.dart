@@ -262,6 +262,43 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    testWidgets('should keep stock and minimum of a weighed product as they are',
+        (tester) async {
+      final field = find.descendant(
+        of: find.byType(AddProductStep3Page),
+        matching: find.byType(AppTextField),
+      );
+      await pumpFlow(
+          tester,
+          Product(
+            id: 'rice',
+            storeId: 'test-store-id',
+            name: 'Рис',
+            costPrice: 8,
+            sellPrice: 12.5,
+            quantity: 10.5,
+            minQuantity: 0.75,
+            unit: 'KG',
+            createdAt: DateTime(2026),
+          ));
+      await next(tester, 'Далее');
+      await next(tester, 'Далее');
+      expect(find.text('10,5'), findsOneWidget);
+      expect(find.text('0,75'), findsOneWidget);
+
+      await tester.enterText(field.at(0), '1,2345');
+      await next(tester, 'Сохранить');
+      expect(find.text('Не больше трёх знаков после запятой'), findsOneWidget);
+      await tester.enterText(field.at(0), '9,25');
+      await next(tester, 'Сохранить');
+
+      final sent = verify(
+              () => repository.updateProduct(any(), any(), captureAny()))
+          .captured
+          .single as Map<String, dynamic>;
+      expect((sent['quantity'], sent['minQuantity']), (9.25, 0.75));
+    });
+
     testWidgets('should change nothing when every step is just confirmed',
         (tester) async {
       when(() => supplierListBloc.state).thenReturn(const SupplierListLoaded(

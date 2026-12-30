@@ -54,6 +54,7 @@ function makePrismaFake() {
     items: Array<{
       productName: string;
       quantity: number;
+      unit: string;
       total: number;
     }>;
   };
@@ -408,7 +409,7 @@ describe('TelegramService', () => {
           phone: '+992900111222',
           telegramChatId: 'tg-chat-1',
         },
-        items: [{ productName: 'Bread', quantity: 2, total: 20 }],
+        items: [{ productName: 'Bread', quantity: 2, unit: 'PCS', total: 20 }],
         ...overrides,
       };
       prisma._sales.set(row.id, row as any);
@@ -438,6 +439,23 @@ describe('TelegramService', () => {
       expect(text).toContain('R-1');
       expect(text).toContain('Dukon Store');
       expect(text).toContain('Bread');
+      expect(text).toMatch(/Bread\s+× 2\s+20\.00/);
+    });
+
+    it('should write what was weighed in kilograms', async () => {
+      const service = await buildService();
+      seedSale({
+        items: [
+          { productName: 'Сахар', quantity: 1.5, unit: 'KG', total: 18.75 },
+          { productName: 'Соль', quantity: 2, unit: 'KG', total: 6 },
+        ],
+      });
+
+      await service.sendReceipt('sale-1', 'store-1');
+
+      const [, text] = botInstance.sendMessage.mock.calls[0];
+      expect(text).toMatch(/Сахар\s+× 1,5 кг\s+18\.75/);
+      expect(text).toMatch(/Соль\s+× 2 кг\s+6\.00/);
     });
 
     it('should skip sending without throwing when the customer has no telegramChatId', async () => {

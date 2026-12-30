@@ -4,7 +4,7 @@ class StockMovementModel {
   final String id;
   final String productId;
   final String type;
-  final int quantity;
+  final double quantity;
   final double? unitCost;
   final double? totalCost;
   final String? supplierId;
@@ -34,7 +34,7 @@ class StockMovementModel {
       id: json['id'] as String,
       productId: json['productId'] as String,
       type: json['type'] as String,
-      quantity: json['quantity'] as int,
+      quantity: (json['quantity'] as num).toDouble(),
       unitCost: (json['unitCost'] as num?)?.toDouble(),
       totalCost: (json['totalCost'] as num?)?.toDouble(),
       supplierId: json['supplierId'] as String?,
@@ -68,7 +68,7 @@ class StockMovementModel {
       id: map['id'] as String,
       productId: map['product_id'] as String,
       type: map['type'] as String,
-      quantity: map['quantity'] as int,
+      quantity: (map['quantity'] as num).toDouble(),
       unitCost: (map['unit_cost'] as num?)?.toDouble(),
       totalCost: (map['total_cost'] as num?)?.toDouble(),
       supplierId: map['supplier_id'] as String?,

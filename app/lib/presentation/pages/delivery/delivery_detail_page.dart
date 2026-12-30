@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import '../../../core/utils/money.dart';
+import '../../../core/utils/quantity_l10n.dart';
 import '../../../core/errors/app_message.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/theme_extensions.dart';
@@ -18,17 +19,24 @@ enum _DeliveryStatus { newOrder, inTransit, delivered }
 
 class _DeliveryItem {
   final String name;
-  final int qty;
+  final double qty;
+  final String unit;
 
   /// For all of them, less the discount.
   final double total;
-  const _DeliveryItem({required this.name, required this.qty, required this.total});
+  const _DeliveryItem({
+    required this.name,
+    required this.qty,
+    required this.unit,
+    required this.total,
+  });
   factory _DeliveryItem.fromJson(Map<String, dynamic> j) {
-    final qty = (j['quantity'] ?? j['qty'] ?? 1) as int;
+    final qty = ((j['quantity'] ?? j['qty'] ?? 1) as num).toDouble();
     final price = (j['price'] as num?)?.toDouble() ?? 0;
     return _DeliveryItem(
       name: (j['productName'] ?? j['name']) as String? ?? '',
       qty: qty,
+      unit: j['unit'] as String? ?? 'PCS',
       total: (j['total'] as num?)?.toDouble() ?? price * qty,
     );
   }
@@ -246,7 +254,7 @@ class _DetailView extends StatelessWidget {
                                 Expanded(
                                     child: Text(delivery.items[i].name,
                                         style: const TextStyle(fontFamily: 'Inter', fontSize: 14))),
-                                Text('${delivery.items[i].qty} ${l10n.pcs}',
+                                Text(quantityWithUnit(delivery.items[i].qty, delivery.items[i].unit, l10n),
                                     style: TextStyle(
                                         fontFamily: 'Inter',
                                         fontSize: 13,

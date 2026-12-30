@@ -6,6 +6,7 @@ import {
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateStockMovementDto } from './dto/create-stock-movement.dto';
 import { EcommerceOutboundService } from '../ecommerce/ecommerce-outbound.service';
+import { assertFitsUnit, lineTotal } from '../../common/quantity/quantity';
 
 @Injectable()
 export class StockMovementsService {
@@ -44,7 +45,11 @@ export class StockMovementsService {
         throw new NotFoundException('Supplier not found in this store');
     }
 
-    const totalCost = dto.unitCost ? dto.unitCost * dto.quantity : undefined;
+    assertFitsUnit(dto.quantity, product);
+
+    const totalCost = dto.unitCost
+      ? lineTotal(dto.unitCost, dto.quantity).toNumber()
+      : undefined;
 
     const result = await this.prisma.$transaction(async (tx) => {
       const movement = await tx.stockMovement.create({

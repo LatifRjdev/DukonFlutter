@@ -145,6 +145,13 @@ class AppLocalizationsRu extends AppLocalizations {
   String get errorSkuTaken => 'Товар с таким артикулом уже есть';
 
   @override
+  String get errorQuantityNotWhole => 'Этот товар продаётся только целыми';
+
+  @override
+  String get errorUnitNeedsWholeStock =>
+      'Единицу не сменить: остаток или минимум дробный';
+
+  @override
   String get errorFileTooLarge => 'Файл слишком большой: можно до 5 МБ';
 
   @override
@@ -581,6 +588,19 @@ class AppLocalizationsRu extends AppLocalizations {
   String get wholeNumberOnlyError => 'Только целое число';
 
   @override
+  String quantityByPrice(String quantity, String price) {
+    return '$quantity × $price';
+  }
+
+  @override
+  String get quantityDecimalsError => 'Не больше трёх знаков после запятой';
+
+  @override
+  String quantityMaxError(String value) {
+    return 'Не больше $value';
+  }
+
+  @override
   String get enterName => 'Введите имя';
 
   @override
@@ -672,6 +692,9 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get pack => 'уп';
+
+  @override
+  String get box => 'кор';
 
   @override
   String get unitPiece => 'Штука';
@@ -907,7 +930,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String productDetailStockRemainingValue(String qty, String value) {
-    return '$qty шт. на $value';
+    return '$qty на $value';
   }
 
   @override
@@ -1203,11 +1226,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get transactionDetail => 'Детали операции';
 
   @override
-  String transactionDetailItemQtyLine(String quantity, String price) {
-    return '$quantity шт × $price';
-  }
-
-  @override
   String get transactionDetailRefundedLabel => 'Возвращено';
 
   @override
@@ -1500,6 +1518,11 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String offlineFailedDiscardBody(String operation) {
     return '«$operation» пропадёт с этого телефона, а на сервере её нет. Вернуть её будет нельзя.';
+  }
+
+  @override
+  String offlineFailedReasonWhole(String product) {
+    return '«$product» продаётся только целыми';
   }
 
   @override
@@ -1885,7 +1908,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String lowStockAlertBody(String product, String quantity) {
-    return '$product: осталось $quantity шт.';
+    return '$product: осталось $quantity.';
   }
 
   @override
@@ -2259,11 +2282,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get reportsTopSalesSectionTitle => 'Топ продажи';
 
   @override
-  String reportsQuantityUnitsLine(String qty) {
-    return '$qty шт';
-  }
-
-  @override
   String get reportsDeadStockSectionTitle => 'Залёжные товары (30+ дней)';
 
   @override
@@ -2294,11 +2312,6 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get financeNetProfit => 'Чистая прибыль';
-
-  @override
-  String financeDashboardQuantityUnit(String quantity) {
-    return '$quantity шт';
-  }
 
   @override
   String get financeDashboardCurrencies => 'Валюты';

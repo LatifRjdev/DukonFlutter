@@ -12,6 +12,7 @@ import {
   IsBoolean,
   IsInt,
 } from 'class-validator';
+import { IsQuantity } from '../../../common/quantity/quantity';
 
 export enum SalePaymentType {
   CASH = 'CASH',
@@ -32,8 +33,7 @@ export class SaleItemDto {
   productId: string;
 
   @ApiProperty()
-  @IsNumber()
-  @Min(1)
+  @IsQuantity()
   quantity: number;
 
   @ApiPropertyOptional()

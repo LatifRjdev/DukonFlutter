@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsArray, IsNumber, IsOptional, IsString, Min, ValidateNested } from 'class-validator';
+import { IsArray, IsOptional, IsString, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
+import { IsQuantity } from '../../../common/quantity/quantity';
 
 export class RefundItemDto {
   @ApiProperty()
@@ -8,8 +9,7 @@ export class RefundItemDto {
   saleItemId: string;
 
   @ApiProperty()
-  @IsNumber()
-  @Min(1)
+  @IsQuantity()
   quantity: number;
 }
 

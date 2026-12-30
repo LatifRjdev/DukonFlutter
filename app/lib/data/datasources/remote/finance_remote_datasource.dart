@@ -90,7 +90,8 @@ class FinanceRemoteDatasourceImpl implements FinanceRemoteDatasource {
         return TopProduct(
           id: m['productId'] as String? ?? '',
           name: m['productName'] as String? ?? '',
-          quantity: (m['totalQuantity'] as num?)?.toInt() ?? 0,
+          quantity: (m['totalQuantity'] as num?)?.toDouble() ?? 0,
+          unit: m['unit'] as String? ?? 'PCS',
           revenue: (m['totalRevenue'] as num?)?.toDouble() ?? 0,
         );
       }).toList(),

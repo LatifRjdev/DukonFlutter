@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -127,6 +129,97 @@ void main() {
               'FinanceError(unknownError)'),
         ],
       );
+    });
+
+    group('FinanceRefreshRequested', () {
+      const newer = FinanceSummary(
+        totalIncome: 90,
+        totalExpenses: 40,
+        salesCount: 4,
+        avgCheck: 22.5,
+      );
+      late List<Object> answers;
+
+      setUp(() {
+        answers = [summary, newer];
+        Future<FinanceSummary> next() async {
+          final answer = answers.removeAt(0);
+          if (answer is FinanceSummary) return answer;
+          throw answer;
+        }
+
+        when(() => repository.getDashboard(any(),
+            startDate: any(named: 'startDate'),
+            endDate: any(named: 'endDate'))).thenAnswer((_) => next());
+        when(() => repository.getSummary(any(),
+            period: any(named: 'period'),
+            startDate: any(named: 'startDate'),
+            endDate: any(named: 'endDate'))).thenAnswer((_) => next());
+      });
+
+      Future<List<FinanceState>> refresh(
+          FinanceBloc bloc, FinanceEvent shown) async {
+        bloc.add(shown);
+        await pumpEventQueue();
+        final states = <FinanceState>[];
+        final listening = bloc.stream.listen(states.add);
+        bloc.add(const FinanceRefreshRequested());
+        await pumpEventQueue();
+        await listening.cancel();
+        await bloc.close();
+        return states;
+      }
+
+      test('should replace the figures without a spinner', () async {
+        final states = await refresh(FinanceBloc(financeRepository: repository),
+            const FinanceDashboardRequested(storeId: 'store-1'));
+        expect(states, [const FinanceLoaded(summary: newer)]);
+      });
+
+      test('should ask for the period on screen', () async {
+        final states = await refresh(FinanceBloc(financeRepository: repository),
+            const FinancePeriodChanged(storeId: 'store-1', period: 'day'));
+        expect(states, [const FinanceLoaded(summary: newer, period: 'day')]);
+        verify(() => repository.getSummary('store-1', period: 'day')).called(2);
+      });
+
+      test('should keep the figures when there is no answer', () async {
+        answers = [summary, const NetworkException()];
+        final states = await refresh(FinanceBloc(financeRepository: repository),
+            const FinanceDashboardRequested(storeId: 'store-1'));
+        expect(states, [
+          const FinanceLoaded(
+              summary: summary, refreshError: AppMessage.offline),
+        ]);
+      });
+
+      test('should try again after an error', () async {
+        answers = [const NetworkException(), newer];
+        final states = await refresh(FinanceBloc(financeRepository: repository),
+            const FinanceDashboardRequested(storeId: 'store-1'));
+        expect(states.last, const FinanceLoaded(summary: newer));
+      });
+
+      test('should not put an earlier period over the one chosen since',
+          () async {
+        final slow = Completer<FinanceSummary>();
+        final bloc = FinanceBloc(financeRepository: repository)
+          ..add(const FinanceDashboardRequested(storeId: 'store-1'));
+        await pumpEventQueue();
+        when(() => repository.getDashboard(any(),
+            startDate: any(named: 'startDate'),
+            endDate: any(named: 'endDate'))).thenAnswer((_) => slow.future);
+        bloc.add(const FinanceRefreshRequested());
+        await pumpEventQueue();
+        bloc.add(const FinancePeriodChanged(storeId: 'store-1', period: 'day'));
+        await pumpEventQueue();
+        slow.complete(summary);
+        await pumpEventQueue();
+
+        verify(() => repository.getDashboard('store-1')).called(2);
+        expect(bloc.state, const FinanceLoaded(summary: newer, period: 'day'));
+        await bloc.close();
+      });
     });
 
     group('FinancePeriodChanged', () {

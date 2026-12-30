@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/utils/money.dart';
-import '../../../core/utils/whole_number.dart';
+import '../../../core/utils/quantity.dart';
+import '../../../core/utils/quantity_l10n.dart';
 import '../../widgets/common/barcode_scanner_sheet.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/theme_extensions.dart';
@@ -45,7 +46,7 @@ class _StockIntakePageState extends State<StockIntakePage> {
   final _quantityController = TextEditingController();
   final _unitCostController = TextEditingController();
   bool _isSearching = false;
-  bool _isQuantityFractional = false;
+  String? _quantityError;
 
   @override
   void initState() {
@@ -290,8 +291,8 @@ class _StockIntakePageState extends State<StockIntakePage> {
             Text(Formatters.price(product.sellPrice, currency: currency)),
             Text(
               AppLocalizations.of(context)!.stockIntakeRemainingLine(
-                product.quantity.toString(),
-                _getUnitDisplayName(product.unit),
+                formatQuantity(product.quantity),
+                unitName(product.unit, AppLocalizations.of(context)!),
               ),
               style: TextStyle(
                 fontSize: 12,
@@ -303,7 +304,7 @@ class _StockIntakePageState extends State<StockIntakePage> {
         onTap: () {
           setState(() {
             _isSearching = false;
-            _isQuantityFractional = false;
+            _quantityError = null;
             _searchController.clear();
           });
           context.read<StockIntakeBloc>().add(StockIntakeSelectProduct(product));
@@ -377,8 +378,8 @@ class _StockIntakePageState extends State<StockIntakePage> {
                         ),
                         Text(
                           AppLocalizations.of(context)!.stockIntakeRemainingLine(
-                            product.quantity.toString(),
-                            _getUnitDisplayName(product.unit),
+                            formatQuantity(product.quantity),
+                            unitName(product.unit, AppLocalizations.of(context)!),
                           ),
                           style: TextStyle(color: context.textSecondary),
                         ),
@@ -411,14 +412,12 @@ class _StockIntakePageState extends State<StockIntakePage> {
           const SizedBox(height: AppConstants.spacingSm),
           TextField(
             controller: _quantityController,
-            keyboardType: TextInputType.number,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
             inputFormatters: [quantityInputFormatter],
             decoration: InputDecoration(
-              errorText: _isQuantityFractional
-                  ? AppLocalizations.of(context)!.wholeNumberOnlyError
-                  : null,
+              errorText: _quantityError,
               hintText: AppLocalizations.of(context)!.enterQuantityHint,
-              suffixText: _getUnitDisplayName(product.unit),
+              suffixText: unitName(product.unit, AppLocalizations.of(context)!),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(AppConstants.radiusMd),
               ),
@@ -429,9 +428,11 @@ class _StockIntakePageState extends State<StockIntakePage> {
               ),
             ),
             onChanged: (value) {
-              final quantity = tryParseWholeNumber(value) ?? 0;
-              setState(() => _isQuantityFractional = value.trim().isNotEmpty &&
-                  tryParseWholeNumber(value) == null);
+              final quantity = tryParseQuantity(value, product.unit) ?? 0;
+              setState(() => _quantityError = value.trim().isEmpty
+                  ? null
+                  : quantityError(
+                      value, product.unit, AppLocalizations.of(context)!));
               context.read<StockIntakeBloc>().add(StockIntakeSetQuantity(quantity));
             },
           ),
@@ -522,17 +523,5 @@ class _StockIntakePageState extends State<StockIntakePage> {
         ],
       ),
     );
-  }
-
-  String _getUnitDisplayName(String unit) {
-    try {
-      final productUnit = ProductUnit.values.firstWhere(
-        (u) => u.name.toUpperCase() == unit.toUpperCase(),
-        orElse: () => ProductUnit.pcs,
-      );
-      return productUnit.displayName(AppLocalizations.of(context)!);
-    } catch (e) {
-      return unit;
-    }
   }
 }

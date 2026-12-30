@@ -46,13 +46,19 @@ class _Products extends Mock implements ProductRepository {}
 class _Movement extends Fake implements StockMovement {}
 
 void main() {
-  Product mkProduct({String id = 'prod-1'}) => Product(
+  Product mkProduct({
+    String id = 'prod-1',
+    String unit = 'PCS',
+    double quantity = 4,
+  }) =>
+      Product(
         id: id,
         storeId: 'store-1',
         name: 'Preselected Product',
         costPrice: 7.5,
         sellPrice: 15,
-        quantity: 4,
+        quantity: quantity,
+        unit: unit,
         createdAt: DateTime.utc(2026, 1, 1),
       );
 
@@ -169,6 +175,7 @@ void main() {
         WidgetTester tester, {
         StockIntakeBloc? bloc,
         Supplier? supplier,
+        Product? product,
       }) async {
         stock = _Stock();
         products = _Products();
@@ -179,7 +186,8 @@ void main() {
             );
         await pumpPageWithTheme(
           tester,
-          StockIntakePage(product: mkProduct(), supplier: supplier),
+          StockIntakePage(
+              product: product ?? mkProduct(), supplier: supplier),
           brightness: Brightness.light,
           wrap: (child) => MultiBlocProvider(
             providers: [
@@ -254,7 +262,33 @@ void main() {
             .called(1);
       });
 
-      testWidgets('should refuse a fractional quantity', (tester) async {
+      testWidgets('should receive ten and a half kilograms', (tester) async {
+        await open(tester, product: mkProduct(unit: 'KG', quantity: 4.25));
+        when(() => stock.createStockMovement(any(), any(), any()))
+            .thenThrow(Exception('stop here'));
+        expect(find.text('Остаток: 4,25 кг'), findsOneWidget);
+
+        final field = find.byType(TextField).at(1);
+        await tester.enterText(field, '1,2345');
+        await tester.pump();
+        expect(
+            find.text('Не больше трёх знаков после запятой'), findsOneWidget);
+        await tester.enterText(field, '10,5');
+        await tester.pump();
+        expect(find.text('Не больше трёх знаков после запятой'), findsNothing);
+        await tester.ensureVisible(find.text('Сохранить'));
+        await tester.tap(find.text('Сохранить'));
+        await tester.pump();
+
+        final sent = verify(
+                () => stock.createStockMovement(any(), any(), captureAny()))
+            .captured
+            .single as Map<String, dynamic>;
+        expect(sent['quantity'], 10.5);
+        await tester.pumpAndSettle();
+      });
+
+      testWidgets('should refuse half of a piece', (tester) async {
         await open(tester);
 
         await tester.enterText(find.byType(TextField).at(1), '10,5');

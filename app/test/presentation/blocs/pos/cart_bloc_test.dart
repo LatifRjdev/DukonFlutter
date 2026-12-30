@@ -23,7 +23,7 @@ Product _makeProduct({
   // stock clamp don't get incidentally clamped — tests that specifically
   // exercise the clamp (0-stock, exceeding-stock cases) pass an explicit
   // low value.
-  int quantity = 100,
+  double quantity = 100,
 }) {
   return Product(
     id: id,
@@ -700,7 +700,7 @@ void main() {
     });
 
     group('amounts are whole cents', () {
-      CartItem item(double price, int quantity) => CartItem(
+      CartItem item(double price, double quantity) => CartItem(
             productId: 'p1',
             productName: 'A',
             unitPrice: price,

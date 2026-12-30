@@ -58,10 +58,10 @@ class CartLocalDatasource {
                 productName: m['productName'] as String,
                 unitPrice: (m['unitPrice'] as num).toDouble(),
                 costPrice: (m['costPrice'] as num?)?.toDouble(),
-                quantity: m['quantity'] as int,
+                quantity: (m['quantity'] as num).toDouble(),
                 discount: (m['discount'] as num? ?? 0).toDouble(),
                 unit: (m['unit'] as String?) ?? 'PCS',
-                stockQuantity: m['stockQuantity'] as int?,
+                stockQuantity: (m['stockQuantity'] as num?)?.toDouble(),
               ))
           .toList();
       if (items.isEmpty) return null;

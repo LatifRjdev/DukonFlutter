@@ -13,8 +13,8 @@ class ProductModel {
   final double? costPrice;
   final double sellPrice;
   final double? wholesalePrice;
-  final int quantity;
-  final int minQuantity;
+  final double quantity;
+  final double minQuantity;
   final String unit;
   final String? imageUrl;
   final bool isActive;
@@ -57,8 +57,8 @@ class ProductModel {
       costPrice: (json['costPrice'] as num?)?.toDouble(),
       sellPrice: (json['sellPrice'] as num).toDouble(),
       wholesalePrice: (json['wholesalePrice'] as num?)?.toDouble(),
-      quantity: json['quantity'] as int? ?? 0,
-      minQuantity: json['minQuantity'] as int? ?? 0,
+      quantity: (json['quantity'] as num?)?.toDouble() ?? 0,
+      minQuantity: (json['minQuantity'] as num?)?.toDouble() ?? 0,
       unit: json['unit'] as String? ?? 'PCS',
       imageUrl: json['imageUrl'] as String?,
       isActive: json['isActive'] as bool? ?? true,
@@ -105,8 +105,8 @@ class ProductModel {
       costPrice: (map['cost_price'] as num?)?.toDouble(),
       sellPrice: (map['sell_price'] as num).toDouble(),
       wholesalePrice: (map['wholesale_price'] as num?)?.toDouble(),
-      quantity: map['quantity'] as int? ?? 0,
-      minQuantity: map['min_quantity'] as int? ?? 0,
+      quantity: (map['quantity'] as num?)?.toDouble() ?? 0,
+      minQuantity: (map['min_quantity'] as num?)?.toDouble() ?? 0,
       unit: map['unit'] as String? ?? 'PCS',
       imageUrl: map['image_url'] as String?,
       isActive: (map['is_active'] as int? ?? 1) == 1,

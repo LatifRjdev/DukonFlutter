@@ -13,8 +13,8 @@ class Product extends Equatable {
   final double? costPrice;
   final double sellPrice;
   final double? wholesalePrice;
-  final int quantity;
-  final int minQuantity;
+  final double quantity;
+  final double minQuantity;
   final String unit;
   final String? imageUrl;
   final bool isActive;

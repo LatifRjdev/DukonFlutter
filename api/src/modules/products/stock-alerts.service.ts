@@ -3,6 +3,10 @@ import { Cron } from '@nestjs/schedule';
 import { PrismaService } from '../../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { hasFeatureFlag } from '../../common/guards/feature-flag.helper';
+import {
+  formatQuantity,
+  quantityWithUnit,
+} from '../../common/quantity/quantity';
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
@@ -60,7 +64,7 @@ export class StockAlertsService {
 
     const products = await this.prisma.product.findMany({
       where: { storeId: store.id, isActive: true, quantity: { gt: 0 } },
-      select: { id: true, name: true, quantity: true },
+      select: { id: true, name: true, unit: true, quantity: true },
     });
 
     // One product at a time (N+1 queries) — acceptable for a once-daily
@@ -71,9 +75,10 @@ export class StockAlertsService {
         orderBy: { createdAt: 'desc' },
         select: { quantity: true, createdAt: true },
       });
-      if (!anchor || anchor.quantity <= 0) continue;
+      if (!anchor || Number(anchor.quantity) <= 0) continue;
 
-      const remainingPercent = (product.quantity / anchor.quantity) * 100;
+      const remainingPercent =
+        (Number(product.quantity) / Number(anchor.quantity)) * 100;
       if (remainingPercent < percentThreshold) continue;
 
       const lastSale = await this.prisma.saleItem.findFirst({
@@ -94,7 +99,7 @@ export class StockAlertsService {
       void this.notifications.sendToStoreUsers(
         store.id,
         '📉 Товар не продаётся',
-        `Товар "${product.name}" не продаётся ${daysSince} дней, осталось ${product.quantity} из ${anchor.quantity} шт. Возможно, стоит снизить цену.`,
+        `Товар "${product.name}" не продаётся ${daysSince} дней, осталось ${formatQuantity(product.quantity)} из ${quantityWithUnit(anchor.quantity, product.unit)}. Возможно, стоит снизить цену.`,
         'SLOW_MOVING_STOCK',
       );
     }

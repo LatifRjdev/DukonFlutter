@@ -305,8 +305,8 @@ model Product {
   costPrice      Decimal?    @db.Decimal(12, 2)
   sellPrice      Decimal     @db.Decimal(12, 2)
   wholesalePrice Decimal?    @db.Decimal(12, 2)
-  quantity       Int         @default(0)
-  minQuantity    Int         @default(0)
+  quantity       Decimal     @default(0) @db.Decimal(12, 3)
+  minQuantity    Decimal     @default(0) @db.Decimal(12, 3)
   unit           ProductUnit @default(PCS)
   imageUrl       String?
   isActive       Boolean     @default(true)
@@ -339,7 +339,7 @@ model StockMovement {
   productId  String
   product    Product      @relation(fields: [productId], references: [id], onDelete: Cascade)
   type       MovementType
-  quantity   Int
+  quantity   Decimal      @db.Decimal(12, 3)
   unitCost   Decimal?     @db.Decimal(12, 2)
   totalCost  Decimal?     @db.Decimal(12, 2)
   supplierId String?
@@ -445,23 +445,25 @@ enum SaleStatus {
 }
 
 model SaleItem {
-  id               String   @id @default(uuid())
+  id               String      @id @default(uuid())
   saleId           String
-  sale             Sale     @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  sale             Sale        @relation(fields: [saleId], references: [id], onDelete: Cascade)
   productId        String
-  product          Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  product          Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
   productName      String
-  quantity         Int
-  unitPrice        Decimal  @db.Decimal(12, 2)
-  costPrice        Decimal? @db.Decimal(12, 2)
-  discount         Decimal  @default(0) @db.Decimal(12, 2)
-  total            Decimal  @db.Decimal(12, 2)
+  quantity         Decimal     @db.Decimal(12, 3)
+  // As it was at the sale: the product may be measured differently later.
+  unit             ProductUnit @default(PCS)
+  unitPrice        Decimal     @db.Decimal(12, 2)
+  costPrice        Decimal?    @db.Decimal(12, 2)
+  discount         Decimal     @default(0) @db.Decimal(12, 2)
+  total            Decimal     @db.Decimal(12, 2)
   // Cumulative quantity already refunded across all SalesService.refund()
   // calls for this line item. Without this, refund() only validated a
   // request against the original `quantity`, so the same saleItemId could
   // be re-submitted for refund an unbounded number of times, each call
   // re-incrementing stock and re-crediting customer debt/totalSpent.
-  refundedQuantity Int      @default(0)
+  refundedQuantity Decimal     @default(0) @db.Decimal(12, 3)
 
   @@index([saleId])
   @@index([productId])
@@ -757,9 +759,9 @@ model InventoryItem {
   inventory   Inventory @relation(fields: [inventoryId], references: [id], onDelete: Cascade)
   productId   String
   product     Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
-  systemQty   Int
-  actualQty   Int?
-  difference  Int?
+  systemQty   Decimal   @db.Decimal(12, 3)
+  actualQty   Decimal?  @db.Decimal(12, 3)
+  difference  Decimal?  @db.Decimal(12, 3)
 
   @@map("inventory_items")
 }
@@ -1031,8 +1033,8 @@ model InventoryCountItem {
   inventoryCount   InventoryCount @relation(fields: [inventoryCountId], references: [id], onDelete: Cascade)
   productId        String
   product          Product        @relation(fields: [productId], references: [id], onDelete: Cascade)
-  expectedQty      Float
-  actualQty        Float?
+  expectedQty      Decimal        @db.Decimal(12, 3)
+  actualQty        Decimal?       @db.Decimal(12, 3)
 
   @@index([inventoryCountId])
   @@map("inventory_count_items")

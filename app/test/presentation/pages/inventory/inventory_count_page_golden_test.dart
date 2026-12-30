@@ -156,7 +156,7 @@ void main() {
     expect(find.text('Подсчёт'), findsOneWidget); // new inventoryCountingTitle
     expect(find.textContaining('Нажмите на число'),
         findsOneWidget); // new inventoryCountEditHint
-    expect(find.text('Ожидается: 10'), findsOneWidget); // new inventoryExpectedLine
+    expect(find.text('Ожидается: 10 шт'), findsOneWidget); // new inventoryExpectedLine
     expect(find.text('Сохранить'), findsOneWidget); // reused save
 
     // Step 2 -> Step 3: save the count.

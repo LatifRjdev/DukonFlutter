@@ -24,7 +24,7 @@ class StockIntakeSelectProduct extends StockIntakeEvent {
 }
 
 class StockIntakeSetQuantity extends StockIntakeEvent {
-  final int quantity;
+  final double quantity;
   const StockIntakeSetQuantity(this.quantity);
   @override
   List<Object?> get props => [quantity];

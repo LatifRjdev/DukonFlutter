@@ -266,7 +266,7 @@ describe('Shift cash, refunds and sale attribution (e2e)', () => {
     const product = await prisma.product.findUniqueOrThrow({
       where: { id: productId },
     });
-    expect(product.quantity).toBe(100);
+    expect(Number(product.quantity)).toBe(100);
   });
 
   it('should complete both when a debt payment and a refund arrive together', async () => {
@@ -368,7 +368,7 @@ describe('Shift cash, refunds and sale attribution (e2e)', () => {
     const product = await prisma.product.findUniqueOrThrow({
       where: { id: productId },
     });
-    expect(product.quantity).toBe(100);
+    expect(Number(product.quantity)).toBe(100);
   });
 
   it('should show what an open shift has sold so far', async () => {

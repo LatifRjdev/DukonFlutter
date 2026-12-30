@@ -359,7 +359,7 @@ describe('Access control (e2e)', () => {
       expect(cost(intake.unitCost)).toBe(sees ? 7 : null);
       expect(cost(intake.totalCost)).toBe(sees ? 350 : null);
       // The rest of the row is untouched.
-      expect(intake.quantity).toBe(50);
+      expect(Number(intake.quantity)).toBe(50);
     });
 
     it('should follow the owner’s view_profit switch', async () => {

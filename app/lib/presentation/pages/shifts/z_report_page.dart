@@ -7,6 +7,8 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
 import '../../../core/utils/money.dart';
+import '../../../core/utils/quantity.dart';
+import '../../../core/utils/quantity_l10n.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/theme_extensions.dart';
 import '../../../core/constants/app_constants.dart';
@@ -174,7 +176,8 @@ class _ZReportPageState extends State<ZReportPage> {
                     final index = entry.key;
                     final product = entry.value;
                     final name = product['name'] as String? ?? '';
-                    final qty = product['quantity'] ?? 0;
+                    final qty = product['quantity'] as num? ?? 0;
+                    final unit = product['unit'] as String? ?? 'PCS';
                     final total = product['total'] ?? 0.0;
                     return Padding(
                       padding: const EdgeInsets.symmetric(vertical: 4),
@@ -191,7 +194,7 @@ class _ZReportPageState extends State<ZReportPage> {
                             child: Text(name, style: const TextStyle(fontSize: 14)),
                           ),
                           Text(
-                            'x$qty',
+                            'x${unit == 'PCS' ? formatQuantity(qty) : quantityWithUnit(qty, unit, l10n)}',
                             style: TextStyle(fontSize: 13, color: context.textSecondary),
                           ),
                           const SizedBox(width: AppConstants.spacingMd),

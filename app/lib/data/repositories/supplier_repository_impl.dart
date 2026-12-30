@@ -177,10 +177,15 @@ class SupplierRepositoryImpl implements SupplierRepository {
     }
 
     final statusCode = e.response?.statusCode;
-    final message =
-        (e.response?.data is Map)
-            ? (e.response?.data['message'] as String? ?? e.message ?? 'Unknown error')
-            : (e.message ?? 'Unknown error');
+    final rawMessage = (e.response?.data is Map) ? e.response?.data['message'] : null;
+    final String message;
+    if (rawMessage is List) {
+      message = rawMessage.join(', ');
+    } else if (rawMessage is String) {
+      message = rawMessage;
+    } else {
+      message = e.message ?? 'Unknown error';
+    }
 
     if (statusCode == 401) {
       return UnauthorizedException(message);

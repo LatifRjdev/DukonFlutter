@@ -5,7 +5,8 @@ class SaleItemModel {
   final String saleId;
   final String productId;
   final String productName;
-  final int quantity;
+  final double quantity;
+  final String unit;
   final double unitPrice;
   final double? costPrice;
   final double discount;
@@ -17,6 +18,7 @@ class SaleItemModel {
     required this.productId,
     required this.productName,
     required this.quantity,
+    this.unit = 'PCS',
     required this.unitPrice,
     this.costPrice,
     this.discount = 0,
@@ -31,7 +33,8 @@ class SaleItemModel {
       saleId: json['saleId'] as String,
       productId: json['productId'] as String,
       productName: json['productName'] as String,
-      quantity: json['quantity'] as int,
+      quantity: (json['quantity'] as num).toDouble(),
+      unit: json['unit'] as String? ?? 'PCS',
       unitPrice: (json['unitPrice'] as num).toDouble(),
       costPrice: (json['costPrice'] as num?)?.toDouble(),
       discount: (json['discount'] as num?)?.toDouble() ?? 0,
@@ -46,6 +49,7 @@ class SaleItemModel {
       'productId': productId,
       'productName': productName,
       'quantity': quantity,
+      'unit': unit,
       'unitPrice': unitPrice,
       'costPrice': costPrice,
       'discount': discount,
@@ -61,7 +65,8 @@ class SaleItemModel {
       saleId: map['sale_id'] as String,
       productId: map['product_id'] as String,
       productName: map['product_name'] as String,
-      quantity: map['quantity'] as int,
+      quantity: (map['quantity'] as num).toDouble(),
+      unit: map['unit'] as String? ?? 'PCS',
       unitPrice: (map['unit_price'] as num).toDouble(),
       costPrice: (map['cost_price'] as num?)?.toDouble(),
       discount: (map['discount'] as num?)?.toDouble() ?? 0,
@@ -76,6 +81,7 @@ class SaleItemModel {
       'product_id': productId,
       'product_name': productName,
       'quantity': quantity,
+      'unit': unit,
       'unit_price': unitPrice,
       'cost_price': costPrice,
       'discount': discount,
@@ -92,6 +98,7 @@ class SaleItemModel {
       productId: entity.productId,
       productName: entity.productName,
       quantity: entity.quantity,
+      unit: entity.unit,
       unitPrice: entity.unitPrice,
       costPrice: entity.costPrice,
       discount: entity.discount,
@@ -106,6 +113,7 @@ class SaleItemModel {
       productId: productId,
       productName: productName,
       quantity: quantity,
+      unit: unit,
       unitPrice: unitPrice,
       costPrice: costPrice,
       discount: discount,

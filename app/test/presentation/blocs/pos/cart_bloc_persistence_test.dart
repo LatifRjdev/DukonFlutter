@@ -14,7 +14,7 @@ Product _makeProduct({
   // Defaults to plenty of stock headroom so tests unrelated to SPEC.md #6's
   // stock clamp don't get incidentally clamped — the one test that
   // specifically exercises the clamp passes an explicit low value.
-  int quantity = 100,
+  double quantity = 100,
 }) {
   return Product(
     id: id,

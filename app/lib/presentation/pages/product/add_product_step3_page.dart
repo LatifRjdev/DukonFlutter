@@ -4,7 +4,8 @@ import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/theme_extensions.dart';
-import '../../../core/utils/whole_number.dart';
+import '../../../core/utils/quantity.dart';
+import '../../../core/utils/quantity_l10n.dart';
 import '../../blocs/product/product_form_bloc.dart';
 import '../../blocs/product/product_form_event.dart';
 import '../../blocs/product/product_form_state.dart';
@@ -34,13 +35,22 @@ class _AddProductStep3PageState extends State<AddProductStep3Page> {
   String? _selectedSupplierId;
   bool _isEditing = false;
 
+  /// Chosen on the step before. It decides whether 1,5 makes sense.
+  String _unit = 'PCS';
+
   @override
   void initState() {
     super.initState();
     final form = context.read<ProductFormBloc>().state;
     _isEditing = form.isEditing;
-    _quantityController.text = '${form.productData['quantity'] ?? ''}';
-    _minQuantityController.text = '${form.productData['minQuantity'] ?? ''}';
+    _unit = form.productData['unit'] as String? ?? 'PCS';
+    String shown(String key) {
+      final value = form.productData[key] as num?;
+      return value == null ? '' : formatQuantity(value);
+    }
+
+    _quantityController.text = shown('quantity');
+    _minQuantityController.text = shown('minQuantity');
     _selectedSupplierId = form.productData['supplierId'] as String?;
   }
 
@@ -56,13 +66,14 @@ class _AddProductStep3PageState extends State<AddProductStep3Page> {
     super.dispose();
   }
 
-  void _save({int? otherwise}) {
+  void _save({double? otherwise}) {
     context.read<ProductFormBloc>().add(ProductFormSaveStep(
       step: 2,
       data: {
-        'quantity': tryParseWholeNumber(_quantityController.text) ?? otherwise,
+        'quantity':
+            tryParseQuantity(_quantityController.text, _unit) ?? otherwise,
         'minQuantity':
-            tryParseWholeNumber(_minQuantityController.text) ?? otherwise,
+            tryParseQuantity(_minQuantityController.text, _unit) ?? otherwise,
         'supplierId': _selectedSupplierId,
       },
     ));
@@ -166,7 +177,8 @@ class _AddProductStep3PageState extends State<AddProductStep3Page> {
                             : l10n.addProductInitialQuantityLabel,
                         hint: '0',
                         prefixIcon: Icons.inventory_outlined,
-                        keyboardType: TextInputType.number,
+                        keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true),
                         inputFormatters: [
                           quantityInputFormatter,
                         ],
@@ -174,24 +186,20 @@ class _AddProductStep3PageState extends State<AddProductStep3Page> {
                           if (v == null || v.trim().isEmpty) {
                             return l10n.addProductQuantityRequiredError;
                           }
-                          return tryParseWholeNumber(v) == null
-                              ? l10n.wholeNumberOnlyError
-                              : null;
+                          return quantityError(v, _unit, l10n);
                         },
                       ),
                       const SizedBox(height: 16),
                       AppTextField(
                         controller: _minQuantityController,
-                        validator: (v) =>
-                            v == null ||
-                                    v.trim().isEmpty ||
-                                    tryParseWholeNumber(v) != null
-                                ? null
-                                : l10n.wholeNumberOnlyError,
+                        validator: (v) => v == null || v.trim().isEmpty
+                            ? null
+                            : quantityError(v, _unit, l10n),
                         label: l10n.addProductMinStockLabel,
                         hint: '0',
                         prefixIcon: Icons.warning_amber_outlined,
-                        keyboardType: TextInputType.number,
+                        keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true),
                         inputFormatters: [
                           quantityInputFormatter,
                         ],
