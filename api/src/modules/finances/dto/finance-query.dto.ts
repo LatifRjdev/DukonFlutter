@@ -5,7 +5,7 @@ export class FinanceQueryDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
-  period?: string; // day, week, month, year
+  period?: string; // day, week, month, half_year, year
 
   @ApiPropertyOptional()
   @IsOptional()
