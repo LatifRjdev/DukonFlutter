@@ -82,7 +82,7 @@ export class StaffService {
       }
       // Removing somebody only hides the record, which their sales and pay
       // hang on. Taken back, they get it again on the terms given now.
-      return this.prisma.staff.update({
+      const back = await this.prisma.staff.update({
         where: { id: existing.id },
         data: {
           role: dto.role,
@@ -91,11 +91,11 @@ export class StaffService {
           isActive: true,
         },
         include: {
-          user: {
-            select: { id: true, name: true, phone: true, avatar: true },
-          },
+          user: STAFF_USER,
         },
       });
+      // Their first code went with the removal.
+      return { ...back, invite: await this.invites.issue(back) };
     }
 
     // Create staff record

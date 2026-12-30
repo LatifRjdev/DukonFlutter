@@ -190,6 +190,36 @@ describe('Staff invite (e2e)', () => {
     await newCode(id).expect(409);
   });
 
+  it('should give a new code to someone removed before signing in and taken back', async () => {
+    const first = await add();
+    await call(
+      'delete',
+      shop.token,
+      `/stores/${shop.id}/staff/${first.id}`,
+    ).expect(200);
+
+    const back = await add();
+    expect(back.id).toBe(first.id);
+    expect(back.user.invitePending).toBe(true);
+    await accept(first.invite!.code).expect(400);
+    await accept(back.invite!.code).expect(200);
+    await signIn(PASSWORD).expect(200);
+  });
+
+  it('should give no code to someone taken back who has signed in', async () => {
+    const { id, invite } = await add();
+    await accept(invite!.code).expect(200);
+    await call('delete', shop.token, `/stores/${shop.id}/staff/${id}`).expect(
+      200,
+    );
+
+    const back = await add();
+    expect(back.id).toBe(id);
+    expect(back.user.invitePending).toBe(false);
+    expect(back.invite).toBeNull();
+    await signIn(PASSWORD).expect(200);
+  });
+
   it('should not let a shop unblock a person', async () => {
     const { id, userId, invite } = await add();
     await app.get(AdminService).blockUser(userId);
