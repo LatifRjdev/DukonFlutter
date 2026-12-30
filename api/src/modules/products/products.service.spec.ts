@@ -181,10 +181,14 @@ function makePrismaFake() {
           if (where?.storeId && r.storeId !== where.storeId) continue;
           if (where?.isActive !== undefined && r.isActive !== where.isActive)
             continue;
+          if (where?.sku && r.sku !== where.sku) continue;
+          if (where?.barcode && r.barcode !== where.barcode) continue;
+          if (where?.id?.not && r.id === where.id.not) continue;
           count += 1;
         }
         return count;
       }),
+      updateMany: jest.fn(async () => ({ count: 0 })),
     },
     // F2.1: plan-limit helper queries subscription + planConfig. Stub
     // both as fail-open (null) so legacy spec assertions don't change.

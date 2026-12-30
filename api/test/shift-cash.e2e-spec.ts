@@ -370,4 +370,69 @@ describe('Shift cash, refunds and sale attribution (e2e)', () => {
     });
     expect(product.quantity).toBe(100);
   });
+
+  it('should show what an open shift has sold so far', async () => {
+    const shift = await open();
+    await sell(3);
+    await sell(2, { paymentType: 'CARD' });
+
+    const current = await shifts.findCurrent(storeId, userId);
+    const listed = (await shifts.findAll(storeId)).data[0];
+    const one = await shifts.findOne(storeId, shift.id);
+
+    for (const seen of [current, listed, one]) {
+      expect(Number(seen.salesTotal)).toBe(50);
+      expect(seen.salesCount).toBe(2);
+      expect(Number(seen.cashSales)).toBe(30);
+      expect(Number(seen.expectedCash)).toBe(130);
+    }
+  });
+
+  it('should count debt collected in cash towards the drawer', async () => {
+    const shift = await open();
+    const owed = await sell(5, {
+      paymentType: 'DEBT',
+      paidAmount: 0,
+      customerId,
+    });
+    const customers = app.get(CustomersService);
+    const pay = (amount: number, method: string) =>
+      customers.addPayment(
+        storeId,
+        customerId,
+        { saleId: owed.id, amount, method } as any,
+        userId,
+      );
+    await pay(20, 'CASH');
+    await pay(10, 'CARD'); // never touches the drawer
+
+    const open_ = await shifts.getZReport(storeId, shift.id);
+    expect(Number(open_.cashDrawer.debtCollected)).toBe(20);
+    expect(Number(open_.cashDrawer.expected)).toBe(120);
+
+    const closed = await close(shift.id, 120);
+    expect(Number(closed.debtCollected)).toBe(20);
+    expect(Number(closed.difference)).toBe(0);
+
+    // Paid once the drawer was counted: not part of that count.
+    await pay(5, 'CASH');
+    const report = await shifts.getZReport(storeId, shift.id);
+    expect(Number(report.cashDrawer.debtCollected)).toBe(20);
+    expect(Number(report.cashDrawer.cashReturns)).toBe(0);
+    expect(Number(report.cashDrawer.expected)).toBe(120);
+  });
+
+  it('should take cash handed over during the shift off the drawer', async () => {
+    const shift = await open();
+    await sell(3);
+
+    const closed = await shifts.closeShift(storeId, shift.id, userId, {
+      closingCash: 80,
+      cashWithdrawals: 50,
+    } as any);
+
+    expect(Number(closed.cashWithdrawals)).toBe(50);
+    expect(Number(closed.expectedCash)).toBe(80);
+    expect(Number(closed.difference)).toBe(0);
+  });
 });

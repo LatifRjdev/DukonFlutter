@@ -586,7 +586,8 @@ export class SalesService {
 
     if (query.customerId) where.customerId = query.customerId;
     if (query.staffId) where.staffId = query.staffId;
-    if (query.status) where.status = query.status as any;
+    // One status or several, separated by commas.
+    if (query.status) where.status = { in: query.status.split(',') as any };
     if (query.paymentType) where.paymentType = query.paymentType as any;
 
     if (query.dateFrom || query.dateTo) {

@@ -32,5 +32,19 @@ class Customer extends Equatable {
   });
 
   @override
-  List<Object?> get props => [id, storeId, name, phone, debt];
+  List<Object?> get props => [
+        id,
+        storeId,
+        name,
+        phone,
+        email,
+        birthday,
+        notes,
+        loyaltyPoints,
+        totalSpent,
+        debt,
+        isActive,
+        telegramChatId,
+        createdAt,
+      ];
 }

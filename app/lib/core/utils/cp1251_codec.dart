@@ -56,6 +56,18 @@ final Map<int, int> _kUnicodeToCp1251 = () {
   return m;
 }();
 
+/// CP1251 has no Tajik letters: print the Russian one people write instead of
+/// it, not a question mark. One letter for one keeps the columns in line.
+const Map<int, int> _kClosestLetter = {
+  0x0492: 0x0413, 0x0493: 0x0433, // Ғ ғ → Г г
+  0x049A: 0x041A, 0x049B: 0x043A, // Қ қ → К к
+  0x04B2: 0x0425, 0x04B3: 0x0445, // Ҳ ҳ → Х х
+  0x04B6: 0x0427, 0x04B7: 0x0447, // Ҷ ҷ → Ч ч
+  0x04E2: 0x0418, 0x04E3: 0x0438, // Ӣ ӣ → И и
+  0x04EE: 0x0423, 0x04EF: 0x0443, // Ӯ ӯ → У у
+  0x02BB: 0x27, 0x02BC: 0x27, // the apostrophes of Uzbek oʻ, gʻ, toʼ
+};
+
 class Cp1251Codec extends Encoding {
   const Cp1251Codec._();
 
@@ -79,7 +91,7 @@ class _Cp1251Encoder extends Converter<String, Uint8List> {
       if (rune < 0x80) {
         out.add(rune);
       } else {
-        final byte = _kUnicodeToCp1251[rune];
+        final byte = _kUnicodeToCp1251[_kClosestLetter[rune] ?? rune];
         out.add(byte ?? 0x3F);
       }
     }

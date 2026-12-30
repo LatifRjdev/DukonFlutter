@@ -174,6 +174,100 @@ void main() {
       );
 
       blocTest<ExpenseBloc, ExpenseState>(
+        'should say it is only on the phone when there was no connection',
+        setUp: () {
+          when(() => repository.createExpense(any(), any())).thenAnswer(
+            (_) async => Expense(
+              id: 'temp_1',
+              storeId: 'store-1',
+              category: 'RENT',
+              amount: 500,
+              date: DateTime(2026),
+              createdAt: DateTime(2026),
+            ),
+          );
+          when(() => repository.getExpenses(
+                any(),
+                page: any(named: 'page'),
+                category: any(named: 'category'),
+                startDate: any(named: 'startDate'),
+                endDate: any(named: 'endDate'),
+              )).thenThrow(const NetworkException());
+        },
+        build: () => ExpenseBloc(expenseRepository: repository),
+        act: (bloc) => bloc.add(const ExpenseCreateRequested(
+          storeId: 'store-1',
+          data: {'category': 'RENT', 'amount': 500},
+        )),
+        expect: () => [
+          isA<ExpenseLoading>(),
+          isA<ExpenseActionSuccess>().having(
+              (s) => s.message, 'message', AppMessage.expenseSavedOffline),
+          isA<ExpenseLoading>(),
+          isA<ExpenseError>(),
+        ],
+      );
+
+      blocTest<ExpenseBloc, ExpenseState>(
+        'should leave the list on the screen when there was no connection',
+        seed: () => ExpenseLoaded(expenses: [expense], total: 1, totalPages: 1),
+        setUp: () {
+          when(() => repository.createExpense(any(), any())).thenAnswer(
+            (_) async => Expense(
+              id: 'temp_1',
+              storeId: 'store-1',
+              category: 'RENT',
+              amount: 500,
+              date: DateTime(2026),
+              createdAt: DateTime(2026),
+            ),
+          );
+        },
+        build: () => ExpenseBloc(expenseRepository: repository),
+        act: (bloc) => bloc.add(const ExpenseCreateRequested(
+          storeId: 'store-1',
+          data: {'category': 'RENT', 'amount': 500},
+        )),
+        expect: () => [
+          isA<ExpenseLoading>(),
+          isA<ExpenseActionSuccess>(),
+          isA<ExpenseLoaded>().having((s) => s.expenses, 'expenses', [expense]),
+        ],
+      );
+
+      blocTest<ExpenseBloc, ExpenseState>(
+        'should keep the category chosen in the list after a change',
+        setUp: () {
+          when(() => repository.updateExpense(any(), any(), any()))
+              .thenAnswer((_) async => expense);
+          when(() => repository.getExpenses(
+                any(),
+                page: any(named: 'page'),
+                category: any(named: 'category'),
+                startDate: any(named: 'startDate'),
+                endDate: any(named: 'endDate'),
+              )).thenAnswer((_) async =>
+              (data: [expense], total: 1, totalPages: 1, totalAmount: null));
+        },
+        build: () => ExpenseBloc(expenseRepository: repository),
+        act: (bloc) async {
+          bloc.add(const ExpenseListRequested(
+              storeId: 'store-1', category: 'RENT'));
+          await bloc.stream.firstWhere((s) => s is ExpenseLoaded);
+          bloc.add(const ExpenseUpdateRequested(
+              storeId: 'store-1', id: 'exp-1', data: {'amount': 600}));
+        },
+        skip: 2,
+        expect: () => [
+          isA<ExpenseLoading>(),
+          isA<ExpenseActionSuccess>(),
+          isA<ExpenseLoading>(),
+          isA<ExpenseLoaded>().having(
+              (s) => s.selectedCategory, 'selectedCategory', 'RENT'),
+        ],
+      );
+
+      blocTest<ExpenseBloc, ExpenseState>(
         'emits [Loading, Error] and does not reload the list on failure',
         setUp: () {
           when(() => repository.createExpense(any(), any()))

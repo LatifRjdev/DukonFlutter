@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/theme_extensions.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/router/route_names.dart';
+import '../../../core/utils/photo_url.dart';
 import '../../../domain/entities/staff_member.dart';
 import '../../../domain/entities/user.dart';
 import '../../../domain/repositories/staff_repository.dart';
@@ -120,6 +122,16 @@ class _EditProfilePageState extends State<EditProfilePage> {
     }
   }
 
+  Future<void> _pickPhoto() async {
+    final settings = context.read<SettingsBloc>();
+    final picked = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 600,
+      imageQuality: 85,
+    );
+    if (picked != null) settings.add(SettingsPhotoPicked(picked.path));
+  }
+
   void _save() {
     if (!_formKey.currentState!.validate()) return;
     final fullName = '${_firstNameController.text.trim()} ${_lastNameController.text.trim()}'.trim();
@@ -188,17 +200,29 @@ class _EditProfilePageState extends State<EditProfilePage> {
                         children: [
                           // Avatar
                           Center(
-                            child: Column(
-                              children: [
-                                CircleAvatar(
-                                  radius: 40,
-                                  backgroundColor: AppColors.primary.withValues(alpha: 0.1),
-                                  child: const Icon(Icons.person, size: 40, color: AppColors.primary),
+                            child: Semantics(
+                              button: true,
+                              child: GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: _pickPhoto,
+                                child: Column(
+                                  children: [
+                                    CircleAvatar(
+                                      radius: 40,
+                                      backgroundColor: AppColors.primary.withValues(alpha: 0.1),
+                                      backgroundImage: _user?.avatar != null
+                                          ? NetworkImage(photoUrl(_user!.avatar!))
+                                          : null,
+                                      child: _user?.avatar == null
+                                          ? const Icon(Icons.person, size: 40, color: AppColors.primary)
+                                          : null,
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Text(l10n.editProfileChangePhotoLabel,
+                                      style: const TextStyle(fontSize: 13, color: AppColors.primary)),
+                                  ],
                                 ),
-                                const SizedBox(height: 8),
-                                Text(l10n.editProfileChangePhotoLabel,
-                                  style: const TextStyle(fontSize: 13, color: AppColors.primary)),
-                              ],
+                              ),
                             ),
                           ),
                           const SizedBox(height: 24),

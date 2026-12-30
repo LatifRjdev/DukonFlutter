@@ -156,6 +156,7 @@ function makePrismaFake() {
     product,
     inventoryCount,
     inventoryCountItem,
+    stockMovement: { create: jest.fn(async ({ data }: any) => data) },
     $transaction: jest.fn(async (run: (tx: any) => unknown) => run(prisma)),
     __products: products,
     __counts: counts,

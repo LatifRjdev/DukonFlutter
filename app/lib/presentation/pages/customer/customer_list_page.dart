@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/semantics.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/utils/money.dart';
 import '../../../core/constants/app_colors.dart';
-import '../../../core/errors/error_messages.dart';
 import '../../../core/theme/theme_extensions.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../widgets/common/add_contact_dialog.dart';
 import '../../widgets/common/app_empty_state.dart';
 import '../../widgets/common/app_error_widget.dart';
 import '../../../domain/repositories/customer_repository.dart';
@@ -29,8 +28,6 @@ class CustomerListPage extends StatefulWidget {
 
 class _CustomerListPageState extends State<CustomerListPage> {
   final _searchController = TextEditingController();
-  final _nameController = TextEditingController();
-  final _phoneController = TextEditingController();
 
   /// `debt`, `vip` or `new`; null shows everyone. The server filters: the app
   /// has only the page it loaded.
@@ -59,8 +56,6 @@ class _CustomerListPageState extends State<CustomerListPage> {
   @override
   void dispose() {
     _searchController.dispose();
-    _nameController.dispose();
-    _phoneController.dispose();
     super.dispose();
   }
 
@@ -85,76 +80,18 @@ class _CustomerListPageState extends State<CustomerListPage> {
   }
 
   void _showAddCustomerDialog() {
-    _nameController.clear();
-    _phoneController.clear();
-    showDialog(
+    final l10n = AppLocalizations.of(context)!;
+    showDialog<void>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(AppLocalizations.of(dialogContext)!.newCustomer),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: _nameController,
-              decoration: InputDecoration(
-                labelText: AppLocalizations.of(context)!.name,
-                hintText: AppLocalizations.of(context)!.customerListNameHint,
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppConstants.radiusMd)),
-              ),
-              textCapitalization: TextCapitalization.words,
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _phoneController,
-              decoration: InputDecoration(
-                labelText: AppLocalizations.of(context)!.phoneLabel,
-                hintText: '+992 XX XXX XXXX',
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppConstants.radiusMd)),
-              ),
-              keyboardType: TextInputType.phone,
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(AppLocalizations.of(dialogContext)!.cancel),
-          ),
-          FilledButton(
-            onPressed: () async {
-              final name = _nameController.text.trim();
-              if (name.isEmpty) return;
-              final phone = _phoneController.text.trim();
-              // Capture refs before the await so we do not touch BuildContext
-              // across the async gap (FE-P1-003).
-              final navigator = Navigator.of(dialogContext);
-              // Pre-capture BuildContext-derived objects before the
-              // async gap to satisfy use_build_context_synchronously.
-              final messenger = ScaffoldMessenger.of(context);
-              final view = View.of(context);
-              final dir = Directionality.of(context);
-              final l10n = AppLocalizations.of(context)!;
-              try {
-                await sl<CustomerRepository>().createCustomer(
-                  _getStoreId(),
-                  {'name': name, if (phone.isNotEmpty) 'phone': phone},
-                );
-                navigator.pop();
-                if (!mounted) return;
-                _loadCustomers();
-              } catch (e) {
-                navigator.pop();
-                final msg = mapErrorToAppMessage(e).resolve(l10n);
-                messenger.showSnackBar(SnackBar(
-                  content: Text(msg),
-                  backgroundColor: AppColors.error,
-                ));
-                SemanticsService.sendAnnouncement(view, msg, dir);
-              }
-            },
-            child: Text(AppLocalizations.of(dialogContext)!.customerListAddConfirm),
-          ),
-        ],
+      builder: (_) => AddContactDialog(
+        title: l10n.newCustomer,
+        nameLabel: l10n.name,
+        nameHint: l10n.customerListNameHint,
+        confirmLabel: l10n.customerListAddConfirm,
+        onSave: (data) async {
+          await sl<CustomerRepository>().createCustomer(_getStoreId(), data);
+          if (mounted) _loadCustomers();
+        },
       ),
     );
   }

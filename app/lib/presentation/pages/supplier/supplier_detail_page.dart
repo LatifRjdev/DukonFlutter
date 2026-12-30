@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/theme_extensions.dart';
@@ -12,6 +11,7 @@ import '../../blocs/supplier_detail/supplier_detail_bloc.dart';
 import '../../blocs/supplier_detail/supplier_detail_event.dart';
 import '../../blocs/supplier_detail/supplier_detail_state.dart';
 import '../../l10n/app_message_l10n.dart';
+import '../../utils/launch_contact.dart';
 import '../../widgets/common/app_card.dart';
 import '../../widgets/common/app_button.dart';
 
@@ -40,6 +40,20 @@ class _SupplierDetailView extends StatelessWidget {
   final String supplierId;
 
   const _SupplierDetailView({required this.storeId, required this.supplierId});
+
+  void _reload(BuildContext context) => context.read<SupplierDetailBloc>().add(
+        SupplierDetailRequested(storeId: storeId, supplierId: supplierId),
+      );
+
+  Future<void> _openDebts(BuildContext context, String supplierName) async {
+    await context.push('/debts/supplier', extra: {
+      'storeId': storeId,
+      'supplierId': supplierId,
+      'supplierName': supplierName,
+    });
+    // A payment taken there leaves less to owe.
+    if (context.mounted) _reload(context);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -122,31 +136,31 @@ class _SupplierDetailView extends StatelessWidget {
                           icon: Icons.phone_outlined,
                           label: l10n.call,
                           color: AppColors.success,
-                          onTap: () => _launchPhone(supplier.phone!),
+                          onTap: () => launchCall(context, supplier.phone!),
                         ),
                       if (supplier.phone != null && supplier.phone!.isNotEmpty)
                         _ActionButton(
                           icon: Icons.message_outlined,
                           label: l10n.sms,
                           color: AppColors.info,
-                          onTap: () => _launchSms(supplier.phone!),
+                          onTap: () => launchSms(context, supplier.phone!),
                         ),
                       if (supplier.debt > 0)
                         _ActionButton(
                           icon: Icons.payment_outlined,
                           label: l10n.payment,
                           color: AppColors.warning,
-                          onTap: () => context.push('/debts/supplier', extra: {
-                            'storeId': storeId,
-                            'supplierId': supplierId,
-                            'supplierName': supplier.name,
-                          }),
+                          onTap: () => _openDebts(context, supplier.name),
                         ),
                       _ActionButton(
                         icon: Icons.add_shopping_cart_outlined,
                         label: l10n.order,
                         color: AppColors.primary,
-                        onTap: () => context.push('/stock/intake'),
+                        onTap: () async {
+                          await context.push('/stock/intake', extra: supplier);
+                          // Goods taken on credit add to what is owed.
+                          if (context.mounted) _reload(context);
+                        },
                       ),
                       _ActionButton(
                         icon: Icons.edit_outlined,
@@ -162,9 +176,7 @@ class _SupplierDetailView extends StatelessWidget {
                             },
                           );
                           if (updated == true && context.mounted) {
-                            context.read<SupplierDetailBloc>().add(
-                              SupplierDetailRequested(storeId: storeId, supplierId: supplierId),
-                            );
+                            _reload(context);
                           }
                         },
                       ),
@@ -194,11 +206,7 @@ class _SupplierDetailView extends StatelessWidget {
                     AppButton(
                       text: l10n.recordPayment,
                       icon: Icons.payment,
-                      onPressed: () => context.push('/debts/supplier', extra: {
-                        'storeId': storeId,
-                        'supplierId': supplierId,
-                        'supplierName': supplier.name,
-                      }),
+                      onPressed: () => _openDebts(context, supplier.name),
                     ),
                 ],
               ),
@@ -213,20 +221,6 @@ class _SupplierDetailView extends StatelessWidget {
         );
       },
     );
-  }
-}
-
-Future<void> _launchPhone(String phone) async {
-  final uri = Uri.parse('tel:$phone');
-  if (await canLaunchUrl(uri)) {
-    await launchUrl(uri);
-  }
-}
-
-Future<void> _launchSms(String phone) async {
-  final uri = Uri.parse('sms:$phone');
-  if (await canLaunchUrl(uri)) {
-    await launchUrl(uri);
   }
 }
 

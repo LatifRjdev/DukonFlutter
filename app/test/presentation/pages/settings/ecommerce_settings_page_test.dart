@@ -248,7 +248,11 @@ void main() {
       // for the previous key.
       await tester.tap(find.text('Перегенерировать ключ'));
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Подтвердить'));
+      await tester.pumpAndSettle();
 
+      verify(() => dioClient.post<dynamic>(
+          '/stores/store-1/ecommerce/integration/regenerate-key')).called(1);
       expect(find.text('new-key-222'), findsNothing);
       expect(find.text('old-key-111'), findsNothing);
       expect(find.byIcon(Icons.visibility_outlined), findsOneWidget);
@@ -259,5 +263,37 @@ void main() {
       await tester.pump();
       expect(find.text('new-key-222'), findsOneWidget);
     });
+  });
+
+  // The server answers "nothing yet" with an empty body, which is no JSON.
+  testWidgets('should open without an error when nothing is set up yet',
+      (tester) async {
+    when(() =>
+            dioClient.get<dynamic>('/stores/store-1/ecommerce/integration'))
+        .thenAnswer((_) async => resp<dynamic>(''));
+    await tester
+        .pumpWidget(wrap(const EcommerceSettingsPage(storeId: 'store-1')));
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.byType(SnackBar), findsNothing);
+    expect(find.text('Сохраните настройки, чтобы создать ключ'), findsOneWidget);
+  });
+
+  testWidgets('should not replace the key without asking', (tester) async {
+    when(() =>
+            dioClient.get<dynamic>('/stores/store-1/ecommerce/integration'))
+        .thenAnswer((_) async => resp<dynamic>({'apiKey': 'k', 'enabled': true}));
+    await tester
+        .pumpWidget(wrap(const EcommerceSettingsPage(storeId: 'store-1')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Перегенерировать ключ'));
+    await tester.pumpAndSettle();
+    expect(find.text('Перегенерировать ключ?'), findsOneWidget);
+    await tester.tap(find.text('Отмена'));
+    await tester.pumpAndSettle();
+
+    verifyNever(() => dioClient.post<dynamic>(any()));
   });
 }

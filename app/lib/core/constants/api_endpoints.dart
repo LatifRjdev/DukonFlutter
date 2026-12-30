@@ -20,10 +20,12 @@ class ApiEndpoints {
   static const String sendOtp = '/auth/send-otp';
   static const String verifyOtp = '/auth/verify-otp';
   static const String forgotPassword = '/auth/forgot-password';
+  static const String verifyResetCode = '/auth/verify-reset-code';
   static const String resetPassword = '/auth/reset-password';
 
   // Users
   static const String userMe = '/users/me';
+  static const String userMePhoto = '/users/me/photo';
   static const String recoveryEmail = '/users/me/email';
   static const String confirmRecoveryEmail = '/users/me/email/confirm';
 
@@ -38,6 +40,8 @@ class ApiEndpoints {
   // Products
   static String products(String storeId) => '/stores/$storeId/products';
   static String product(String storeId, String id) => '/stores/$storeId/products/$id';
+  static String productPhoto(String storeId, String id) =>
+      '/stores/$storeId/products/$id/photo';
   static String productByBarcode(String storeId, String barcode) =>
       '/stores/$storeId/products/barcode/$barcode';
   static String productImport(String storeId) => '/stores/$storeId/products/import';

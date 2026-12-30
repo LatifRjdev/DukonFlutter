@@ -8,6 +8,7 @@ export enum ProductUnit {
   L = 'L',
   M = 'M',
   PACK = 'PACK',
+  BOX = 'BOX',
 }
 
 // Codes are unique in a shop, and an empty string is a value like any other: a

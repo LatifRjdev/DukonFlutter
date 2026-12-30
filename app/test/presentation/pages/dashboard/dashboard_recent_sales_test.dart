@@ -31,12 +31,14 @@ void main() {
         createdAt: DateTime(2026, 12, 24, 11, 53),
       );
 
-  Future<void> pump(WidgetTester tester, List<Sale> sales) async {
+  Future<void> pump(WidgetTester tester, List<Sale> sales,
+      {DashboardStats? stats}) async {
     final storeBloc = MockStoreBloc();
     final dashboardBloc = MockDashboardBloc();
     when(() => storeBloc.state).thenReturn(fakeStoreLoaded());
     when(() => dashboardBloc.state).thenReturn(
-        DashboardLoaded(DashboardStats(recentSales: sales), period: 'today'));
+        DashboardLoaded(stats ?? DashboardStats(recentSales: sales),
+            period: 'today'));
     await pumpPageWithTheme(
       tester,
       DashboardPage(onTabChange: (_) {}),
@@ -69,5 +71,15 @@ void main() {
     await pump(tester, [sale('R-3', 50, 'RETURNED', 50)]);
     expect(find.text('-50 TJS'), findsOneWidget);
     expect(find.text('11:53 · Возврат'), findsOneWidget);
+  });
+
+  testWidgets('should put the words after the numbers in the right form',
+      (tester) async {
+    await pump(tester, const [],
+        stats: const DashboardStats(
+            totalProducts: 4, lowStockProducts: 2, todaySalesCount: 1));
+
+    expect(find.text('4 товара · 2 мало'), findsOneWidget);
+    expect(find.text('1 продажа'), findsOneWidget);
   });
 }

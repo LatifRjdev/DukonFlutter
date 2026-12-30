@@ -18,9 +18,7 @@ void main() {
       expect(customer.telegramChatId, isNull);
     });
 
-    test(
-        'two customers are equal when id/storeId/name/phone/debt match, '
-        'even if other fields differ (Equatable props are a narrow subset)',
+    test('should not be equal when contacts, points or notes differ',
         () {
       const a = Customer(
         id: 'c1',
@@ -43,8 +41,7 @@ void main() {
         debt: 100,
       );
 
-      expect(a, b);
-      expect(a.hashCode, b.hashCode);
+      expect(a, isNot(b));
     });
 
     test('should not be equal when debt differs', () {

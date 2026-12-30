@@ -13,6 +13,8 @@ class ProductFormBloc extends Bloc<ProductFormEvent, ProductFormState> {
         super(const ProductFormState()) {
     on<ProductFormUpdateStep>(_onUpdateStep);
     on<ProductFormSaveStep>(_onSaveStep);
+    on<ProductFormPhotoPicked>(
+        (event, emit) => emit(state.copyWith(photoPath: event.path)));
     on<ProductFormSubmit>(_onSubmit);
     on<ProductFormLoadProduct>(_onLoadProduct);
     on<ProductFormStartEditing>(_onStartEditing);
@@ -36,8 +38,9 @@ class ProductFormBloc extends Bloc<ProductFormEvent, ProductFormState> {
   Future<void> _onSubmit(ProductFormSubmit event, Emitter<ProductFormState> emit) async {
     emit(state.copyWith(isSubmitting: true, error: null));
     try {
+      final Product saved;
       if (state.isEditing) {
-        await _productRepository.updateProduct(
+        saved = await _productRepository.updateProduct(
           event.storeId,
           state.editingProductId!,
           // Sales may have gone through since the form was opened, so stock
@@ -47,11 +50,44 @@ class ProductFormBloc extends Bloc<ProductFormEvent, ProductFormState> {
                 key == 'quantity' && value == state.originalQuantity),
         );
       } else {
-        await _productRepository.createProduct(event.storeId, state.productData);
+        saved = await _productRepository.createProduct(event.storeId, state.productData);
       }
-      emit(state.copyWith(isSubmitting: false, isSuccess: true));
+      emit(state.copyWith(
+        isSubmitting: false,
+        isSuccess: true,
+        isPending: saved.isPending,
+        isPhotoMissing: !await _sendPhoto(event.storeId, saved),
+      ));
     } catch (e) {
       emit(state.copyWith(isSubmitting: false, error: mapErrorToAppMessage(e)));
+    }
+  }
+
+  /// Whether there is nothing left to send. The product itself is saved by now,
+  /// so a failure here must not look as if it were not.
+  Future<bool> _sendPhoto(String storeId, Product product) async {
+    final path = state.photoPath;
+    if (path == null) return true;
+    if (product.isPending) return false;
+    try {
+      await _productRepository.uploadPhoto(storeId, product.id, path);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Whether another product has this barcode, so that it can be said before
+  /// the rest is typed. When that is not known, saving will tell.
+  Future<bool> isBarcodeTaken(String storeId, String? barcode) async {
+    if (barcode == null) return false;
+    try {
+      final found = await _productRepository
+          .getProductByBarcode(storeId, barcode)
+          .timeout(const Duration(seconds: 3));
+      return found.id != state.editingProductId;
+    } catch (_) {
+      return false;
     }
   }
 

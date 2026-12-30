@@ -1,6 +1,16 @@
 import 'app_message.dart';
 import 'exceptions.dart';
 
+/// Reasons the server names, see [ServerException.code].
+const _reasons = <String, AppMessage>{
+  'BARCODE_TAKEN': AppMessage.barcodeTaken,
+  'SKU_TAKEN': AppMessage.skuTaken,
+  'IMPORT_NOT_EXCEL': AppMessage.importNotExcel,
+  'IMPORT_EMPTY': AppMessage.importEmpty,
+  'IMPORT_TOO_MUCH': AppMessage.importTooMuch,
+  'IMPORT_TOO_COMPLEX': AppMessage.importTooComplex,
+};
+
 /// Map an arbitrary exception to a user-facing message *code*.
 ///
 /// Blocs used to emit `e.toString()` directly, which leaked the backend host,
@@ -14,7 +24,8 @@ import 'exceptions.dart';
 /// `.resolve(l10n)`.
 ///
 /// Note what this function does **not** read: the exception's own `message`
-/// field. Dispatch is purely on runtime type and [ServerException.statusCode].
+/// field. Dispatch is purely on runtime type, [ServerException.statusCode] and
+/// [ServerException.code], which names a reason and is not text.
 /// That field is diagnostic and deliberately English — `exceptions.dart`
 /// explains why — and nothing here can surface it.
 AppMessage mapErrorToAppMessage(Object error) {
@@ -27,11 +38,14 @@ AppMessage mapErrorToAppMessage(Object error) {
     return AppMessage.sessionExpired;
   }
   if (error is ServerException) {
+    final reason = _reasons[error.code];
+    if (reason != null) return reason;
     final code = error.statusCode ?? 0;
     if (code == 400) return AppMessage.badRequest;
     if (code == 403) return AppMessage.forbidden;
     if (code == 404) return AppMessage.notFound;
     if (code == 409) return AppMessage.conflict;
+    if (code == 413) return AppMessage.fileTooLarge;
     if (code == 429) return AppMessage.tooManyRequests;
     if (code >= 500) return AppMessage.serverError;
     return AppMessage.unknownError;

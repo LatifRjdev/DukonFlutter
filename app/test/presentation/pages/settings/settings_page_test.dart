@@ -10,6 +10,7 @@ import 'package:dukonpro/core/network/dio_client.dart';
 import 'package:dukonpro/domain/entities/store.dart';
 import 'package:dukonpro/domain/entities/user.dart';
 import 'package:dukonpro/injection.dart';
+import 'package:dukonpro/l10n/app_localizations.dart';
 import 'package:dukonpro/presentation/blocs/auth/auth_bloc.dart';
 import 'package:dukonpro/presentation/blocs/auth/auth_event.dart';
 import 'package:dukonpro/presentation/blocs/auth/auth_state.dart';
@@ -27,6 +28,7 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -268,4 +270,65 @@ void main() {
     });
   });
 
+
+  // The switch that used to be here called a route the server never had.
+  testWidgets('should lead to the notification settings', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(412, 1800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    when(() => storeBloc.state).thenReturn(
+      StoreLoaded(
+        stores: [_store(ownerId: user.id)],
+        selectedStore: _store(ownerId: user.id),
+      ),
+    );
+    when(() => subscriptionBloc.state).thenReturn(SubscriptionInitial());
+    final router = GoRouter(routes: [
+      GoRoute(path: '/', builder: (_, _) => page()),
+      GoRoute(
+        path: '/notifications/settings',
+        builder: (_, state) => Scaffold(body: Text('for ${state.extra}')),
+      ),
+    ]);
+    addTearDown(router.dispose);
+    await tester.pumpWidget(wrapWithBlocs(MaterialApp.router(
+      routerConfig: router,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      locale: const Locale('ru'),
+    )));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Уведомления'));
+    await tester.pumpAndSettle();
+    expect(find.text('for store-1'), findsOneWidget);
+  });
+
+  // Opened from "More" it had no arrow, unlike every page around it.
+  testWidgets('should have a way back when opened on top of another page',
+      (tester) async {
+    when(() => storeBloc.state)
+        .thenReturn(StoreLoaded(stores: [_store(ownerId: user.id)]));
+    when(() => subscriptionBloc.state)
+        .thenReturn(_subscriptionLoaded(plan: 'START'));
+    await pumpPageWithTheme(
+      tester,
+      Builder(
+        builder: (context) => TextButton(
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => wrapWithBlocs(const SettingsPage()))),
+          child: const Text('Ещё'),
+        ),
+      ),
+      brightness: Brightness.light,
+    );
+    await tester.tap(find.text('Ещё'));
+    await tester.pumpAndSettle();
+    expect(find.text('Настройки'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Назад'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ещё'), findsOneWidget);
+    expect(find.text('Настройки'), findsNothing);
+  });
 }

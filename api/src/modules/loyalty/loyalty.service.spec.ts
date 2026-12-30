@@ -476,8 +476,8 @@ describe('LoyaltyService', () => {
 
       expect(sendToStoreUsers).toHaveBeenCalledWith(
         'store-1',
-        '📉 Низкий баланс',
-        expect.stringContaining('Alice'),
+        '📉 Мало баллов у клиента',
+        'Alice: осталось 30 баллов',
         'LOYALTY_LOW_BALANCE',
       );
     });

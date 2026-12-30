@@ -121,15 +121,7 @@ void main() {
       );
     });
 
-    // NOTE: props deliberately excludes paymentType/subtotal/discount/
-    // paidAmount/items/customerId, so two sales that look very different
-    // (different customer, different line items, different payment method)
-    // compare equal as long as id/storeId/receiptNo/total/status/createdAt
-    // match. Documenting the actual behavior rather than asserting it's a
-    // bug — this mirrors SaleItem's props list and is presumably
-    // intentional (identity-ish equality for list diffing).
-    test('is equal even when paymentType/customerId/items differ, because '
-        'they are not part of props', () {
+    test('differs when payment, customer or items differ', () {
       final a = _makeSale(
         paymentType: 'CASH',
         customerId: null,
@@ -150,7 +142,7 @@ void main() {
           ),
         ],
       );
-      expect(a, b);
+      expect(a, isNot(b));
     });
   });
 

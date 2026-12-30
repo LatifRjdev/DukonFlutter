@@ -62,15 +62,7 @@ void main() {
       expect(a, isNot(equals(b)));
     });
 
-    // Category.props omits productCount (see lib/domain/entities/category.dart),
-    // so Equatable treats two categories that differ only in productCount as
-    // equal. This is almost certainly unintentional (e.g. a bloc rebuild that
-    // only changes productCount would not trigger a UI update), but we pin
-    // the current behavior here rather than silently "fixing" a domain
-    // entity outside the scope of this test-coverage task.
-    test(
-        'instances that differ only in productCount ARE equal '
-        '(productCount is excluded from props — likely a bug)', () {
+    test('instances that differ only in productCount are not equal', () {
       const a = Category(
         id: 'c1',
         storeId: 'store-1',
@@ -84,7 +76,7 @@ void main() {
         productCount: 99,
       );
 
-      expect(a, equals(b));
+      expect(a, isNot(equals(b)));
     });
   });
 }

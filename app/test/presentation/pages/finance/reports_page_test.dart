@@ -62,6 +62,74 @@ class _PagedExpensesDio extends Fake implements DioClient {
   }
 }
 
+// What GET /stores/:id/reports/* answers (reports.service.ts).
+class _ReportsDio extends Fake implements DioClient {
+  @override
+  Future<Response<T>> get<T>(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+    Options? options,
+  }) async {
+    final data = switch (path.split('/').last) {
+      'sales' => {
+          'byDate': [
+            {
+              'date': '2025-03-07T00:00:00.000Z',
+              'count': 3,
+              'revenue': 74.5,
+              'avgCheck': 24.83,
+            },
+          ],
+        },
+      'products' => {
+          'topByQuantity': [
+            {
+              'productId': 'p1',
+              'productName': 'Хлеб',
+              'totalQty': 12,
+              'totalRevenue': 42,
+            },
+          ],
+          'topByRevenue': [
+            {
+              'productId': 'p2',
+              'productName': 'Рис',
+              'totalQty': 2,
+              'totalRevenue': 1024,
+            },
+            {
+              'productId': 'p1',
+              'productName': 'Хлеб',
+              'totalQty': 12,
+              'totalRevenue': 42,
+            },
+          ],
+          'deadStock': [
+            {'id': 'p3', 'name': 'Чай', 'quantity': 12, 'sellPrice': 20},
+          ],
+          'totalStockValue': 1576.1,
+        },
+      'staff' => {
+          'byStaff': [
+            {
+              'staffId': 's1',
+              'staffName': 'Зарина',
+              'role': 'CASHIER',
+              'salesCount': 7,
+              'totalRevenue': 300.5,
+              'avgCheck': 42.93,
+            },
+          ],
+        },
+      _ => <String, dynamic>{},
+    };
+    return Response<T>(
+      requestOptions: RequestOptions(path: path),
+      data: data as T,
+    );
+  }
+}
+
 void main() {
   late MockStoreBloc storeBloc;
 
@@ -115,5 +183,53 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('120,50'), findsWidgets);
+  });
+
+  group('what the server sends', () {
+    Future<void> openTab(WidgetTester tester, String? tab) async {
+      sl
+        ..unregister<DioClient>()
+        ..registerSingleton<DioClient>(_ReportsDio());
+      await pumpPageWithTheme(
+        tester,
+        page(),
+        brightness: Brightness.light,
+        wrap: wrapWithBlocs,
+        size: const Size(412, 1400),
+      );
+      if (tab != null) {
+        await tester.ensureVisible(find.widgetWithText(Tab, tab));
+        await tester.tap(find.widgetWithText(Tab, tab));
+      }
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('should write the day of the sales the usual way',
+        (tester) async {
+      await openTab(tester, null);
+
+      expect(find.text('07.03.2025'), findsOneWidget);
+      expect(find.textContaining('T00:00'), findsNothing);
+    });
+
+    testWidgets('should show the best sellers and what the stock is worth',
+        (tester) async {
+      await openTab(tester, 'Товары');
+
+      expect(find.text('1\u00a0576,10 TJS'), findsOneWidget);
+      expect(find.text('Рис'), findsOneWidget);
+      expect(find.text('2 шт'), findsOneWidget);
+      expect(find.text('1\u00a0024 TJS'), findsOneWidget);
+      expect(find.text('Чай'), findsOneWidget);
+      expect(find.text('12 шт'), findsNWidgets(2)); // sold, and left unsold
+    });
+
+    testWidgets('should show what each employee sold', (tester) async {
+      await openTab(tester, 'Сотрудники');
+
+      expect(find.text('Нет данных'), findsNothing);
+      expect(find.textContaining('Зарина'), findsWidgets);
+      expect(find.textContaining('300,50 TJS'), findsWidgets);
+    });
   });
 }

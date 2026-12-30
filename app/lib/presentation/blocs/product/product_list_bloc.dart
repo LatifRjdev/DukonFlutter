@@ -44,6 +44,16 @@ class ProductListBloc extends Bloc<ProductListEvent, ProductListState> {
     on<ProductListSearchChanged>(_onSearchChanged);
     on<ProductListCategoryFilterChanged>(_onCategoryFilterChanged);
     on<ProductDeleteRequested>(_onDeleteRequested);
+    on<ProductListItemChanged>(_onItemChanged);
+  }
+
+  void _onItemChanged(ProductListItemChanged event, Emitter<ProductListState> emit) {
+    final shown = state;
+    if (shown is! ProductListLoaded) return;
+    emit(shown.copyWith(products: [
+      for (final product in shown.products)
+        product.id == event.product.id ? event.product : product,
+    ]));
   }
 
   Future<void> _onLoadRequested(ProductListLoadRequested event, Emitter<ProductListState> emit) {
@@ -128,6 +138,7 @@ class ProductListBloc extends Bloc<ProductListEvent, ProductListState> {
       ProductListLoadRequested(
         storeId: _storeId,
         search: event.query,
+        categoryId: event.categoryId,
         stock: event.stock,
       ),
       emit,

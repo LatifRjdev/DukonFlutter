@@ -181,9 +181,14 @@ class _CurrenciesPageState extends State<CurrenciesPage> {
     });
   }
 
+  /// The bank gives four decimals, and a rouble is worth 0,1126.
   String _formatRate(double rate) {
-    return NumberFormat('#,##0.00', 'ru').format(rate);
+    return NumberFormat('#,##0.00##', 'ru').format(rate);
   }
+
+  String _formatConverted(double amount) => amount < 1
+      ? _formatRate(amount)
+      : NumberFormat('#,##0.00', 'ru').format(amount);
 
   double get _convertedBase {
     final rate = _rates[_selectedCode]?.rate ?? 1.0;
@@ -551,7 +556,7 @@ class _CurrenciesPageState extends State<CurrenciesPage> {
               borderRadius: BorderRadius.circular(AppConstants.radiusMd),
             ),
             child: Text(
-              '${_formatRate(_convertedBase)} TJS',
+              '${_formatConverted(_convertedBase)} TJS',
               style: const TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.w700,
@@ -584,7 +589,7 @@ class _CurrenciesPageState extends State<CurrenciesPage> {
                           fontWeight: FontWeight.w500),
                     ),
                     Text(
-                      _formatRate(converted),
+                      _formatConverted(converted),
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,

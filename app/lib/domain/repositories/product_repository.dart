@@ -28,6 +28,9 @@ abstract class ProductRepository {
 
   Future<Product> updateProduct(String storeId, String id, Map<String, dynamic> data);
 
+  /// Replaces the photo of a product. Needs the network.
+  Future<void> uploadPhoto(String storeId, String id, String filePath);
+
   Future<void> deleteProduct(String storeId, String id);
 
   // Local

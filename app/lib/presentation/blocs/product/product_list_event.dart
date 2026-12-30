@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import '../../../domain/entities/product.dart';
 
 abstract class ProductListEvent extends Equatable {
   const ProductListEvent();
@@ -33,9 +34,23 @@ class ProductListSearchChanged extends ProductListEvent {
   /// which arrives whole.
   final bool immediate;
   final String? stock;
-  const ProductListSearchChanged(this.query, {this.immediate = false, this.stock});
+  final String? categoryId;
+  const ProductListSearchChanged(
+    this.query, {
+    this.immediate = false,
+    this.stock,
+    this.categoryId,
+  });
   @override
-  List<Object?> get props => [query, immediate, stock];
+  List<Object?> get props => [query, immediate, stock, categoryId];
+}
+
+/// Puts a product that has changed elsewhere in place of the one listed.
+class ProductListItemChanged extends ProductListEvent {
+  final Product product;
+  const ProductListItemChanged(this.product);
+  @override
+  List<Object?> get props => [product];
 }
 
 class ProductListCategoryFilterChanged extends ProductListEvent {

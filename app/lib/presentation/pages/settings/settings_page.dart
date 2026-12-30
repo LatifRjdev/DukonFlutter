@@ -7,6 +7,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/theme_extensions.dart';
 import '../../../core/router/route_names.dart';
+import '../../../core/utils/photo_url.dart';
 import '../../../domain/entities/staff_member.dart';
 import '../../../domain/repositories/staff_repository.dart';
 import '../../blocs/auth/auth_bloc.dart';
@@ -25,8 +26,8 @@ import '../../l10n/app_message_l10n.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../data/sync/sync_queue.dart';
 import '../../../injection.dart';
-import '../../widgets/common/app_snackbar.dart';
 import '../../widgets/common/reload_on_reconnect.dart';
+import '../../widgets/common/header_back_button.dart';
 import 'plan_gate.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
 
@@ -59,8 +60,6 @@ class SettingsPage extends StatefulWidget {
 
 class _SettingsPageState extends State<SettingsPage>
     with ReloadOnReconnect {
-  bool _notificationsEnabled = true;
-
   // SPEC.md #13 step 1 — role badge. Resolved from already-loaded StoreBloc
   // (store.ownerId) for owners; falls back to a StaffRepository lookup for
   // non-owners. Null while unresolved — the badge is simply hidden rather
@@ -307,10 +306,12 @@ class _SettingsPageState extends State<SettingsPage>
             // Header
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Text(l10n.settings,
-                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+              child: Row(
+                children: [
+                  const HeaderBackButton(),
+                  Text(l10n.settings,
+                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+                ],
               ),
             ),
             const SizedBox(height: 12),
@@ -353,10 +354,13 @@ class _SettingsPageState extends State<SettingsPage>
                                 CircleAvatar(
                                   radius: 24,
                                   backgroundColor: AppColors.primary.withValues(alpha: 0.1),
-                                  child: Text(
-                                    user.name.isNotEmpty ? user.name[0].toUpperCase() : '?',
-                                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.primary),
-                                  ),
+                                  backgroundImage: user.avatar != null ? NetworkImage(photoUrl(user.avatar!)) : null,
+                                  child: user.avatar == null
+                                      ? Text(
+                                          user.name.isNotEmpty ? user.name[0].toUpperCase() : '?',
+                                          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.primary),
+                                        )
+                                      : null,
                                 ),
                                 const SizedBox(width: 12),
                                 Expanded(
@@ -456,21 +460,8 @@ class _SettingsPageState extends State<SettingsPage>
                         _buildSectionLabel(l10n.settingsSectionApp),
                         const SizedBox(height: 8),
                         _buildSectionCard([
-                          _buildToggleTile(Icons.notifications_outlined, l10n.notifications,
-                            value: _notificationsEnabled,
-                            onChanged: (v) async {
-                              setState(() => _notificationsEnabled = v);
-                              try {
-                                await sl<DioClient>().put(
-                                  '/stores/${_getStoreId()}/notification-settings',
-                                  data: {'enabled': v},
-                                );
-                              } catch (e) {
-                                if (!context.mounted) return;
-                                setState(() => _notificationsEnabled = !v);
-                                AppSnackbar.info(context, AppLocalizations.of(context)!.snackSettingSaveFailed);
-                              }
-                            }),
+                          _buildTile(Icons.notifications_outlined, l10n.notifications,
+                            onTap: () => context.push(RouteNames.notificationSettings, extra: _getStoreId())),
                           _buildDivider(),
                           BlocBuilder<SettingsBloc, SettingsState>(
                             builder: (context, state) {

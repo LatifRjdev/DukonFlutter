@@ -89,6 +89,30 @@ class Sale extends Equatable {
   }
 
   @override
-  List<Object?> get props =>
-      [id, storeId, receiptNo, total, refundedAmount, status, createdAt];
+  List<Object?> get props => [
+        id,
+        storeId,
+        customerId,
+        customerName,
+        staffId,
+        staffName,
+        shiftId,
+        receiptNo,
+        subtotal,
+        discount,
+        discountType,
+        total,
+        refundedAmount,
+        paymentType,
+        paidAmount,
+        change,
+        debtAmount,
+        dueDate,
+        status,
+        notes,
+        items,
+        createdAt,
+        pointsEarned,
+        pointsBalance,
+      ];
 }

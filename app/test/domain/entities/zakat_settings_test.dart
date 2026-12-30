@@ -38,10 +38,7 @@ void main() {
       expect(a, equals(b));
     });
 
-    test(
-        'instances differing only by nisabGold, nisabSilver, nisabCurrency, '
-        'haulStartDate or includeStock/Cash/Debts still compare equal '
-        '(all excluded from props)', () {
+    test('instances differing by the other settings are not equal', () {
       const a = ZakatSettings(
         id: 'zs-1',
         storeId: 'store-1',
@@ -64,11 +61,7 @@ void main() {
         cashOnHand: 100,
       );
 
-      // NOTE: ZakatSettings.props omits nisabGold/nisabSilver/nisabCurrency/
-      // haulStartDate/includeStock/includeCash/includeDebts, so this equality
-      // holds even though those fields differ. Flagged in report as a
-      // possible bug — not fixed per task scope.
-      expect(a, equals(b));
+      expect(a, isNot(equals(b)));
     });
 
     test('instances differing by nisabAmount are not equal', () {

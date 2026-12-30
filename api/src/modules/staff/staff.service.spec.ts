@@ -314,6 +314,35 @@ describe('StaffService', () => {
       ).rejects.toBeInstanceOf(ConflictException);
     });
 
+    it('should take a removed person back, on the new terms', async () => {
+      seedUser();
+      const { id } = seedStaff({
+        storeId: 'store-A',
+        userId: 'user-A',
+        role: 'ADMIN',
+        salary: 3000,
+        commission: 5,
+        isActive: false,
+      });
+
+      const back = await service.create('store-A', {
+        name: 'Alice',
+        phone: '+992900111222',
+        role: 'CASHIER',
+        salary: 1500,
+      } as any);
+
+      expect(back).toMatchObject({
+        id,
+        role: 'CASHIER',
+        salary: 1500,
+        commission: null,
+        isActive: true,
+        user: { phone: '+992900111222' },
+      });
+      expect(prisma._staff.size).toBe(1);
+    });
+
     it('should allow the same user to be staffed in a different store when scoping is per-store', async () => {
       seedUser();
       seedStaff({ storeId: 'store-A', userId: 'user-A' });

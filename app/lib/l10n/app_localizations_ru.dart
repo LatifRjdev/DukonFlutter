@@ -139,6 +139,15 @@ class AppLocalizationsRu extends AppLocalizations {
   String get errorConflict => 'Конфликт — объект уже существует';
 
   @override
+  String get errorBarcodeTaken => 'Товар с таким штрихкодом уже есть';
+
+  @override
+  String get errorSkuTaken => 'Товар с таким артикулом уже есть';
+
+  @override
+  String get errorFileTooLarge => 'Файл слишком большой: можно до 5 МБ';
+
+  @override
   String get errorTooManyRequests => 'Слишком много попыток — попробуйте позже';
 
   @override
@@ -155,6 +164,9 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get saved => 'Сохранено';
+
+  @override
+  String get noCustomer => 'Без клиента';
 
   @override
   String get noData => 'Нет данных';
@@ -408,6 +420,17 @@ class AppLocalizationsRu extends AppLocalizations {
   String get myStoresActiveStatus => 'Активный';
 
   @override
+  String get myStoresDeleteAction => 'Удалить магазин';
+
+  @override
+  String get myStoresDeleteTitle => 'Удалить магазин?';
+
+  @override
+  String myStoresDeleteBody(String name) {
+    return 'Магазин «$name» пропадёт у вас и у сотрудников вместе с товарами, продажами и отчётами. Вернуть его в приложении нельзя.';
+  }
+
+  @override
   String get products => 'Товары';
 
   @override
@@ -457,6 +480,13 @@ class AppLocalizationsRu extends AppLocalizations {
       'Товар сохранён. Синхронизация в фоне.';
 
   @override
+  String get addProductSavedMessage => 'Товар сохранён';
+
+  @override
+  String get addProductSavedWithoutPhotoMessage =>
+      'Товар сохранён, но без фото: оно загружается только через интернет. Добавьте его позже';
+
+  @override
   String get addPhotoLabel => 'Добавить фото';
 
   @override
@@ -470,6 +500,15 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get productCountMany => 'товаров';
+
+  @override
+  String get saleCountOne => 'продажа';
+
+  @override
+  String get saleCountFew => 'продажи';
+
+  @override
+  String get saleCountMany => 'продаж';
 
   @override
   String get itemName => 'Название';
@@ -533,6 +572,9 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get invalidAmount => 'Некорректная сумма';
+
+  @override
+  String get amountMustBePositive => 'Сумма должна быть больше 0';
 
   @override
   String amountExceedsMax(String maxAmount) {
@@ -635,7 +677,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get importProductsSubtitle =>
-      'Загрузите список товаров из Excel или CSV файла.\nСкачайте шаблон для правильного формата.';
+      'Загрузите список товаров из файла Excel (.xlsx).\nСкачайте шаблон для правильного формата.';
 
   @override
   String get importProductsSelectFile => 'Выбрать файл';
@@ -685,6 +727,26 @@ class AppLocalizationsRu extends AppLocalizations {
   String importProductsMoreErrorsCount(String count) {
     return '...и ещё $count';
   }
+
+  @override
+  String get importProductsNotExcelError =>
+      'Не удалось открыть файл. Сохраните таблицу в формате Excel (.xlsx) и загрузите её снова';
+
+  @override
+  String get importProductsEmptyError =>
+      'В файле нет товаров. Заполните шаблон и загрузите его снова';
+
+  @override
+  String get importProductsTooMuchError =>
+      'В файле слишком много данных. Оставьте только список товаров, до 1000 строк';
+
+  @override
+  String get importProductsTooComplexError =>
+      'Таблицу не удалось прочитать из-за сложного оформления. Скопируйте товары в наш шаблон и загрузите его';
+
+  @override
+  String get importProductsTemplateSaved =>
+      'Шаблон скачан, но на телефоне нет программы для таблиц. Перешлите файл туда, где есть Excel';
 
   @override
   String get scanBarcode => 'Сканировать штрихкод';
@@ -878,9 +940,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get paymentMixedShort => 'Смешанная';
 
   @override
-  String get posCheckoutNoCustomerOption => 'Без клиента';
-
-  @override
   String get posCheckoutSearchHint => 'Поиск по названию';
 
   @override
@@ -904,7 +963,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String posCheckoutPointsRedeemPreview(String points, String value) {
-    return '$points баллов = -$value сом';
+    return '$points баллов = -$value TJS';
   }
 
   @override
@@ -922,8 +981,19 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String posCheckoutDiscountPreview(String amount) {
-    return 'Скидка: -$amount сом';
+    return 'Скидка: -$amount TJS';
   }
+
+  @override
+  String get posCheckoutDiscountTooBig =>
+      'Скидка не может быть больше суммы чека';
+
+  @override
+  String get posCheckoutFreeSaleTitle => 'Отдать бесплатно?';
+
+  @override
+  String get posCheckoutFreeSaleBody =>
+      'Скидка равна сумме чека: покупатель ничего не заплатит.';
 
   @override
   String get posCheckoutDiscountPercentHint => 'Процент';
@@ -988,12 +1058,12 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String saleSuccessReceiptShareTextWhatsapp(String receiptNo, String total) {
-    return 'Чек #$receiptNo\nИтого: $total сом.';
+    return 'Чек #$receiptNo\nИтого: $total TJS';
   }
 
   @override
   String saleSuccessReceiptShareTextSms(String receiptNo, String total) {
-    return 'Чек #$receiptNo, Итого: $total сом.';
+    return 'Чек #$receiptNo, Итого: $total TJS';
   }
 
   @override
@@ -1071,8 +1141,8 @@ class AppLocalizationsRu extends AppLocalizations {
       'История продаж появится здесь после первой транзакции';
 
   @override
-  String salesHistoryStatsLine(String count, String amount) {
-    return '$count продаж  |  $amount';
+  String salesHistoryStatsLine(String count, String word, String amount) {
+    return '$count $word  |  $amount';
   }
 
   @override
@@ -1081,8 +1151,12 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String salesHistorySaleSummaryLine(String customer, String itemsCount) {
-    return '$customer  •  $itemsCount товаров';
+  String salesHistorySaleSummaryLine(
+    String customer,
+    String itemsCount,
+    String word,
+  ) {
+    return '$customer  •  $itemsCount $word';
   }
 
   @override
@@ -1104,6 +1178,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String transactionDetailItemQtyLine(String quantity, String price) {
     return '$quantity шт × $price';
   }
+
+  @override
+  String get transactionDetailRefundedLabel => 'Возвращено';
 
   @override
   String get transactionDetailStatusReturned => 'Возвращён';
@@ -1229,7 +1306,13 @@ class AppLocalizationsRu extends AppLocalizations {
   String get intakeType => 'Приход';
 
   @override
-  String get outflowType => 'Расход';
+  String get movementSale => 'Продано';
+
+  @override
+  String get movementReturn => 'Возврат от покупателя';
+
+  @override
+  String get movementTransfer => 'Перемещение';
 
   @override
   String get supplier => 'Поставщик';
@@ -1429,13 +1512,13 @@ class AppLocalizationsRu extends AppLocalizations {
   String get dashboardStockTitle => 'Остатки на складе';
 
   @override
-  String dashboardStockSubtitle(String count) {
-    return '$count товаров';
+  String dashboardStockSubtitle(String count, String word) {
+    return '$count $word';
   }
 
   @override
-  String dashboardStockSubtitleLow(String count, String lowCount) {
-    return '$count товаров · $lowCount мало';
+  String dashboardStockSubtitleLow(String count, String word, String lowCount) {
+    return '$count $word · $lowCount мало';
   }
 
   @override
@@ -1472,8 +1555,8 @@ class AppLocalizationsRu extends AppLocalizations {
   String get dashboardRevenuePeriod => 'Выручка за период';
 
   @override
-  String dashboardSalesCountLabel(String count) {
-    return '$count продаж';
+  String dashboardSalesCountLabel(String count, String word) {
+    return '$count $word';
   }
 
   @override
@@ -1570,7 +1653,8 @@ class AppLocalizationsRu extends AppLocalizations {
   String get customerFormPhoneLabel => 'Телефон (+992)';
 
   @override
-  String get customerFormPhoneCodeError => 'Введите номер с кодом +992';
+  String get customerFormPhoneCodeError =>
+      'Введите 9 цифр номера, например 92 700 11 22';
 
   @override
   String get customerListSearchHint => 'Поиск клиента';
@@ -1612,7 +1696,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String customerListStatsLine(String count, String debt) {
-    return '$count клиентов  |  Долг: $debt';
+    return 'Клиентов: $count  |  Долг: $debt';
   }
 
   @override
@@ -1749,7 +1833,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String debtReminderDueTomorrowBody(String customer, String amount) {
-    return '$customer должен $amount сом. Срок оплаты завтра.';
+    return '$customer должен $amount TJS. Срок оплаты завтра.';
   }
 
   @override
@@ -1757,7 +1841,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String debtReminderDueTodayBody(String customer, String amount) {
-    return '$customer должен $amount сом. Срок оплаты сегодня!';
+    return '$customer должен $amount TJS. Срок оплаты сегодня!';
   }
 
   @override
@@ -1765,7 +1849,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String debtReminderOverdueBody(String customer, String amount) {
-    return '$customer: просрочен долг $amount сом.';
+    return '$customer: просрочен долг $amount TJS';
   }
 
   @override
@@ -2158,8 +2242,8 @@ class AppLocalizationsRu extends AppLocalizations {
   String get reportsSalesByCashierChartTitle => 'Продажи по кассирам';
 
   @override
-  String reportsSalesCountTooltip(String count) {
-    return '$count продаж';
+  String reportsSalesCountTooltip(String count, String word) {
+    return '$count $word';
   }
 
   @override
@@ -2295,6 +2379,9 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get addExpense => 'Добавить расход';
+
+  @override
+  String get editExpense => 'Изменить расход';
 
   @override
   String get expenseCategory => 'Категория расхода';
@@ -2454,7 +2541,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String creditSaleAmountLabel(String amount) {
-    return '$amount сом.';
+    return '$amount TJS';
   }
 
   @override
@@ -2535,7 +2622,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String zakatCalculatorShareText(String due, String nisab, String netAssets) {
-    return 'Закят: $due сом.\nНисаб: $nisab сом.\nЧистые активы: $netAssets сом.';
+    return 'Закят: $due TJS\nНисаб: $nisab TJS\nЧистые активы: $netAssets TJS';
   }
 
   @override
@@ -2778,6 +2865,10 @@ class AppLocalizationsRu extends AppLocalizations {
   String get expenseAdded => 'Расход добавлен';
 
   @override
+  String get expenseSavedOffline =>
+      'Сохранено на телефоне. Отправим, когда появится интернет';
+
+  @override
   String get expenseDeleted => 'Расход удалён';
 
   @override
@@ -2896,13 +2987,13 @@ class AppLocalizationsRu extends AppLocalizations {
   String get loyaltySettingsAccrualSection => 'Начисление баллов';
 
   @override
-  String get loyaltySettingsAmountForPointsLabel => 'За каждые __ сом';
+  String get loyaltySettingsAmountForPointsLabel => 'За каждые __ TJS';
 
   @override
   String get loyaltySettingsPointsPerAmountLabel => 'Начислять __ баллов';
 
   @override
-  String get loyaltySettingsPointValueLabel => '1 балл = __ сом';
+  String get loyaltySettingsPointValueLabel => '1 балл = __ TJS';
 
   @override
   String get loyaltySettingsBonusSection => 'Бонусы';
@@ -2948,7 +3039,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String loyaltyAnalyticsSavingsValue(String value) {
-    return '$value сом';
+    return '$value TJS';
   }
 
   @override
@@ -2982,6 +3073,10 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get printerSettingsFoundDevicesTitle => 'Найденные устройства';
+
+  @override
+  String get printerSettingsNothingFound =>
+      'Принтеры не найдены. Включите принтер и Bluetooth на телефоне и попробуйте ещё раз.';
 
   @override
   String get printerSettingsTestPrintButton => 'Тестовая печать';
@@ -3140,6 +3235,13 @@ class AppLocalizationsRu extends AppLocalizations {
   String get ecommerceSettingsRegenerateKeyButton => 'Перегенерировать ключ';
 
   @override
+  String get ecommerceSettingsRegenerateKeyTitle => 'Перегенерировать ключ?';
+
+  @override
+  String get ecommerceSettingsRegenerateKeyBody =>
+      'Старый ключ сразу перестанет работать. Пока вы не впишете новый на сайте, заказы с сайта приходить не будут.';
+
+  @override
   String get ecommerceSettingsOutboundUrlLabel => 'URL вебхука вашего сайта';
 
   @override
@@ -3221,7 +3323,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String staffDeleteBody(String name) {
-    return '$name больше не сможет работать в этом магазине. Прошлые продажи и смены останутся в отчётах. Добавить снова с тем же номером телефона пока нельзя.';
+    return '$name больше не сможет работать в этом магазине. Прошлые продажи и смены останутся в отчётах. Его можно добавить снова с тем же номером телефона.';
   }
 
   @override
@@ -3364,6 +3466,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get shiftsCashAmountNegative => 'Сумма не может быть отрицательной';
 
   @override
+  String get shiftsWithdrawalsLabel => 'Изъято из кассы';
+
+  @override
   String shiftsDurationFormat(String hours, String minutes) {
     return '$hoursч $minutesм';
   }
@@ -3398,9 +3503,10 @@ class AppLocalizationsRu extends AppLocalizations {
     String openedTime,
     String closedTime,
     String count,
+    String word,
     String amount,
   ) {
-    return '$openedTime–$closedTime  •  $count продаж  •  $amount';
+    return '$openedTime–$closedTime  •  $count $word  •  $amount';
   }
 
   @override
@@ -3413,8 +3519,8 @@ class AppLocalizationsRu extends AppLocalizations {
   String get shiftCardClosedStatus => 'Закрыта';
 
   @override
-  String shiftCardSalesCountLine(String count) {
-    return '$count продаж';
+  String shiftCardSalesCountLine(String count, String word) {
+    return '$count $word';
   }
 
   @override
@@ -3469,6 +3575,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get zReportCashReturnsLabel => 'Возвраты (нал.)';
 
   @override
+  String get zReportDebtCollectedLabel => 'Погашение долгов (нал.)';
+
+  @override
   String get zReportExpectedAmount => 'Ожидаемая сумма';
 
   @override
@@ -3489,7 +3598,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String zReportPdfTotalLine(String total) {
-    return 'ИТОГО: $total сом.';
+    return 'ИТОГО: $total TJS';
   }
 
   @override
@@ -3563,6 +3672,14 @@ class AppLocalizationsRu extends AppLocalizations {
   String get payrollPayAllConfirm => 'Выплатить';
 
   @override
+  String get payrollPayOneTitle => 'Выплатить зарплату?';
+
+  @override
+  String payrollPayOneBody(String name, String amount) {
+    return '$name — $amount TJS';
+  }
+
+  @override
   String get payrollStaffCardPayButton => 'Выплатить';
 
   @override
@@ -3620,10 +3737,6 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get payrollAdjustmentDescriptionRequiredError => 'Введите описание';
-
-  @override
-  String get payrollAdjustmentAmountMustBePositiveError =>
-      'Сумма должна быть больше 0';
 
   @override
   String get payrollAdjustmentSubmit => 'Добавить';
@@ -3813,9 +3926,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get a11yOpenReports => 'Открыть отчёты';
 
   @override
-  String get a11yDownloadReport => 'Скачать отчёт';
-
-  @override
   String get a11yCalculationHistory => 'История расчётов';
 
   @override
@@ -3895,10 +4005,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get snackTelegramSendFailed =>
-      'Не удалось отправить. Клиент не привязан к боту?';
-
-  @override
-  String get snackSettingSaveFailed => 'Не удалось сохранить настройку';
+      'Не удалось отправить чек. Попробуйте ещё раз';
 
   @override
   String get snackNoPhoneNumber => 'Номер телефона не указан';
@@ -3942,6 +4049,19 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get snackReceiptSentToTelegram => 'Чек отправлен в Telegram';
+
+  @override
+  String get snackTelegramBotDisabled =>
+      'Бот магазина не подключён. Подключите его в настройках';
+
+  @override
+  String get snackTelegramCustomerNotLinked =>
+      'Покупатель не подключён к боту магазина';
+
+  @override
+  String snackContactAppMissing(String phone) {
+    return 'Не удалось открыть приложение. Номер: $phone';
+  }
 
   @override
   String get snackTemplateSaved => 'Шаблон сохранён';
@@ -3999,6 +4119,15 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get investmentAddPageTitle => 'Добавить вложение';
+
+  @override
+  String get investmentEditPageTitle => 'Изменить вложение';
+
+  @override
+  String get investmentDeleteTitle => 'Удалить вложение?';
+
+  @override
+  String get investmentStatusLabel => 'Статус';
 
   @override
   String get investmentInvestorNameRequiredError => 'Введите имя инвестора';

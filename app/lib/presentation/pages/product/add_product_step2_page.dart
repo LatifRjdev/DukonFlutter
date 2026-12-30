@@ -59,17 +59,21 @@ class _AddProductStep2PageState extends State<AddProductStep2Page> {
     super.dispose();
   }
 
+  void _save() {
+    context.read<ProductFormBloc>().add(ProductFormSaveStep(
+      step: 1,
+      data: {
+        'costPrice': tryParseAmount(_costPriceController.text),
+        'sellPrice': tryParseAmount(_sellPriceController.text),
+        'wholesalePrice': tryParseAmount(_wholesalePriceController.text),
+        'unit': _selectedUnit,
+      },
+    ));
+  }
+
   void _next() {
     if (_formKey.currentState?.validate() ?? false) {
-      context.read<ProductFormBloc>().add(ProductFormSaveStep(
-        step: 1,
-        data: {
-          'costPrice': tryParseAmount(_costPriceController.text) ?? 0,
-          'sellPrice': tryParseAmount(_sellPriceController.text) ?? 0,
-          'wholesalePrice': tryParseAmount(_wholesalePriceController.text),
-          'unit': _selectedUnit,
-        },
-      ));
+      _save();
       context.push('/products/add/step3');
     }
   }
@@ -77,7 +81,12 @@ class _AddProductStep2PageState extends State<AddProductStep2Page> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return Scaffold(
+    return PopScope(
+      // Going back to fix the name must not cost the prices.
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) _save();
+      },
+      child: Scaffold(
       appBar: AppBar(
         title: Text(context.read<ProductFormBloc>().state.isEditing
             ? l10n.editProduct
@@ -205,6 +214,7 @@ class _AddProductStep2PageState extends State<AddProductStep2Page> {
             ),
           ],
         ),
+      ),
       ),
     );
   }

@@ -17,9 +17,16 @@ class DashboardLoadRequested extends DashboardEvent {
 class DashboardRefreshRequested extends DashboardEvent {
   final String storeId;
   final String period;
-  const DashboardRefreshRequested(this.storeId, {this.period = 'today'});
+  final DateTime? startDate;
+  final DateTime? endDate;
+  const DashboardRefreshRequested(
+    this.storeId, {
+    this.period = 'today',
+    this.startDate,
+    this.endDate,
+  });
   @override
-  List<Object?> get props => [storeId, period];
+  List<Object?> get props => [storeId, period, startDate, endDate];
 }
 
 class DashboardPeriodChanged extends DashboardEvent {

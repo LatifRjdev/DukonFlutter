@@ -5,7 +5,6 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/theme_extensions.dart';
 import '../../../core/utils/whole_number.dart';
-import '../../../domain/entities/supplier.dart';
 import '../../blocs/product/product_form_bloc.dart';
 import '../../blocs/product/product_form_event.dart';
 import '../../blocs/product/product_form_state.dart';
@@ -13,13 +12,12 @@ import '../../blocs/product/product_list_bloc.dart';
 import '../../blocs/product/product_list_event.dart';
 import '../../blocs/store/store_bloc.dart';
 import '../../blocs/store/store_state.dart';
-import '../../blocs/supplier/supplier_list_bloc.dart';
-import '../../blocs/supplier/supplier_list_event.dart';
-import '../../blocs/supplier/supplier_list_state.dart';
 import '../../l10n/app_message_l10n.dart';
 import '../../widgets/common/app_button.dart';
 import '../../widgets/common/app_text_field.dart';
 import '../../widgets/common/app_snackbar.dart';
+import '../../widgets/product/product_photo_picker.dart';
+import '../../widgets/supplier/supplier_dropdown.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
 
 class AddProductStep3Page extends StatefulWidget {
@@ -34,7 +32,6 @@ class _AddProductStep3PageState extends State<AddProductStep3Page> {
   final _quantityController = TextEditingController();
   final _minQuantityController = TextEditingController();
   String? _selectedSupplierId;
-  bool _hasImage = false;
   bool _isEditing = false;
 
   @override
@@ -45,9 +42,11 @@ class _AddProductStep3PageState extends State<AddProductStep3Page> {
     _quantityController.text = '${form.productData['quantity'] ?? ''}';
     _minQuantityController.text = '${form.productData['minQuantity'] ?? ''}';
     _selectedSupplierId = form.productData['supplierId'] as String?;
-    final storeState = context.read<StoreBloc>().state;
-    final storeId = storeState is StoreLoaded ? storeState.selectedStore?.id ?? '' : '';
-    context.read<SupplierListBloc>().add(SupplierListLoadRequested(storeId: storeId));
+  }
+
+  String get _storeId {
+    final state = context.read<StoreBloc>().state;
+    return state is StoreLoaded ? state.selectedStore?.id ?? '' : '';
   }
 
   @override
@@ -57,33 +56,35 @@ class _AddProductStep3PageState extends State<AddProductStep3Page> {
     super.dispose();
   }
 
-  void _pickImage() {
-    setState(() => _hasImage = true);
+  void _save({int? otherwise}) {
+    context.read<ProductFormBloc>().add(ProductFormSaveStep(
+      step: 2,
+      data: {
+        'quantity': tryParseWholeNumber(_quantityController.text) ?? otherwise,
+        'minQuantity':
+            tryParseWholeNumber(_minQuantityController.text) ?? otherwise,
+        'supplierId': _selectedSupplierId,
+      },
+    ));
   }
 
   void _submit() {
     if (_formKey.currentState?.validate() ?? false) {
-      // Save step 2 data into the form bloc
-      context.read<ProductFormBloc>().add(ProductFormSaveStep(
-        step: 2,
-        data: {
-          'quantity': tryParseWholeNumber(_quantityController.text) ?? 0,
-          'minQuantity': tryParseWholeNumber(_minQuantityController.text) ?? 0,
-          'supplierId': _selectedSupplierId,
-        },
-      ));
+      _save(otherwise: 0);
 
-      final storeState = context.read<StoreBloc>().state;
-      final storeId = storeState is StoreLoaded ? storeState.selectedStore?.id ?? '' : '';
-
-      context.read<ProductFormBloc>().add(ProductFormSubmit(storeId: storeId));
+      context.read<ProductFormBloc>().add(ProductFormSubmit(storeId: _storeId));
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return Scaffold(
+    return PopScope(
+      // Going back to fix the name must not cost the stock.
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) _save();
+      },
+      child: Scaffold(
       appBar: AppBar(
         title: Text(_isEditing ? l10n.editProduct : l10n.newProductTitle),
         leading: IconButton(
@@ -94,10 +95,16 @@ class _AddProductStep3PageState extends State<AddProductStep3Page> {
       body: BlocListener<ProductFormBloc, ProductFormState>(
         listener: (context, state) {
           if (state.isSuccess) {
-            AppSnackbar.success(
-              context,
-              l10n.addProductSavedSyncingMessage,
-            );
+            if (state.isPhotoMissing) {
+              AppSnackbar.info(context, l10n.addProductSavedWithoutPhotoMessage);
+            } else {
+              AppSnackbar.success(
+                context,
+                state.isPending
+                    ? l10n.addProductSavedSyncingMessage
+                    : l10n.addProductSavedMessage,
+              );
+            }
             context.read<ProductFormBloc>().add(ProductFormReset());
             // Trigger an explicit reload of the product list so the new
             // item appears immediately instead of leaving the user staring
@@ -190,89 +197,31 @@ class _AddProductStep3PageState extends State<AddProductStep3Page> {
                         ],
                       ),
                       const SizedBox(height: 16),
-                      BlocConsumer<SupplierListBloc, SupplierListState>(
-                        // A dropdown has no end to scroll to, so every page is
-                        // fetched at once.
-                        listener: (context, supplierState) {
-                          if (supplierState is SupplierListLoaded &&
-                              supplierState.hasMore &&
-                              !supplierState.isLoadingMore &&
-                              !supplierState.loadMoreFailed) {
-                            context
-                                .read<SupplierListBloc>()
-                                .add(SupplierListLoadMore());
-                          }
-                        },
-                        builder: (context, supplierState) {
-                          final suppliers = supplierState is SupplierListLoaded
-                              ? supplierState.suppliers
-                              : const <Supplier>[];
-                          return DropdownButtonFormField<String>(
-                            // Takes its value once, when first built, and
-                            // refuses one that is not among the items yet.
-                            key: ValueKey(suppliers.length),
-                            initialValue: suppliers
-                                    .any((s) => s.id == _selectedSupplierId)
-                                ? _selectedSupplierId
-                                : null,
-                            decoration: InputDecoration(
-                              labelText: l10n.supplier,
-                              prefixIcon: const Icon(Icons.local_shipping_outlined),
-                              border: OutlineInputBorder(
-                                borderRadius:
-                                    BorderRadius.circular(AppConstants.radiusMd),
-                              ),
-                            ),
-                            items: suppliers
-                                .map((s) => DropdownMenuItem<String>(
-                                      value: s.id,
-                                      child: Text(s.name),
-                                    ))
-                                .toList(),
-                            onChanged: (v) =>
-                                setState(() => _selectedSupplierId = v),
-                          );
-                        },
+                      SupplierDropdown(
+                        storeId: _storeId,
+                        selectedId: _selectedSupplierId,
+                        onChanged: (supplier) =>
+                            setState(() => _selectedSupplierId = supplier?.id),
                       ),
                       const SizedBox(height: 24),
                       Text(l10n.addProductPhotoSectionLabel,
                           style: const TextStyle(
                               fontSize: 16, fontWeight: FontWeight.w600)),
                       const SizedBox(height: 12),
-                      Semantics(
-                        label: l10n.a11yUploadPhoto,
-                        button: true,
-                        child: GestureDetector(
-                        onTap: _pickImage,
-                        child: Container(
-                          width: double.infinity,
-                          height: 160,
-                          decoration: BoxDecoration(
-                            color: context.bg,
-                            borderRadius:
-                                BorderRadius.circular(AppConstants.radiusLg),
-                            border: Border.all(
-                              color: context.border,
-                              style: BorderStyle.solid,
-                            ),
-                          ),
-                          child: _hasImage
-                              ? const Center(
-                                  child: Icon(Icons.image,
-                                      size: 64, color: AppColors.primary))
-                              : Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    const Icon(Icons.add_a_photo_outlined,
-                                        size: 40, color: AppColors.disabled),
-                                    const SizedBox(height: 8),
-                                    Text(l10n.addProductTapToUploadHint,
-                                        style: TextStyle(
-                                            color: context.textSecondary)),
-                                  ],
-                                ),
+                      ProductPhotoPicker(
+                        height: 160,
+                        color: context.bg,
+                        placeholder: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Icon(Icons.add_a_photo_outlined,
+                                size: 40, color: AppColors.disabled),
+                            const SizedBox(height: 8),
+                            Text(l10n.addProductTapToUploadHint,
+                                style: TextStyle(
+                                    color: context.textSecondary)),
+                          ],
                         ),
-                      ),
                       ),
                     ],
                   ),
@@ -310,6 +259,7 @@ class _AddProductStep3PageState extends State<AddProductStep3Page> {
           ],
         ),
       ),
+    ),
     ),
     );
   }

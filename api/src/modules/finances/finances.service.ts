@@ -58,8 +58,8 @@ export class FinancesService {
         FROM products
         WHERE "storeId" = ${storeId}
           AND "isActive" = true
-          AND quantity > 0
-          AND quantity <= "minQuantity"
+          -- Sold out needs restocking too: the 'attention' filter of the list.
+          AND (quantity <= 0 OR quantity <= "minQuantity")
       `,
       this.prisma.sale.findMany({
         where: { storeId },

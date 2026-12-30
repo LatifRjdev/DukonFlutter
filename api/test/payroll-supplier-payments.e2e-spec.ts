@@ -213,6 +213,45 @@ describe('Payroll and supplier payments (e2e)', () => {
     });
   });
 
+  describe('salaries as expenses', () => {
+    const expenses = () =>
+      prisma.expense.findMany({
+        where: { storeId },
+        orderBy: { amount: 'asc' },
+      });
+
+    it('should enter a paid salary among the expenses, once', async () => {
+      const period = await payroll.calculate(storeId, MONTH);
+      await payroll.payOne(storeId, period.id, of(period).id);
+      await payroll.payAll(storeId, period.id); // nothing left to pay
+
+      const rows = await expenses();
+      expect(rows.map((e) => [e.category, Number(e.amount)])).toEqual([
+        ['SALARY', 1000],
+      ]);
+      expect(rows[0].description).toBe('Зарплата за 03.2026');
+    });
+
+    it('should enter one sum, without names, when everyone is paid', async () => {
+      await addStaff();
+      const period = await payroll.calculate(storeId, MONTH);
+      await payroll.payAll(storeId, period.id);
+
+      const [expense, ...rest] = await expenses();
+      expect(rest).toEqual([]);
+      expect(Number(expense.amount)).toBe(1500);
+      expect(expense.description).not.toContain('e2e');
+    });
+
+    it('should not enter an expense of nothing', async () => {
+      await raise(0);
+      const period = await payroll.calculate(storeId, MONTH);
+      await payroll.payAll(storeId, period.id);
+
+      expect(await expenses()).toEqual([]);
+    });
+  });
+
   describe('supplier debt', () => {
     let supplierId = '';
     beforeEach(async () => {

@@ -100,4 +100,25 @@ void main() {
 
     expect(find.text('Повторить'), findsOneWidget);
   });
+
+  testWidgets('should show the cash that is part of the taxable amount',
+      (tester) async {
+    when(() => zakat.calculate(any())).thenAnswer((_) async =>
+        const ZakatCalculation(
+          stockValue: 1576.1,
+          cashOnHand: 500,
+          receivables: 16,
+          payables: 0,
+          netAssets: 2092.1,
+          nisabAmount: 850,
+          zakatDue: 52.3,
+          isAboveNisab: true,
+        ));
+    await open(tester);
+
+    expect(find.text('Наличные в кассе'), findsOneWidget);
+    expect(find.text('500 TJS'), findsOneWidget);
+    // The total of the assets, and what is taxed.
+    expect(find.text('2\u00a0092,10 TJS'), findsNWidgets(2));
+  });
 }

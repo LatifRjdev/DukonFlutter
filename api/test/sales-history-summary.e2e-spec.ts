@@ -132,6 +132,13 @@ describe('Sales history totals (e2e)', () => {
     expect(returned.data).toHaveLength(1);
     expect(returned.summary).toEqual({ count: 0, netRevenue: 0 });
 
+    const either = await history({
+      ...JUNE,
+      status: 'RETURNED,PARTIALLY_RETURNED',
+    });
+    expect(either.data).toHaveLength(2);
+    expect(either.summary).toEqual({ count: 1, netRevenue: 46.17 });
+
     const none = await history({ ...JUNE, customerId: 'nobody' });
     expect(none.summary).toEqual({ count: 0, netRevenue: 0 });
   });

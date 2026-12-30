@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/utils/phone_number.dart';
 import '../../../domain/entities/supplier.dart';
 import '../../blocs/supplier/supplier_list_bloc.dart';
 import '../../blocs/supplier/supplier_list_event.dart';
@@ -63,7 +64,11 @@ class _SupplierFormPageState extends State<SupplierFormPage> {
 
     final data = <String, dynamic>{
       'name': _nameController.text.trim(),
-      'phone': _phoneController.text.trim().isEmpty ? null : _phoneController.text.trim(),
+      // A supplier may be abroad, so any other number is kept as typed.
+      'phone': normalizePhone(_phoneController.text) ??
+          (_phoneController.text.trim().isEmpty
+              ? null
+              : _phoneController.text.trim()),
       'address': _addressController.text.trim().isEmpty ? null : _addressController.text.trim(),
       'notes': _notesController.text.trim().isEmpty ? null : _notesController.text.trim(),
     };
@@ -123,15 +128,6 @@ class _SupplierFormPageState extends State<SupplierFormPage> {
                   label: l10n.customerFormPhoneLabel,
                   prefixIcon: Icons.phone_outlined,
                   keyboardType: TextInputType.phone,
-                  validator: (v) {
-                    if (v != null && v.trim().isNotEmpty) {
-                      final cleaned = v.trim();
-                      if (!cleaned.startsWith('+992') && !cleaned.startsWith('992')) {
-                        return l10n.customerFormPhoneCodeError;
-                      }
-                    }
-                    return null;
-                  },
                 ),
                 const SizedBox(height: AppConstants.spacingMd),
                 AppTextField(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
+import '../../../core/utils/phone_number.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/constants/enums.dart';
 import '../../blocs/store/store_bloc.dart';
@@ -43,7 +44,9 @@ class _CreateStorePageState extends State<CreateStorePage> {
         category: _selectedCategory.name.toUpperCase(),
         currency: _selectedCurrency.name.toUpperCase(),
         address: _addressController.text.isNotEmpty ? _addressController.text : null,
-        phone: _phoneController.text.isNotEmpty ? _phoneController.text : null,
+        phone: _phoneController.text.isNotEmpty
+            ? normalizePhone(_phoneController.text) ?? _phoneController.text
+            : null,
       ));
     }
   }
@@ -107,7 +110,9 @@ class _CreateStorePageState extends State<CreateStorePage> {
                 Wrap(
                   spacing: 8,
                   children: Currency.values.map((cur) => AppChip(
-                    label: '${cur.name} ${cur.symbol}',
+                    label: cur == Currency.tjs
+                        ? cur.symbol
+                        : '${cur.name.toUpperCase()} ${cur.symbol}',
                     isSelected: _selectedCurrency == cur,
                     onTap: () => setState(() => _selectedCurrency = cur),
                   )).toList(),

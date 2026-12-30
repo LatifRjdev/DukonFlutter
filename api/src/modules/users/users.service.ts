@@ -10,6 +10,7 @@ import { resolve, sep } from 'path';
 import { PrismaService } from '../../prisma/prisma.service';
 import { OtpType, Prisma } from '@prisma/client';
 import { OtpService } from '../auth/otp.service';
+import { removePhotos } from '../photos/photos.service';
 import { UpdateUserDto } from './dto/update-user.dto';
 
 @Injectable()
@@ -190,6 +191,22 @@ export class UsersService {
       select: { receiptImage: true },
     });
 
+    // The same goes for photos of the person and of what they sold.
+    const photos = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        avatar: true,
+        ownedStores: {
+          select: {
+            products: {
+              where: { imageUrl: { not: null } },
+              select: { imageUrl: true },
+            },
+          },
+        },
+      },
+    });
+
     // Not linked to the user row, and they hold the phone and the address.
     await this.prisma.otpCode.deleteMany({ where: { phone: user.phone } });
     await this.prisma.user.delete({ where: { id: userId } });
@@ -198,6 +215,12 @@ export class UsersService {
       receipts
         .map((p) => p.receiptImage)
         .filter((path): path is string => path !== null),
+    );
+    await removePhotos(
+      photos?.avatar,
+      ...(photos?.ownedStores ?? []).flatMap((store) =>
+        store.products.map((product) => product.imageUrl),
+      ),
     );
   }
 

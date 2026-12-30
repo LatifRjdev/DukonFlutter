@@ -28,5 +28,17 @@ class StockMovement extends Equatable {
   });
 
   @override
-  List<Object?> get props => [id, productId, type, quantity, createdAt];
+  List<Object?> get props => [
+        id,
+        productId,
+        type,
+        quantity,
+        unitCost,
+        totalCost,
+        supplierId,
+        reference,
+        notes,
+        createdBy,
+        createdAt,
+      ];
 }

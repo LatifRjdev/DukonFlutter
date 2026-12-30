@@ -199,6 +199,13 @@ export class InventoryCountsService {
             data: { quantity: 0 },
           });
         }
+        await tx.stockMovement.create({
+          data: {
+            productId: item.productId,
+            type: 'ADJUSTMENT',
+            quantity: difference - Math.min(quantity, 0),
+          },
+        });
       }
     });
 

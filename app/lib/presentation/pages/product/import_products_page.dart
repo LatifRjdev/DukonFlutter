@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:open_file/open_file.dart';
+import 'package:share_plus/share_plus.dart';
 import '../../widgets/common/app_snackbar.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
@@ -36,7 +37,7 @@ class _ImportProductsView extends StatelessWidget {
   Future<void> _pickFile(BuildContext context) async {
     final result = await FilePicker.pickFiles(
       type: FileType.custom,
-      allowedExtensions: ['xlsx', 'csv', 'xls'],
+      allowedExtensions: ['xlsx'],
     );
     if (result != null && result.files.single.path != null) {
       if (!context.mounted) return;
@@ -47,6 +48,14 @@ class _ImportProductsView extends StatelessWidget {
             ),
           );
     }
+  }
+
+  Future<void> _openTemplate(BuildContext context, String path) async {
+    final result = await OpenFile.open(path);
+    if (result.type == ResultType.done || !context.mounted) return;
+    AppSnackbar.info(
+        context, AppLocalizations.of(context)!.importProductsTemplateSaved);
+    await Share.shareXFiles([XFile(path)]);
   }
 
   void _downloadTemplate(BuildContext context) {
@@ -72,7 +81,7 @@ class _ImportProductsView extends StatelessWidget {
             } else if (state is ImportError) {
               AppSnackbar.error(context, state.message.resolve(l10n));
             } else if (state is ImportTemplateDownloaded) {
-              OpenFile.open(state.filePath);
+              _openTemplate(context, state.filePath);
             }
           },
           builder: (context, state) {

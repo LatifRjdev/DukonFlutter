@@ -22,6 +22,14 @@ class ProductFormSaveStep extends ProductFormEvent {
   List<Object?> get props => [step, data];
 }
 
+/// A photo chosen on the phone. Sent once the product is saved.
+class ProductFormPhotoPicked extends ProductFormEvent {
+  final String path;
+  const ProductFormPhotoPicked(this.path);
+  @override
+  List<Object?> get props => [path];
+}
+
 class ProductFormSubmit extends ProductFormEvent {
   final String storeId;
   const ProductFormSubmit({required this.storeId});

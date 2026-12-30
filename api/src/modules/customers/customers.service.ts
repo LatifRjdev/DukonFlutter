@@ -183,6 +183,7 @@ export class CustomersService {
     storeId: string,
     customerId: string,
     dto: CreateCustomerPaymentDto,
+    receivedBy?: string,
   ) {
     await this.findOne(storeId, customerId);
 
@@ -237,6 +238,7 @@ export class CustomersService {
 
       const payment = await tx.debtPayment.create({
         data: {
+          shiftId: await this.lockOpenShift(tx, storeId, receivedBy),
           saleId: dto.saleId,
           amount: dto.amount,
           method: dto.method,
@@ -275,6 +277,27 @@ export class CustomersService {
 
       return payment;
     });
+  }
+
+  /**
+   * The shift whose drawer the money goes into: the open one of whoever takes
+   * it. Locked like a sale's, so it cannot close without counting this.
+   */
+  private async lockOpenShift(
+    tx: Prisma.TransactionClient,
+    storeId: string,
+    userId?: string,
+  ): Promise<string | undefined> {
+    if (!userId) return undefined;
+    const open = { storeId, status: 'OPEN' as const, staff: { userId } };
+    const shift = await tx.shift.findFirst({
+      where: open,
+      select: { id: true },
+    });
+    if (!shift) return undefined;
+    await tx.$queryRaw`SELECT id FROM shifts WHERE id = ${shift.id} FOR UPDATE`;
+    const still = await tx.shift.count({ where: { ...open, id: shift.id } });
+    return still ? shift.id : undefined;
   }
 
   async getPayments(storeId: string, customerId: string) {

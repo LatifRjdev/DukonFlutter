@@ -15,6 +15,7 @@ import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { StoreAccessGuard } from '../../common/guards/store-access.guard';
 import { PermissionsGuard } from '../../common/guards/permissions.guard';
 import { Permissions } from '../../common/decorators/permissions.decorator';
+import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { CUSTOMER_FILTERS, CustomersService } from './customers.service';
 import type { CustomerFilter } from './customers.service';
 import { CreateCustomerDto } from './dto/create-customer.dto';
@@ -92,8 +93,9 @@ export class CustomersController {
     @Param('storeId') storeId: string,
     @Param('id') id: string,
     @Body() dto: CreateCustomerPaymentDto,
+    @CurrentUser('id') userId: string,
   ) {
-    return this.customersService.addPayment(storeId, id, dto);
+    return this.customersService.addPayment(storeId, id, dto, userId);
   }
 
   @Get(':id/payments')

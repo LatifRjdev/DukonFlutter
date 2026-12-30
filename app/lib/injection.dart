@@ -369,7 +369,11 @@ Future<void> initDependencies() async {
   );
 
   sl.registerLazySingleton<ExpenseRepository>(
-    () => ExpenseRepositoryImpl(remoteDatasource: sl<ExpenseRemoteDatasource>()),
+    () => ExpenseRepositoryImpl(
+      remoteDatasource: sl<ExpenseRemoteDatasource>(),
+      networkInfo: sl<NetworkInfo>(),
+      syncQueue: sl<SyncQueue>(),
+    ),
   );
 
   sl.registerLazySingleton<InvestmentRepository>(

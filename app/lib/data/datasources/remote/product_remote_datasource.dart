@@ -29,6 +29,7 @@ abstract class ProductRemoteDatasource {
     String id,
     Map<String, dynamic> data,
   );
+  Future<void> uploadPhoto(String storeId, String id, String filePath);
   Future<void> deleteProduct(String storeId, String id);
   Future<String> downloadTemplatePath(String storeId);
   Future<Map<String, dynamic>> importPreview(String storeId, String filePath);
@@ -138,6 +139,21 @@ class ProductRemoteDatasourceImpl implements ProductRemoteDatasource {
         data: data,
       );
       return _mapProduct(response.data as Map<String, dynamic>);
+    } on DioException catch (e) {
+      throw _handleDioError(e);
+    }
+  }
+
+  @override
+  Future<void> uploadPhoto(String storeId, String id, String filePath) async {
+    try {
+      await _dioClient.post(
+        ApiEndpoints.productPhoto(storeId, id),
+        data: FormData.fromMap({
+          'file': await MultipartFile.fromFile(filePath),
+        }),
+        options: Options(contentType: 'multipart/form-data'),
+      );
     } on DioException catch (e) {
       throw _handleDioError(e);
     }
@@ -263,6 +279,11 @@ class ProductRemoteDatasourceImpl implements ProductRemoteDatasource {
       return UnauthorizedException(message);
     }
 
-    return ServerException(message, statusCode: statusCode);
+    final code = (e.response?.data is Map) ? e.response?.data['code'] : null;
+    return ServerException(
+      message,
+      statusCode: statusCode,
+      code: code is String ? code : null,
+    );
   }
 }

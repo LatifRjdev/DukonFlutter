@@ -27,7 +27,7 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
 
   Future<void> _onRefreshRequested(DashboardRefreshRequested event, Emitter<DashboardState> emit) async {
     try {
-      final stats = await _dashboardRepository.getOverview(event.storeId, period: event.period);
+      final stats = await _dashboardRepository.getOverview(event.storeId, period: event.period, startDate: event.startDate, endDate: event.endDate);
       emit(DashboardLoaded(stats, period: event.period));
     } catch (e) {
       if (state is DashboardLoaded) {

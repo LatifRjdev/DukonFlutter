@@ -429,8 +429,9 @@ describe('TelegramService', () => {
       const service = await buildService();
       seedSale();
 
-      await service.sendReceipt('sale-1', 'store-1');
+      const result = await service.sendReceipt('sale-1', 'store-1');
 
+      expect(result).toEqual({ sent: true });
       expect(botInstance.sendMessage).toHaveBeenCalledTimes(1);
       const [chatId, text] = botInstance.sendMessage.mock.calls[0];
       expect(chatId).toBe('tg-chat-1');
@@ -453,7 +454,7 @@ describe('TelegramService', () => {
 
       await expect(
         service.sendReceipt('sale-1', 'store-1'),
-      ).resolves.toBeUndefined();
+      ).resolves.toEqual({ sent: false, reason: 'CUSTOMER_NOT_LINKED' });
       expect(botInstance.sendMessage).not.toHaveBeenCalled();
     });
 
@@ -463,7 +464,7 @@ describe('TelegramService', () => {
 
       await expect(
         service.sendReceipt('sale-1', 'store-1'),
-      ).resolves.toBeUndefined();
+      ).resolves.toEqual({ sent: false, reason: 'CUSTOMER_NOT_LINKED' });
       expect(botInstance.sendMessage).not.toHaveBeenCalled();
     });
 
@@ -471,8 +472,10 @@ describe('TelegramService', () => {
       const service = await buildService({ TELEGRAM_BOT_TOKEN: undefined });
       seedSale();
 
-      await service.sendReceipt('sale-1', 'store-1');
-
+      await expect(service.sendReceipt('sale-1', 'store-1')).resolves.toEqual({
+        sent: false,
+        reason: 'BOT_DISABLED',
+      });
       expect(botInstance.sendMessage).not.toHaveBeenCalled();
     });
 
@@ -485,7 +488,7 @@ describe('TelegramService', () => {
 
       await expect(
         service.sendReceipt('sale-1', 'store-1'),
-      ).resolves.toBeUndefined();
+      ).resolves.toEqual({ sent: false, reason: 'FAILED' });
     });
   });
 

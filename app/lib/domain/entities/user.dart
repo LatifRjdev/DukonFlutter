@@ -24,6 +24,17 @@ class User extends Equatable {
     required this.createdAt,
   });
 
+  User withAvatar(String? avatar) => User(
+        id: id,
+        phone: phone,
+        name: name,
+        email: email,
+        emailVerified: emailVerified,
+        avatar: avatar,
+        isActive: isActive,
+        createdAt: createdAt,
+      );
+
   @override
   List<Object?> get props => [id, phone, name, email, emailVerified, avatar, isActive, createdAt];
 }

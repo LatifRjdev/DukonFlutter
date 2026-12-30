@@ -9,6 +9,7 @@ import '../../../core/theme/app_shadows.dart';
 import '../../../domain/entities/sale.dart';
 import '../../blocs/store/store_permissions.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
+import '../../l10n/payment_type_l10n.dart';
 
 class TransactionDetailPage extends StatelessWidget {
   final Sale sale;
@@ -17,16 +18,6 @@ class TransactionDetailPage extends StatelessWidget {
 
   String _formatPrice(double value) {
     return '${formatMoney(value)} TJS';
-  }
-
-  String _paymentTypeLabel(AppLocalizations l10n, String type) {
-    switch (type.toUpperCase()) {
-      case 'CASH': return l10n.cash;
-      case 'CARD': return l10n.card;
-      case 'DEBT': return l10n.debt;
-      case 'MIXED': return l10n.paymentMixedShort;
-      default: return type;
-    }
   }
 
   String _statusLabel(AppLocalizations l10n, String status) {
@@ -124,7 +115,7 @@ class TransactionDetailPage extends StatelessWidget {
                           const Divider(height: 20),
                           _InfoRow(label: l10n.deliveryDetailCustomerLabel, value: sale.customerName ?? l10n.transactionDetailRetailCustomerFallback),
                           const Divider(height: 20),
-                          _InfoRow(label: l10n.payment, value: _paymentTypeLabel(l10n, sale.paymentType)),
+                          _InfoRow(label: l10n.payment, value: paymentTypeName(l10n, sale.paymentType)),
                         ],
                       ),
                     ),
@@ -211,6 +202,12 @@ class TransactionDetailPage extends StatelessWidget {
                             child: Divider(),
                           ),
                           _TotalRow(label: l10n.total, value: _formatPrice(sale.total), isBold: true),
+                          if (sale.refundedAmount > 0) ...[
+                            const SizedBox(height: 8),
+                            _TotalRow(
+                                label: l10n.transactionDetailRefundedLabel,
+                                value: _formatPrice(sale.refundedAmount)),
+                          ],
                           const SizedBox(height: 8),
                           _TotalRow(label: l10n.paid, value: _formatPrice(sale.paidAmount)),
                           const SizedBox(height: 8),

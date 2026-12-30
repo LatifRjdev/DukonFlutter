@@ -36,15 +36,20 @@ class _Delivery {
     required this.createdAt,
   });
 
-  factory _Delivery.fromJson(Map<String, dynamic> j) => _Delivery(
-        id: j['id'] as String,
-        orderNumber: j['orderNumber'] as String? ?? '#${j['id']}',
-        customerName: j['customerName'] as String? ?? '',
-        address: j['address'] as String? ?? '',
-        amount: (j['amount'] as num?)?.toDouble() ?? 0,
-        status: _statusFromString(j['status'] as String? ?? ''),
-        createdAt: DateTime.tryParse(j['createdAt'] as String? ?? '')?.toLocal() ?? DateTime.now(),
-      );
+  factory _Delivery.fromJson(Map<String, dynamic> j) {
+    // The receipt, the customer and the sum are those of the sale.
+    final sale = j['sale'] as Map<String, dynamic>? ?? const {};
+    final customer = sale['customer'] as Map<String, dynamic>?;
+    return _Delivery(
+      id: j['id'] as String,
+      orderNumber: (sale['receiptNo'] ?? j['orderNumber']) as String? ?? '#${j['id']}',
+      customerName: (customer?['name'] ?? j['customerName']) as String? ?? '',
+      address: j['address'] as String? ?? '',
+      amount: ((sale['total'] ?? j['amount']) as num?)?.toDouble() ?? 0,
+      status: _statusFromString(j['status'] as String? ?? ''),
+      createdAt: DateTime.tryParse(j['createdAt'] as String? ?? '')?.toLocal() ?? DateTime.now(),
+    );
+  }
 
   static DeliveryStatus _statusFromString(String s) {
     switch (s.toUpperCase()) {
@@ -339,7 +344,7 @@ class _DeliveryCard extends StatelessWidget {
                 Icon(Icons.person_outline, size: 14, color: context.textSecondary),
                 const SizedBox(width: 4),
                 Expanded(
-                    child: Text(delivery.customerName,
+                    child: Text(delivery.customerName.isEmpty ? l10n.noCustomer : delivery.customerName,
                         style:
                             TextStyle(fontFamily: 'Inter', fontSize: 13, color: context.textSecondary))),
               ],

@@ -5,6 +5,7 @@ import '../../../core/utils/money.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/theme_extensions.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/utils/photo_url.dart';
 import '../../../domain/entities/staff_member.dart';
 import '../../blocs/staff/staff_bloc.dart';
 import '../../blocs/staff/staff_event.dart';
@@ -168,7 +169,7 @@ class _StaffDetailPageState extends State<StaffDetailPage> with SingleTickerProv
                       CircleAvatar(
                         radius: 40,
                         backgroundColor: roleColor.withValues(alpha: 0.15),
-                        backgroundImage: member.avatar != null ? NetworkImage(member.avatar!) : null,
+                        backgroundImage: member.avatar != null ? NetworkImage(photoUrl(member.avatar!)) : null,
                         child: member.avatar == null
                             ? Text(
                                 member.name.isNotEmpty ? member.name[0].toUpperCase() : '?',

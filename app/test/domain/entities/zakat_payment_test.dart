@@ -39,9 +39,7 @@ void main() {
       expect(a, equals(b));
     });
 
-    test(
-        'instances differing only by totalAssets, breakdown, notes or '
-        'createdAt still compare equal (all excluded from props)', () {
+    test('instances differing by totals, notes or date are not equal', () {
       final a = build();
       final b = build(
         totalAssets: 999999,
@@ -50,10 +48,7 @@ void main() {
         createdAt: DateTime.utc(2030, 5, 5),
       );
 
-      // NOTE: ZakatPayment.props omits totalAssets/breakdown/notes/createdAt,
-      // so this equality holds even though those fields differ. Flagged in
-      // report as a possible bug — not fixed per task scope.
-      expect(a, equals(b));
+      expect(a, isNot(equals(b)));
     });
 
     test('instances differing by zakatDue are not equal', () {

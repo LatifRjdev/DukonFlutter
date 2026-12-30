@@ -19,13 +19,19 @@ enum _DeliveryStatus { newOrder, inTransit, delivered }
 class _DeliveryItem {
   final String name;
   final int qty;
-  final double price;
-  const _DeliveryItem({required this.name, required this.qty, required this.price});
-  factory _DeliveryItem.fromJson(Map<String, dynamic> j) => _DeliveryItem(
-        name: j['name'] as String? ?? '',
-        qty: (j['qty'] ?? j['quantity'] ?? 1) as int,
-        price: (j['price'] as num?)?.toDouble() ?? 0,
-      );
+
+  /// For all of them, less the discount.
+  final double total;
+  const _DeliveryItem({required this.name, required this.qty, required this.total});
+  factory _DeliveryItem.fromJson(Map<String, dynamic> j) {
+    final qty = (j['quantity'] ?? j['qty'] ?? 1) as int;
+    final price = (j['price'] as num?)?.toDouble() ?? 0;
+    return _DeliveryItem(
+      name: (j['productName'] ?? j['name']) as String? ?? '',
+      qty: qty,
+      total: (j['total'] as num?)?.toDouble() ?? price * qty,
+    );
+  }
 }
 
 class _DeliveryDetail {
@@ -49,18 +55,23 @@ class _DeliveryDetail {
     required this.createdAt,
   });
 
-  factory _DeliveryDetail.fromJson(Map<String, dynamic> j) => _DeliveryDetail(
-        id: j['id'] as String,
-        orderNumber: j['orderNumber'] as String? ?? '#${j['id']}',
-        customerName: j['customerName'] as String? ?? '',
-        address: j['address'] as String? ?? '',
-        total: ((j['amount'] ?? j['total']) as num?)?.toDouble() ?? 0,
-        status: _statusFrom(j['status'] as String? ?? ''),
-        items: ((j['items'] as List?) ?? [])
-            .map((e) => _DeliveryItem.fromJson(e as Map<String, dynamic>))
-            .toList(),
-        createdAt: DateTime.tryParse(j['createdAt'] as String? ?? '')?.toLocal() ?? DateTime.now(),
-      );
+  factory _DeliveryDetail.fromJson(Map<String, dynamic> j) {
+    // The receipt, the customer and the products are those of the sale.
+    final sale = j['sale'] as Map<String, dynamic>? ?? const {};
+    final customer = sale['customer'] as Map<String, dynamic>?;
+    return _DeliveryDetail(
+      id: j['id'] as String,
+      orderNumber: (sale['receiptNo'] ?? j['orderNumber']) as String? ?? '#${j['id']}',
+      customerName: (customer?['name'] ?? j['customerName']) as String? ?? '',
+      address: j['address'] as String? ?? '',
+      total: ((sale['total'] ?? j['amount'] ?? j['total']) as num?)?.toDouble() ?? 0,
+      status: _statusFrom(j['status'] as String? ?? ''),
+      items: ((sale['items'] ?? j['items']) as List? ?? [])
+          .map((e) => _DeliveryItem.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      createdAt: DateTime.tryParse(j['createdAt'] as String? ?? '')?.toLocal() ?? DateTime.now(),
+    );
+  }
 
   static _DeliveryStatus _statusFrom(String s) {
     switch (s.toUpperCase()) {
@@ -205,7 +216,7 @@ class _DetailView extends StatelessWidget {
                     children: [
                       _InfoRow(label: l10n.order, value: delivery.orderNumber),
                       const Divider(height: 20),
-                      _InfoRow(label: l10n.deliveryDetailCustomerLabel, value: delivery.customerName),
+                      _InfoRow(label: l10n.deliveryDetailCustomerLabel, value: delivery.customerName.isEmpty ? l10n.noCustomer : delivery.customerName),
                       const Divider(height: 20),
                       _InfoRow(label: l10n.deliveryDetailAddressLabel, value: delivery.address),
                       const Divider(height: 20),
@@ -241,7 +252,7 @@ class _DetailView extends StatelessWidget {
                                         fontSize: 13,
                                         color: context.textSecondary)),
                                 const SizedBox(width: 12),
-                                Text(_formatPrice(delivery.items[i].price * delivery.items[i].qty),
+                                Text(_formatPrice(delivery.items[i].total),
                                     style: const TextStyle(
                                         fontFamily: 'Inter', fontWeight: FontWeight.w600)),
                               ],

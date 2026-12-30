@@ -155,58 +155,28 @@ class ProductRepositoryImpl implements ProductRepository {
     String storeId,
     Map<String, dynamic> data,
   ) async {
-    try {
-      if (await _networkInfo.isConnected) {
-        final product =
-            await _remoteDatasource.createProduct(storeId, data);
+    if (await _networkInfo.isConnected) {
+      try {
+        final product = await _remoteDatasource.createProduct(storeId, data);
         await _localDatasource.saveProduct(product);
         return product;
-      } else {
-        // Create locally with a temporary ID and enqueue for sync
-        final tempId = 'temp_${DateTime.now().millisecondsSinceEpoch}';
-        final product = Product(
-          id: tempId,
-          storeId: storeId,
-          name: data['name'] as String? ?? '',
-          sellPrice: (data['sellPrice'] as num?)?.toDouble() ?? 0,
-          createdAt: DateTime.now(),
-          categoryId: data['categoryId'] as String?,
-          sku: data['sku'] as String?,
-          barcode: data['barcode'] as String?,
-          description: data['description'] as String?,
-          costPrice: (data['costPrice'] as num?)?.toDouble(),
-          wholesalePrice: (data['wholesalePrice'] as num?)?.toDouble(),
-          quantity: (data['quantity'] as num?)?.toInt() ?? 0,
-          minQuantity: (data['minQuantity'] as num?)?.toInt() ?? 0,
-          unit: data['unit'] as String? ?? 'PCS',
-        );
-        await _localDatasource.saveProduct(product);
-        await _syncQueue.enqueue(
-          entityType: 'product',
-          entityId: '$storeId:$tempId',
-          operation: 'CREATE',
-          payload: data,
-        );
-        return product;
+      } on NetworkException {
+        // Kept on the phone instead, below.
       }
-    } on NetworkException {
-      final tempId = 'temp_${DateTime.now().millisecondsSinceEpoch}';
-      final product = Product(
-        id: tempId,
-        storeId: storeId,
-        name: data['name'] as String? ?? '',
-        sellPrice: (data['sellPrice'] as num?)?.toDouble() ?? 0,
-        createdAt: DateTime.now(),
-      );
-      await _localDatasource.saveProduct(product);
-      await _syncQueue.enqueue(
-        entityType: 'product',
-        entityId: '$storeId:$tempId',
-        operation: 'CREATE',
-        payload: data,
-      );
-      return product;
     }
+    final product = _pendingProduct(
+      storeId,
+      'temp_${DateTime.now().millisecondsSinceEpoch}',
+      data,
+    );
+    await _localDatasource.saveProduct(product);
+    await _syncQueue.enqueue(
+      entityType: 'product',
+      entityId: '$storeId:${product.id}',
+      operation: 'CREATE',
+      payload: data,
+    );
+    return product;
   }
 
   @override
@@ -215,36 +185,67 @@ class ProductRepositoryImpl implements ProductRepository {
     String id,
     Map<String, dynamic> data,
   ) async {
-    try {
-      if (await _networkInfo.isConnected) {
+    if (await _networkInfo.isConnected) {
+      try {
         final product =
             await _remoteDatasource.updateProduct(storeId, id, data);
         await _localDatasource.saveProduct(product);
         return product;
-      } else {
-        await _syncQueue.enqueue(
-          entityType: 'product',
-          entityId: '$storeId:$id',
-          operation: 'UPDATE',
-          payload: data,
-        );
-        // Return existing local product with optimistic update
-        final localProduct = await _localDatasource.getProduct(id);
-        if (localProduct != null) return localProduct;
-        throw const CacheException('Product not found in local storage');
+      } on NetworkException {
+        // Kept on the phone instead, below.
       }
-    } on NetworkException {
-      await _syncQueue.enqueue(
-        entityType: 'product',
-        entityId: '$storeId:$id',
-        operation: 'UPDATE',
-        payload: data,
-      );
-      final localProduct = await _localDatasource.getProduct(id);
-      if (localProduct != null) return localProduct;
+    }
+    await _syncQueue.enqueue(
+      entityType: 'product',
+      entityId: '$storeId:$id',
+      operation: 'UPDATE',
+      payload: data,
+    );
+    final saved = await _localDatasource.getProduct(id);
+    if (saved == null) {
       throw const CacheException('Product not found in local storage');
     }
+    final product = _pendingProduct(storeId, id, data, before: saved);
+    await _localDatasource.saveProduct(product);
+    return product;
   }
+
+  /// The product as it will be once [data] reaches the server.
+  Product _pendingProduct(
+    String storeId,
+    String id,
+    Map<String, dynamic> data, {
+    Product? before,
+  }) {
+    T? field<T>(String key, T? old) =>
+        data.containsKey(key) ? data[key] as T? : old;
+    double? price(String key, double? old) =>
+        field<num>(key, old)?.toDouble();
+    return Product(
+      id: id,
+      storeId: storeId,
+      name: field('name', before?.name) ?? '',
+      sku: field('sku', before?.sku),
+      barcode: field('barcode', before?.barcode),
+      categoryId: field('categoryId', before?.categoryId),
+      categoryName: before?.categoryName,
+      supplierId: field('supplierId', before?.supplierId),
+      description: field('description', before?.description),
+      costPrice: price('costPrice', before?.costPrice),
+      sellPrice: price('sellPrice', before?.sellPrice) ?? 0,
+      wholesalePrice: price('wholesalePrice', before?.wholesalePrice),
+      quantity: field<num>('quantity', before?.quantity)?.toInt() ?? 0,
+      minQuantity: field<num>('minQuantity', before?.minQuantity)?.toInt() ?? 0,
+      unit: field('unit', before?.unit) ?? 'PCS',
+      imageUrl: before?.imageUrl,
+      createdAt: before?.createdAt ?? DateTime.now(),
+      isPending: true,
+    );
+  }
+
+  @override
+  Future<void> uploadPhoto(String storeId, String id, String filePath) =>
+      _remoteDatasource.uploadPhoto(storeId, id, filePath);
 
   @override
   Future<void> deleteProduct(String storeId, String id) async {

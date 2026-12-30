@@ -74,5 +74,21 @@ class PayrollEntry extends Equatable {
   }
 
   @override
-  List<Object?> get props => [id, staffId, staffName, totalAmount, isPaid];
+  List<Object?> get props => [
+        id,
+        staffId,
+        staffName,
+        staffRole,
+        staffAvatar,
+        baseSalary,
+        commission,
+        commissionRate,
+        salesTotal,
+        shiftsWorked,
+        shiftsExpected,
+        totalAmount,
+        isPaid,
+        paidAt,
+        adjustments,
+      ];
 }

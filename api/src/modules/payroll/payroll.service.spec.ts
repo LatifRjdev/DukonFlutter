@@ -312,6 +312,7 @@ function makePrismaFake(): {
             (!where?.staffId || p.staffId === where.staffId),
         ),
       ),
+      aggregate: jest.fn(async () => ({ _sum: { totalAmount: null } })),
       upsert: jest.fn(async ({ where, create, update }: any) => {
         const key = where.payrollPeriodId_staffId;
         const existing = findPayrollByCompKey(key.payrollPeriodId, key.staffId);

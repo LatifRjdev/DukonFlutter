@@ -171,6 +171,10 @@ class AuthRepositoryImpl implements AuthRepository {
       _remoteDatasource.forgotPassword(phone);
 
   @override
+  Future<void> verifyResetCode(String phone, String code) =>
+      _remoteDatasource.verifyResetCode(phone, code);
+
+  @override
   Future<void> resetPassword(
     String phone,
     String code,

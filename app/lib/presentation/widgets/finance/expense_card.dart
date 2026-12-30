@@ -1,5 +1,7 @@
 import 'package:dukonpro/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import '../../../core/utils/money.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/theme_extensions.dart';
 import '../../../core/constants/app_constants.dart';
@@ -67,8 +69,8 @@ class ExpenseCard extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Text('-${expense.amount.toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.w600, color: AppColors.error, fontSize: 14)),
-              Text('${expense.date.day}.${expense.date.month}.${expense.date.year}', style: TextStyle(fontSize: 12, color: context.textSecondary)),
+              Text('-${formatMoney(expense.amount)} TJS', style: const TextStyle(fontWeight: FontWeight.w600, color: AppColors.error, fontSize: 14)),
+              Text(DateFormat('dd.MM.yyyy').format(expense.date), style: TextStyle(fontSize: 12, color: context.textSecondary)),
             ],
           ),
           if (onDelete != null) ...[

@@ -18,10 +18,10 @@ class PrinterBloc extends Bloc<PrinterEvent, PrinterState> {
   }
 
   Future<void> _onScan(PrinterScanRequested event, Emitter<PrinterState> emit) async {
-    emit(state.copyWith(isScanning: true, clearError: true, clearSuccessMessage: true));
+    emit(state.copyWith(isScanning: true, nothingFound: false, clearError: true, clearSuccessMessage: true));
     try {
       final devices = await _printerService.scanDevices();
-      emit(state.copyWith(devices: devices, isScanning: false));
+      emit(state.copyWith(devices: devices, isScanning: false, nothingFound: devices.isEmpty));
     } catch (e) {
       emit(state.copyWith(isScanning: false, error: 'Ошибка поиска'));
     }

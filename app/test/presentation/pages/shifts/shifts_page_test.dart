@@ -75,7 +75,7 @@ void main() {
     await pumpApp(tester);
     await openCloseShiftDialog(tester);
 
-    await tester.enterText(find.byType(TextFormField), '-100');
+    await tester.enterText(find.byType(TextFormField).first, '-100');
     await tester.tap(find.text('Закрыть').last);
     await tester.pumpAndSettle();
 
@@ -105,7 +105,7 @@ void main() {
     await pumpApp(tester);
     await openCloseShiftDialog(tester);
 
-    await tester.enterText(find.byType(TextFormField), 'abc');
+    await tester.enterText(find.byType(TextFormField).first, 'abc');
     await tester.tap(find.text('Закрыть').last);
     await tester.pumpAndSettle();
 
@@ -120,14 +120,10 @@ void main() {
     await pumpApp(tester);
     await openCloseShiftDialog(tester);
 
-    await tester.enterText(find.byType(TextFormField), '750');
+    await tester.enterText(find.byType(TextFormField).first, '750');
     await tester.tap(find.text('Закрыть').last);
-    // Deliberately do NOT pump the dialog's exit animation here: this
-    // dialog has a pre-existing bug (unrelated to this fix) where
-    // .whenComplete(cashController.dispose) disposes the controller while
-    // the AlertDialog is still mid-transition, tripping a Flutter framework
-    // assertion. Verifying the dispatched event doesn't require the
-    // animation to run, so we check it immediately after the tap.
+    // The dialog leaves without an error: its fields live as long as it does.
+    await tester.pumpAndSettle();
 
     final captured =
         verify(() => shiftBloc.add(captureAny(that: isA<CloseShift>())))

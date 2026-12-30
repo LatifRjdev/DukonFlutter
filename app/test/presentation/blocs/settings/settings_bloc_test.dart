@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -64,6 +66,52 @@ void main() {
     test('initial state is SettingsInitial', () {
       final bloc = SettingsBloc(dioClient: dioClient);
       expect(bloc.state, isA<SettingsInitial>());
+    });
+
+    group('SettingsPhotoPicked', () {
+      late Directory folder;
+      late String photo;
+
+      setUp(() {
+        folder = Directory.systemTemp.createTempSync();
+        photo = (File('${folder.path}/me.jpg')..writeAsBytesSync([1])).path;
+      });
+      tearDown(() => folder.deleteSync(recursive: true));
+
+      blocTest<SettingsBloc, SettingsState>(
+        'should show the new photo and keep the rest when it was sent',
+        setUp: () {
+          when(() => dioClient.post<dynamic>('/users/me/photo',
+                  data: any(named: 'data'), options: any(named: 'options')))
+              .thenAnswer((_) async => _response({'avatar': '/photos/a.jpg'}));
+        },
+        build: () => SettingsBloc(dioClient: dioClient),
+        seed: () => SettingsLoaded(_seedUser, themeMode: ThemeMode.dark),
+        act: (bloc) => bloc.add(SettingsPhotoPicked(photo)),
+        wait: const Duration(milliseconds: 50),
+        expect: () => [
+          predicate<SettingsState>((s) =>
+              s is SettingsLoaded &&
+              s.user.avatar == '/photos/a.jpg' &&
+              s.user.name == 'Alice' &&
+              s.user.email == 'alice@example.com' &&
+              s.themeMode == ThemeMode.dark),
+        ],
+      );
+
+      blocTest<SettingsBloc, SettingsState>(
+        'should say so and keep the profile when it was not sent',
+        setUp: () {
+          when(() => dioClient.post<dynamic>(any(),
+                  data: any(named: 'data'), options: any(named: 'options')))
+              .thenThrow(const NetworkException());
+        },
+        build: () => SettingsBloc(dioClient: dioClient),
+        seed: () => SettingsLoaded(_seedUser),
+        act: (bloc) => bloc.add(SettingsPhotoPicked(photo)),
+        wait: const Duration(milliseconds: 50),
+        expect: () => [isA<SettingsError>(), SettingsLoaded(_seedUser)],
+      );
     });
 
     group('SettingsProfileRequested', () {
@@ -157,6 +205,23 @@ void main() {
       );
 
       blocTest<SettingsBloc, SettingsState>(
+      'should keep the chosen theme when the profile is saved',
+      setUp: () {
+        SharedPreferences.setMockInitialValues(
+            {'theme_mode': ThemeMode.dark.index});
+        when(() => dioClient.put(any(), data: any(named: 'data')))
+            .thenAnswer((_) async => _response(_userJson(name: 'Bob')));
+      },
+      build: () => SettingsBloc(dioClient: dioClient),
+      act: (bloc) => bloc.add(const SettingsProfileUpdated(name: 'Bob')),
+      skip: 2,
+      expect: () => [
+        predicate<SettingsState>(
+            (s) => s is SettingsLoaded && s.themeMode == ThemeMode.dark),
+      ],
+    );
+
+    blocTest<SettingsBloc, SettingsState>(
         'should show the error when the server refuses',
         setUp: () => when(() => dioClient.get(any())).thenThrow(DioException(
           requestOptions: RequestOptions(path: ''),

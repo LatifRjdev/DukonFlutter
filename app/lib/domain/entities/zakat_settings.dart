@@ -30,5 +30,18 @@ class ZakatSettings extends Equatable {
   });
 
   @override
-  List<Object?> get props => [id, storeId, nisabAmount, zakatRate, cashOnHand];
+  List<Object?> get props => [
+        id,
+        storeId,
+        nisabGold,
+        nisabSilver,
+        nisabCurrency,
+        nisabAmount,
+        haulStartDate,
+        zakatRate,
+        includeStock,
+        includeCash,
+        includeDebts,
+        cashOnHand,
+      ];
 }

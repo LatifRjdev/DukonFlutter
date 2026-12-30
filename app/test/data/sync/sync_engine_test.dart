@@ -279,6 +279,32 @@ void main() {
     await engine.dispose();
   });
 
+  test('should send an expense entered without a connection', () async {
+    when(() => queue.getPendingItems()).thenAnswer((_) async => [
+          item(
+            entityType: 'expense',
+            entityId: 'store-1:temp_1',
+            payload: {'amount': 500, 'localId': 'e-1'},
+          ),
+        ]);
+    when(() => queue.replaceTempId(any(), any())).thenAnswer((_) async {});
+    when(() => dio.post(any(), data: any(named: 'data'))).thenAnswer(
+      (_) async => Response(
+        requestOptions: RequestOptions(path: '/'),
+        statusCode: 201,
+        data: {'id': 'exp-1'},
+      ),
+    );
+
+    final engine = buildEngine();
+    await engine.processQueue();
+
+    verify(() => dio.post('/stores/store-1/expenses',
+        data: {'amount': 500, 'localId': 'e-1'})).called(1);
+    verify(() => queue.markCompleted(1)).called(1);
+    await engine.dispose();
+  });
+
   test('queue is processed in FIFO order (markProcessing call order)', () async {
     final processedIds = <int>[];
     when(() => queue.getPendingItems()).thenAnswer((_) async => [

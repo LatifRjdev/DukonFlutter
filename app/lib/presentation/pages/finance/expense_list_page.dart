@@ -242,6 +242,7 @@ class _ExpenseListPageState extends State<ExpenseListPage> {
                           for (final expense in grouped[dateKey]!) ...[
                             ExpenseCard(
                               expense: expense,
+                              onTap: () => context.push('/finance/expenses/add', extra: expense),
                               onDelete: () => _confirmDelete(context, expense),
                             ),
                             const SizedBox(height: AppConstants.spacingSm),

@@ -32,6 +32,11 @@ import { ProductQueryDto } from './dto/product-query.dto';
 import { CreateStockMovementDto } from './dto/create-stock-movement.dto';
 import { generateImportTemplate } from './templates/product-import-template';
 
+const UNSUPPORTED_FILE = {
+  code: 'IMPORT_NOT_EXCEL',
+  message: 'Unsupported file type',
+};
+
 @ApiTags('Products')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, StoreAccessGuard, PermissionsGuard)
@@ -89,7 +94,7 @@ export class ProductsController {
           'application/vnd.ms-excel',
           'text/csv',
         ].includes(file.mimetype);
-        cb(ok ? null : new BadRequestException('Unsupported file type'), ok);
+        cb(ok ? null : new BadRequestException(UNSUPPORTED_FILE), ok);
       },
     }),
   )
@@ -115,7 +120,7 @@ export class ProductsController {
           'application/vnd.ms-excel',
           'text/csv',
         ].includes(file.mimetype);
-        cb(ok ? null : new BadRequestException('Unsupported file type'), ok);
+        cb(ok ? null : new BadRequestException(UNSUPPORTED_FILE), ok);
       },
     }),
   )

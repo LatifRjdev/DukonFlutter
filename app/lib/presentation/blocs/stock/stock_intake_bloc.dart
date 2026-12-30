@@ -45,7 +45,10 @@ class StockIntakeBloc extends Bloc<StockIntakeEvent, StockIntakeState> {
 
   /// Nothing of an earlier intake is kept. The bloc outlives the page, and a
   /// quantity the empty field does not show would be received unseen.
+  /// The supplier is chosen before the product when coming from their page, and
+  /// the page starts anew each time it is opened.
   StockIntakeState _startedWith(Product product) => StockIntakeState(
+        supplier: state.supplier,
         selectedProduct: product,
         unitCost: product.costPrice ?? 0,
       );
@@ -89,9 +92,23 @@ class StockIntakeBloc extends Bloc<StockIntakeEvent, StockIntakeState> {
         state.selectedProduct!.id,
         data,
       );
-      emit(state.copyWith(isSubmitting: false, isSuccess: true));
+      emit(state.copyWith(
+        isSubmitting: false,
+        isSuccess: true,
+        selectedProduct:
+            await _received(event.storeId, state.selectedProduct!),
+      ));
     } catch (e) {
       emit(state.copyWith(isSubmitting: false, error: mapErrorToAppMessage(e)));
+    }
+  }
+
+  /// The product with its new stock, for the screens behind this one.
+  Future<Product> _received(String storeId, Product before) async {
+    try {
+      return await _productRepository.getProduct(storeId, before.id);
+    } catch (_) {
+      return before;
     }
   }
 
