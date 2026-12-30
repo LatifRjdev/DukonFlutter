@@ -26,6 +26,11 @@ extension AppMessageL10n on AppMessage {
     AppMessage.unknownError => l10n.errorUnknown,
     AppMessage.wrongPassword => l10n.wrongPassword,
     AppMessage.wrongCode => l10n.wrongCode,
+    AppMessage.wrongCredentials => l10n.wrongCredentials,
+    AppMessage.accountBlocked => l10n.accountBlocked,
+    AppMessage.wrongInviteCode => l10n.acceptInviteWrongCode,
+    AppMessage.phoneTaken => l10n.registerPhoneTaken,
+    AppMessage.staffInviteUnavailable => l10n.staffInviteUnavailable,
     AppMessage.noRecoveryEmail => l10n.forgotPasswordNoEmail,
     AppMessage.barcodeTaken => l10n.errorBarcodeTaken,
     AppMessage.skuTaken => l10n.errorSkuTaken,
@@ -36,13 +41,9 @@ extension AppMessageL10n on AppMessage {
     AppMessage.importTooComplex => l10n.importProductsTooComplexError,
     AppMessage.accountDeletionStaffRemain => l10n.deleteAccountStaffRemain,
 
-    // Successes. Six of these keys already existed; `passwordChanged`
-    // reads "Пароль успешно изменён", one word longer than the literal the
-    // bloc used to emit — reused rather than duplicated, per the l10n rule
-    // that an existing key for the same meaning wins.
+    // Successes.
     AppMessage.profileUpdated => l10n.profileUpdated,
     AppMessage.recoveryEmailConfirmed => l10n.recoveryEmailConfirmed,
-    AppMessage.passwordChanged => l10n.passwordChanged,
     AppMessage.expenseAdded => l10n.expenseAdded,
     AppMessage.expenseSavedOffline => l10n.expenseSavedOffline,
     AppMessage.expenseUpdated => l10n.expenseUpdated,

@@ -5,12 +5,15 @@ import 'route_names.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../injection.dart';
 import '../../presentation/blocs/loyalty/loyalty_analytics_bloc.dart';
+import '../../presentation/blocs/change_password/change_password_cubit.dart';
+import '../../presentation/blocs/staff_invite/staff_invite_cubit.dart';
 import '../../data/datasources/local/auth_local_datasource.dart';
 
 import '../../presentation/pages/onboarding/splash_page.dart';
 import '../../presentation/pages/onboarding/onboarding_page.dart';
 import '../../presentation/pages/auth/login_page.dart';
 import '../../presentation/pages/auth/register_page.dart';
+import '../../presentation/pages/auth/accept_invite_page.dart';
 import '../../presentation/pages/auth/otp_page.dart';
 import '../../presentation/pages/auth/forgot_password_page.dart';
 import '../../presentation/pages/auth/create_password_page.dart';
@@ -101,6 +104,7 @@ class AppRouter {
     RouteNames.onboarding,
     RouteNames.login,
     RouteNames.register,
+    RouteNames.acceptInvite,
     RouteNames.otp,
     RouteNames.forgotPassword,
     RouteNames.createPassword,
@@ -161,6 +165,10 @@ class AppRouter {
       GoRoute(
         path: RouteNames.register,
         builder: (context, state) => const RegisterPage(),
+      ),
+      GoRoute(
+        path: RouteNames.acceptInvite,
+        builder: (context, state) => const AcceptInvitePage(),
       ),
       GoRoute(
         path: RouteNames.otp,
@@ -509,7 +517,10 @@ class AppRouter {
         builder: (context, state) {
           final id = state.pathParameters['id']!;
           final storeId = state.extra as String? ?? '';
-          return StaffDetailPage(staffId: id, storeId: storeId);
+          return BlocProvider(
+            create: (_) => sl<StaffInviteCubit>(),
+            child: StaffDetailPage(staffId: id, storeId: storeId),
+          );
         },
       ),
       GoRoute(
@@ -606,7 +617,10 @@ class AppRouter {
       ),
       GoRoute(
         path: RouteNames.changePassword,
-        builder: (context, state) => const ChangePasswordPage(),
+        builder: (context, state) => BlocProvider(
+          create: (_) => sl<ChangePasswordCubit>(),
+          child: const ChangePasswordPage(),
+        ),
       ),
       GoRoute(
         path: RouteNames.recoveryEmail,

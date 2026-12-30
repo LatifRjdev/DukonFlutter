@@ -92,7 +92,11 @@ class ApiInterceptor extends Interceptor {
     } on DioException catch (e) {
       final status = e.response?.statusCode;
       if (status != 401 && status != 403) rethrow;
-      await _endSession();
+      // Another one is stored by now when the password was changed meanwhile:
+      // that replaces the tokens without a refresh.
+      if (await _storage.read(key: 'refresh_token') == refreshToken) {
+        await _endSession();
+      }
     }
   }
 

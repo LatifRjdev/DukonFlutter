@@ -30,6 +30,20 @@ void main() {
       expect(row.role, 'OWNER');
     });
 
+    test('should read the invite when the person was just added', () {
+      final row = StaffMember.fromJson({
+        'id': 'staff-1',
+        'storeId': 'store-1',
+        'role': 'CASHIER',
+        'createdAt': '2026-12-29T10:00:00Z',
+        'user': {'id': 'user-1', 'name': 'Ali', 'invitePending': true},
+        'invite': {'code': '483920', 'expiresAt': '2027-01-05T10:00:00Z'},
+      });
+
+      expect(row.invitePending, isTrue);
+      expect(row.invite!.code, '483920');
+    });
+
     test('accepts flat shape (future backend flattening)', () {
       final row = StaffMember.fromJson({
         'id': 's2',

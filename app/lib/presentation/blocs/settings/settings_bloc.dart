@@ -26,7 +26,6 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
     on<SettingsPhotoPicked>(_onPhotoPicked);
     on<SettingsProfileRequested>(_onProfileRequested);
     on<SettingsProfileUpdated>(_onProfileUpdated);
-    on<SettingsPasswordChanged>(_onPasswordChanged);
     on<SettingsThemeChanged>((event, emit) async {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setInt('theme_mode', event.themeMode.index);
@@ -91,22 +90,6 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
       final data = response.data as Map<String, dynamic>;
       emit(const SettingsActionSuccess(AppMessage.profileUpdated));
       emit(SettingsLoaded(_mapUser(data), themeMode: await _savedTheme()));
-    } catch (e) {
-      emit(SettingsError(mapErrorToAppMessage(e)));
-    }
-  }
-
-  Future<void> _onPasswordChanged(SettingsPasswordChanged event, Emitter<SettingsState> emit) async {
-    emit(SettingsLoading());
-    try {
-      await _dioClient.put(
-        ApiEndpoints.changePassword,
-        data: {
-          'currentPassword': event.currentPassword,
-          'newPassword': event.newPassword,
-        },
-      );
-      emit(const SettingsActionSuccess(AppMessage.passwordChanged));
     } catch (e) {
       emit(SettingsError(mapErrorToAppMessage(e)));
     }

@@ -279,50 +279,6 @@ void main() {
       );
     });
 
-    group('SettingsPasswordChanged', () {
-      blocTest<SettingsBloc, SettingsState>(
-        'emits [Loading, ActionSuccess] on success',
-        setUp: () {
-          when(() => dioClient.put(any(), data: any(named: 'data')))
-              .thenAnswer((_) async => _response(const {}));
-        },
-        build: () => SettingsBloc(dioClient: dioClient),
-        act: (bloc) => bloc.add(const SettingsPasswordChanged(
-          currentPassword: 'old123',
-          newPassword: 'new123',
-        )),
-        expect: () => [
-          isA<SettingsLoading>(),
-          const SettingsActionSuccess(AppMessage.passwordChanged),
-        ],
-        verify: (_) {
-          final captured = verify(
-            () => dioClient.put(any(), data: captureAny(named: 'data')),
-          ).captured;
-          final payload = captured.single as Map<String, dynamic>;
-          expect(payload['currentPassword'], 'old123');
-          expect(payload['newPassword'], 'new123');
-        },
-      );
-
-      blocTest<SettingsBloc, SettingsState>(
-        'emits [Loading, Error] with mapped message when the current password is rejected',
-        setUp: () {
-          when(() => dioClient.put(any(), data: any(named: 'data')))
-              .thenThrow(const ServerException('bad', statusCode: 400));
-        },
-        build: () => SettingsBloc(dioClient: dioClient),
-        act: (bloc) => bloc.add(const SettingsPasswordChanged(
-          currentPassword: 'wrong',
-          newPassword: 'new123',
-        )),
-        expect: () => [
-          isA<SettingsLoading>(),
-          const SettingsError(AppMessage.badRequest),
-        ],
-      );
-    });
-
     group('SettingsThemeChanged', () {
       blocTest<SettingsBloc, SettingsState>(
         'persists the theme and emits an updated Loaded state when a profile is already loaded',

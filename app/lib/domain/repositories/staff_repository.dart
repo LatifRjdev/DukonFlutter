@@ -1,3 +1,4 @@
+import '../entities/staff_invite.dart';
 import '../entities/staff_member.dart';
 import '../entities/role_permission.dart';
 
@@ -11,6 +12,9 @@ abstract class StaffRepository {
   Future<StaffMember> getStaffMember(String storeId, String id);
   Future<StaffMember> createStaff(String storeId, Map<String, dynamic> data);
   Future<StaffMember> updateStaff(String storeId, String id, Map<String, dynamic> data);
+
+  /// A new invite code; the previous one stops working.
+  Future<StaffInvite> createInvite(String storeId, String id);
   Future<void> deleteStaff(String storeId, String id);
   Future<List<RolePermission>> getRoles(String storeId);
   Future<RolePermission> getRolePermissions(String storeId, String role);

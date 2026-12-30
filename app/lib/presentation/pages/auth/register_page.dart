@@ -10,6 +10,7 @@ import '../../blocs/auth/auth_bloc.dart';
 import '../../blocs/auth/auth_event.dart';
 import '../../blocs/auth/auth_state.dart';
 import '../../l10n/app_message_l10n.dart';
+import '../../l10n/new_password_l10n.dart';
 import '../../widgets/common/app_button.dart';
 import '../../widgets/common/app_text_field.dart';
 import '../../widgets/common/app_snackbar.dart';
@@ -121,8 +122,15 @@ class _RegisterPageState extends State<RegisterPage> {
                   obscureText: true,
                   prefixIcon: Icons.lock_outline,
                   validator: (v) {
-                    if (v == null || v.length < 6) return l10n.passwordMinLength;
-                    return null;
+                    final error = newPasswordError(v, l10n);
+                    if (error != null) return error;
+                    final contacts = [
+                      '+992${_phoneController.text}',
+                      _email.toLowerCase(),
+                    ];
+                    return contacts.contains(v!.trim())
+                        ? l10n.registerPasswordSameAsContact
+                        : null;
                   },
                 ),
                 const SizedBox(height: 16),

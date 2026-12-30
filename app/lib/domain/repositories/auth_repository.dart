@@ -13,6 +13,14 @@ abstract class AuthRepository {
     required String password,
   });
 
+  /// First sign-in of a person whom a shop added as staff: [code] comes from
+  /// the shop, [password] is the one they will use from now on.
+  Future<({User user, String accessToken, String refreshToken})> acceptInvite({
+    required String phone,
+    required String code,
+    required String password,
+  });
+
   Future<void> logout();
 
   /// Destroys the account on the server and wipes what this device cached for
@@ -27,6 +35,12 @@ abstract class AuthRepository {
   /// refusals by `ServerException.statusCode`: 403 means the password did not
   /// match, 400 that an owned store still has other active staff.
   Future<void> deleteAccount(String password);
+
+  /// Signs out every other device; this one stays signed in.
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  });
 
   Future<bool> isAuthenticated();
 

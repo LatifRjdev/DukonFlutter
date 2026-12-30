@@ -24,14 +24,6 @@ class SettingsProfileUpdated extends SettingsEvent {
   List<Object?> get props => [name];
 }
 
-class SettingsPasswordChanged extends SettingsEvent {
-  final String currentPassword;
-  final String newPassword;
-  const SettingsPasswordChanged({required this.currentPassword, required this.newPassword});
-  @override
-  List<Object?> get props => [currentPassword, newPassword];
-}
-
 class SettingsThemeChanged extends SettingsEvent {
   final ThemeMode themeMode;
   const SettingsThemeChanged(this.themeMode);

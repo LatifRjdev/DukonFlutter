@@ -4,10 +4,9 @@ import 'package:go_router/go_router.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
-import '../../blocs/settings/settings_bloc.dart';
-import '../../blocs/settings/settings_event.dart';
-import '../../blocs/settings/settings_state.dart';
+import '../../blocs/change_password/change_password_cubit.dart';
 import '../../l10n/app_message_l10n.dart';
+import '../../l10n/new_password_l10n.dart';
 import '../../widgets/common/app_button.dart';
 import '../../widgets/common/app_snackbar.dart';
 import '../../widgets/common/app_text_field.dart';
@@ -34,10 +33,10 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
 
   void _save() {
     if (!_formKey.currentState!.validate()) return;
-    context.read<SettingsBloc>().add(SettingsPasswordChanged(
-      currentPassword: _currentPasswordController.text,
-      newPassword: _newPasswordController.text,
-    ));
+    context.read<ChangePasswordCubit>().change(
+          currentPassword: _currentPasswordController.text,
+          newPassword: _newPasswordController.text,
+        );
   }
 
   @override
@@ -45,14 +44,14 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
     final l10n = AppLocalizations.of(context)!;
     return Scaffold(
       appBar: AppBar(title: Text(l10n.changePassword)),
-      body: BlocListener<SettingsBloc, SettingsState>(
+      body: BlocListener<ChangePasswordCubit, ChangePasswordState>(
         listener: (context, state) {
-          if (state is SettingsActionSuccess) {
-            AppSnackbar.success(context, state.message.resolve(l10n));
+          if (state.changed) {
+            AppSnackbar.success(context, l10n.passwordChanged);
             context.pop();
           }
-          if (state is SettingsError) {
-            AppSnackbar.error(context, state.message.resolve(l10n));
+          if (state.error case final error?) {
+            AppSnackbar.error(context, error.resolve(l10n));
           }
         },
         child: SingleChildScrollView(
@@ -82,8 +81,11 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                   prefixIcon: Icons.lock_outline,
                   validator: (v) {
                     if (v == null || v.isEmpty) return l10n.newPasswordRequired;
-                    if (v.length < 6) return l10n.passwordMinLength;
-                    return null;
+                    final error = newPasswordError(v, l10n);
+                    if (error != null) return error;
+                    return v.trim() == _currentPasswordController.text.trim()
+                        ? l10n.newPasswordSameAsCurrent
+                        : null;
                   },
                 ),
                 const SizedBox(height: AppConstants.spacingMd),
@@ -99,11 +101,11 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                   },
                 ),
                 const SizedBox(height: AppConstants.spacingXl),
-                BlocBuilder<SettingsBloc, SettingsState>(
+                BlocBuilder<ChangePasswordCubit, ChangePasswordState>(
                   builder: (context, state) {
                     return AppButton(
                       text: l10n.changePassword,
-                      isLoading: state is SettingsLoading,
+                      isLoading: state.loading,
                       onPressed: _save,
                     );
                   },

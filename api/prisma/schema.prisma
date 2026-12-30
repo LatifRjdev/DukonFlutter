@@ -20,6 +20,10 @@ model User {
   emailVerifiedAt DateTime?
   avatar          String?
   isActive        Boolean   @default(true)
+  // Created by a shop that added the person as staff; they have not set a
+  // password yet. Not the same as `isActive: false`, which is also how an
+  // account blocked by an admin looks.
+  invitePending   Boolean   @default(false)
   isAdmin         Boolean   @default(false)
   // F.1: bumped on password change (or admin-forced logout). JWT
   // strategies reject any access token whose `iat` predates this
@@ -548,9 +552,22 @@ model Staff {
   shifts     Shift[]
   payrolls   Payroll[]
   deliveries Delivery[]
+  invite     StaffInvite?
 
   @@unique([storeId, userId])
   @@map("staff")
+}
+
+/// The code with which a new staff member sets a password. One per person: a
+/// new code replaces the old one, and a used one is deleted.
+model StaffInvite {
+  staffId   String   @id
+  staff     Staff    @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  codeHash  String
+  attempts  Int      @default(0)
+  expiresAt DateTime
+
+  @@map("staff_invites")
 }
 
 enum StaffRole {

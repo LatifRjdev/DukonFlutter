@@ -218,6 +218,13 @@ class AppLocalizationsUz extends AppLocalizations {
   String get wrongPassword => 'Parol noto\'g\'ri';
 
   @override
+  String get wrongCredentials => 'Telefon raqami yoki parol noto\'g\'ri';
+
+  @override
+  String get accountBlocked =>
+      'Akkaunt bloklangan. Qo\'llab-quvvatlash xizmatiga murojaat qiling.';
+
+  @override
   String get name => 'Ism';
 
   @override
@@ -307,6 +314,28 @@ class AppLocalizationsUz extends AppLocalizations {
 
   @override
   String get registerEmailHelper => 'Parolni tiklashga yordam beradi';
+
+  @override
+  String get registerPhoneTaken =>
+      'Bu raqam allaqachon ro\'yxatdan o\'tgan. Agar sizni do\'kon qo\'shgan bo\'lsa, taklif kodi bilan kiring.';
+
+  @override
+  String get registerPasswordSameAsContact =>
+      'Parol telefon raqami yoki pochta bilan bir xil bo\'lmasligi kerak';
+
+  @override
+  String get inviteCode => 'Taklif kodi';
+
+  @override
+  String get acceptInviteTitle => 'Taklif kodi bilan kirish';
+
+  @override
+  String get acceptInviteSubtitle =>
+      'Do\'kon sizni qo\'shgan raqamni va sizga berilgan kodni kiriting. Parolni o\'zingiz o\'ylab toping.';
+
+  @override
+  String get acceptInviteWrongCode =>
+      'Kod noto\'g\'ri yoki endi amal qilmaydi. Do\'kondan yangisini so\'rang.';
 
   @override
   String get onboardingTitle1 => 'Do\'koningizni boshqaring';
@@ -2866,6 +2895,17 @@ class AppLocalizationsUz extends AppLocalizations {
   String get newPasswordRequired => 'Yangi parolni kiriting';
 
   @override
+  String get newPasswordMinLength => 'Kamida 8 ta belgi';
+
+  @override
+  String get newPasswordTooCommon =>
+      'Bu parol juda mashhur. Boshqasini o\'ylab toping';
+
+  @override
+  String get newPasswordSameAsCurrent =>
+      'Yangi parol joriy parol bilan bir xil';
+
+  @override
   String get passwordChanged => 'Parol muvaffaqiyatli o\'zgartirildi';
 
   @override
@@ -3379,6 +3419,36 @@ class AppLocalizationsUz extends AppLocalizations {
 
   @override
   String get staffCardTodayLabel => 'bugun';
+
+  @override
+  String staffInviteInstructions(String button, String phone) {
+    return 'Xodim DukonPro ilovasini ochadi, «$button» tugmasini bosadi hamda o\'z raqami $phone va shu kodni kiritadi.';
+  }
+
+  @override
+  String staffInviteExpiry(String date) {
+    return '$date gacha amal qiladi';
+  }
+
+  @override
+  String staffInviteShareText(
+    String button,
+    String phone,
+    String code,
+    String date,
+  ) {
+    return 'Sizni DukonPro\'ga qo\'shishdi. Ilovani oching, «$button» tugmasini bosing va kiriting:\nraqam $phone\nkod $code\n\nKod $date gacha amal qiladi.';
+  }
+
+  @override
+  String get staffInvitePending => 'Xodim hali ilovaga kirmagan';
+
+  @override
+  String get staffInviteNewButton => 'Yangi taklif kodi';
+
+  @override
+  String get staffInviteUnavailable =>
+      'Kod berilmadi: xodim allaqachon kirgan yoki kodni boshqa do\'kon bergan.';
 
   @override
   String get role => 'Lavozim';

@@ -9,6 +9,7 @@ import { unlink } from 'fs/promises';
 import { resolve, sep } from 'path';
 import { PrismaService } from '../../prisma/prisma.service';
 import { OtpType, Prisma } from '@prisma/client';
+import { AuthService } from '../auth/auth.service';
 import { OtpService } from '../auth/otp.service';
 import { removePhotos } from '../photos/photos.service';
 import { UpdateUserDto } from './dto/update-user.dto';
@@ -18,6 +19,7 @@ export class UsersService {
   constructor(
     private prisma: PrismaService,
     private otpService: OtpService,
+    private authService: AuthService,
   ) {}
 
   async getProfile(userId: string) {
@@ -108,7 +110,7 @@ export class UsersService {
   ) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
-      select: { id: true, password: true },
+      select: { id: true, phone: true, isAdmin: true, password: true },
     });
 
     if (!user) throw new NotFoundException('User not found');
@@ -119,15 +121,19 @@ export class UsersService {
 
     const hashedPassword = await bcrypt.hash(newPassword, 12);
 
-    // F.1: bump tokensRevokedAt so any access token issued before
-    // this moment is rejected by the JWT strategy. The user has to
-    // log in again with the new password to get fresh tokens.
+    // F.1: bump tokensRevokedAt so any token issued before this moment is
+    // rejected by the JWT strategies. Every other device has to log in again
+    // with the new password; the one it was changed on goes on with new tokens.
+    const tokensRevokedAt = new Date();
     await this.prisma.user.update({
       where: { id: userId },
-      data: { password: hashedPassword, tokensRevokedAt: new Date() },
+      data: { password: hashedPassword, tokensRevokedAt },
     });
 
-    return { message: 'Password changed successfully' };
+    return {
+      message: 'Password changed successfully',
+      ...(await this.authService.startSessionAfter(tokensRevokedAt, user)),
+    };
   }
 
   /**

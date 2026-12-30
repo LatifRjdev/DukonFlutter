@@ -69,6 +69,20 @@ describe('Session refresh (e2e)', () => {
 
   const sessions = () => prisma.refreshToken.count({ where: { userId } });
 
+  const NEW_PASSWORD = 'refresh-password-2';
+  const changePassword = (tokens: Tokens, currentPassword = PASSWORD) =>
+    request(app.getHttpServer())
+      .put('/users/me/password')
+      .set('Authorization', `Bearer ${tokens.accessToken}`)
+      .send({ currentPassword, newPassword: NEW_PASSWORD });
+
+  const profileStatus = async ({ accessToken }: Tokens) =>
+    (
+      await request(app.getHttpServer())
+        .get('/users/me')
+        .set('Authorization', `Bearer ${accessToken}`)
+    ).status;
+
   it('should let the phone try again when the reply was lost', async () => {
     const phone = await signIn();
     await refresh(phone); // the reply never arrives
@@ -133,6 +147,42 @@ describe('Session refresh (e2e)', () => {
 
     // A session that has ended is no theft: the new one stays.
     expect((await refresh(signedInAgain)).status).toBe(200);
+  });
+
+  it('should keep only this phone signed in when its owner changes the password', async () => {
+    const phone = await signIn();
+    const otherDevice = await signIn();
+
+    const res = await changePassword(phone);
+    expect(res.status).toBe(200);
+    const renewed = res.body as Tokens;
+
+    // At once, within the second in which the old tokens were revoked.
+    expect(await profileStatus(renewed)).toBe(200);
+    // Token times are whole seconds.
+    await new Promise((resolve) => setTimeout(resolve, 1100));
+    const next = await refresh(renewed);
+    expect(next.status).toBe(200);
+    expect(await profileStatus(next.tokens)).toBe(200);
+    for (const old of [phone, otherDevice]) {
+      expect(await profileStatus(old)).toBe(401);
+      expect((await refresh(old)).status).toBe(401);
+    }
+    // The old devices coming back did not end the new session.
+    expect((await refresh(next.tokens)).status).toBe(200);
+  });
+
+  it('should leave every device signed in when the current password is wrong', async () => {
+    const phone = await signIn();
+    const otherDevice = await signIn();
+
+    const res = await changePassword(phone, 'not-the-password');
+
+    expect(res.status).toBe(400);
+    expect(res.body).not.toHaveProperty('accessToken');
+    expect(await sessions()).toBe(2);
+    expect(await profileStatus(phone)).toBe(200);
+    expect((await refresh(otherDevice)).status).toBe(200);
   });
 
   it('should keep the new session when an old device returns after a password change', async () => {

@@ -175,6 +175,50 @@ void main() {
     });
   });
 
+  test('should send phone, code and password when accepting an invite',
+      () async {
+    const body = {
+      'phone': '+992900000000',
+      'code': '483920',
+      'password': 'StrongPass99',
+    };
+    when(() => dio.post('/auth/accept-invite', data: body))
+        .thenAnswer((_) async => resp({
+              'user': validUserJson(),
+              'accessToken': 'access-tok',
+              'refreshToken': 'refresh-tok',
+            }));
+
+    final result = await ds.acceptInvite(
+      phone: '+992900000000',
+      code: '483920',
+      password: 'StrongPass99',
+    );
+
+    expect(result.user.phone, '+992900000000');
+    expect(result.accessToken, 'access-tok');
+    expect(result.refreshToken, 'refresh-tok');
+  });
+
+  test('should return the tokens that come with a changed password', () async {
+    when(() => dio.put('/users/me/password', data: {
+          'currentPassword': 'old-password',
+          'newPassword': 'moy-magazin',
+        })).thenAnswer((_) async => resp({
+          'message': 'Password changed successfully',
+          'accessToken': 'new-access',
+          'refreshToken': 'new-refresh',
+        }));
+
+    final tokens = await ds.changePassword(
+      currentPassword: 'old-password',
+      newPassword: 'moy-magazin',
+    );
+
+    expect(tokens.accessToken, 'new-access');
+    expect(tokens.refreshToken, 'new-refresh');
+  });
+
   group('login', () {
     test('returns user + tokens on success', () async {
       when(() => dio.post(

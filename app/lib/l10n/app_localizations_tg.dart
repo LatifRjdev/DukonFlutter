@@ -219,6 +219,13 @@ class AppLocalizationsTg extends AppLocalizations {
   String get wrongPassword => 'Парол нодуруст аст';
 
   @override
+  String get wrongCredentials => 'Рақами телефон ё парол нодуруст аст';
+
+  @override
+  String get accountBlocked =>
+      'Аккаунт баста шудааст. Ба дастгирӣ муроҷиат кунед.';
+
+  @override
   String get name => 'Ном';
 
   @override
@@ -308,6 +315,28 @@ class AppLocalizationsTg extends AppLocalizations {
   @override
   String get registerEmailHelper =>
       'Барои барқарор кардани парол кӯмак мекунад';
+
+  @override
+  String get registerPhoneTaken =>
+      'Ин рақам аллакай сабт шудааст. Агар шуморо магазин илова карда бошад, бо рамзи даъват ворид шавед.';
+
+  @override
+  String get registerPasswordSameAsContact =>
+      'Парол набояд бо рақами телефон ё почта якхела бошад';
+
+  @override
+  String get inviteCode => 'Рамзи даъват';
+
+  @override
+  String get acceptInviteTitle => 'Бо рамзи даъват ворид шудан';
+
+  @override
+  String get acceptInviteSubtitle =>
+      'Рақамеро, ки магазин шуморо бо он илова кардааст, ва рамзеро, ки ба шумо додаанд, ворид кунед. Паролро худатон созед.';
+
+  @override
+  String get acceptInviteWrongCode =>
+      'Рамз нодуруст аст ё дигар амал намекунад. Аз магазин рамзи нав пурсед.';
 
   @override
   String get onboardingTitle1 => 'Магазинро идора кунед';
@@ -2864,6 +2893,16 @@ class AppLocalizationsTg extends AppLocalizations {
   String get newPasswordRequired => 'Пароли навро ворид кунед';
 
   @override
+  String get newPasswordMinLength => 'Ҳадди ақал 8 аломат';
+
+  @override
+  String get newPasswordTooCommon =>
+      'Ин парол хеле маъмул аст. Пароли дигар созед';
+
+  @override
+  String get newPasswordSameAsCurrent => 'Пароли нав бо пароли ҷорӣ якхела аст';
+
+  @override
   String get passwordChanged => 'Парол бомуваффақият иваз шуд';
 
   @override
@@ -3374,6 +3413,36 @@ class AppLocalizationsTg extends AppLocalizations {
 
   @override
   String get staffCardTodayLabel => 'имрӯз';
+
+  @override
+  String staffInviteInstructions(String button, String phone) {
+    return 'Корманд DukonPro-ро мекушояд, «$button»-ро пахш мекунад ва рақами худ $phone ва ин рамзро ворид мекунад.';
+  }
+
+  @override
+  String staffInviteExpiry(String date) {
+    return 'То $date амал мекунад';
+  }
+
+  @override
+  String staffInviteShareText(
+    String button,
+    String phone,
+    String code,
+    String date,
+  ) {
+    return 'Шуморо ба DukonPro илова карданд. Барномаро кушоед, «$button»-ро пахш кунед ва ворид кунед:\nрақам $phone\nрамз $code\n\nРамз то $date амал мекунад.';
+  }
+
+  @override
+  String get staffInvitePending => 'Корманд ҳоло ба барнома ворид нашудааст';
+
+  @override
+  String get staffInviteNewButton => 'Рамзи нави даъват';
+
+  @override
+  String get staffInviteUnavailable =>
+      'Рамз дода нашуд: корманд аллакай ворид шудааст ё рамзро магазини дигар додааст.';
 
   @override
   String get role => 'Вазифа';

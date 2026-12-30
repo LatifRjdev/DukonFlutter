@@ -1,3 +1,4 @@
+import '../../domain/entities/staff_invite.dart';
 import '../../domain/entities/staff_member.dart';
 import '../../domain/entities/role_permission.dart';
 import '../../domain/repositories/staff_repository.dart';
@@ -37,6 +38,11 @@ class StaffRepositoryImpl implements StaffRepository {
   @override
   Future<StaffMember> updateStaff(String storeId, String id, Map<String, dynamic> data) {
     return _remoteDatasource.updateStaff(storeId, id, data);
+  }
+
+  @override
+  Future<StaffInvite> createInvite(String storeId, String id) {
+    return _remoteDatasource.createInvite(storeId, id);
   }
 
   @override

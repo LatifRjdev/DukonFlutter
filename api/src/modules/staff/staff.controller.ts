@@ -95,6 +95,18 @@ export class StaffController {
     return this.staffService.update(storeId, id, dto, callerUserId);
   }
 
+  @Post(':id/invite')
+  @Permissions('staff.manage')
+  @ApiOperation({ summary: 'New invite code; the previous one stops working' })
+  @ApiResponse({ status: 201, description: 'Code and its expiry' })
+  @ApiResponse({
+    status: 409,
+    description: 'The person has signed in, or another store invited them',
+  })
+  invite(@Param('storeId') storeId: string, @Param('id') id: string) {
+    return this.staffService.invite(storeId, id);
+  }
+
   @Delete(':id')
   @Permissions('staff.manage')
   @ApiOperation({ summary: 'Deactivate staff member' })

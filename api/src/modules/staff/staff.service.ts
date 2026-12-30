@@ -17,12 +17,24 @@ import { Prisma, StaffRole } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 import { checkStaffPermission } from '../../common/guards/permission-check.helper';
 import { assertWithinPlanLimit } from '../../common/guards/plan-limit.helper';
+import { InviteService } from '../auth/invite.service';
+
+const STAFF_USER = {
+  select: {
+    id: true,
+    name: true,
+    phone: true,
+    avatar: true,
+    invitePending: true,
+  },
+};
 
 @Injectable()
 export class StaffService {
   constructor(
     private prisma: PrismaService,
     private audit: AuditLogService,
+    private invites: InviteService,
   ) {}
 
   async create(storeId: string, dto: CreateStaffDto) {
@@ -42,10 +54,8 @@ export class StaffService {
     // If user not found, auto-provision with an unguessable random password.
     // Previously this used dto.phone as the password, which allowed anyone
     // who knew the phone number to log in and take the account over
-    // (BE-P0-001). The owner must now distribute a reset link or set the
-    // password through a separate admin flow before the staff member can log
-    // in. The raw password is never returned, so it is impossible to recover
-    // — this is by design: closing the account-takeover hole is the priority.
+    // (BE-P0-001). The person replaces it with their own, using the invite
+    // code returned below.
     if (!user) {
       const randomPassword = randomBytes(32).toString('hex');
       const hashedPassword = await bcrypt.hash(randomPassword, 12);
@@ -55,6 +65,7 @@ export class StaffService {
           name: dto.name,
           password: hashedPassword,
           isActive: false,
+          invitePending: true,
         },
       });
     }
@@ -71,7 +82,7 @@ export class StaffService {
       }
       // Removing somebody only hides the record, which their sales and pay
       // hang on. Taken back, they get it again on the terms given now.
-      return this.prisma.staff.update({
+      const back = await this.prisma.staff.update({
         where: { id: existing.id },
         data: {
           role: dto.role,
@@ -80,11 +91,11 @@ export class StaffService {
           isActive: true,
         },
         include: {
-          user: {
-            select: { id: true, name: true, phone: true, avatar: true },
-          },
+          user: STAFF_USER,
         },
       });
+      // Their first code went with the removal.
+      return { ...back, invite: await this.invites.issue(back) };
     }
 
     // Create staff record
@@ -97,13 +108,23 @@ export class StaffService {
         commission: dto.commission,
       },
       include: {
-        user: {
-          select: { id: true, name: true, phone: true, avatar: true },
-        },
+        user: STAFF_USER,
       },
     });
 
-    return staff;
+    // The only time the code is readable: it is stored hashed.
+    return { ...staff, invite: await this.invites.issue(staff) };
+  }
+
+  /** For when the first code expired, got lost or was guessed at. */
+  async invite(storeId: string, id: string) {
+    const invite = await this.invites.issue(await this.findOne(storeId, id));
+    if (!invite) {
+      throw new ConflictException(
+        'This person has signed in already or was invited by another store',
+      );
+    }
+    return invite;
   }
 
   /**
@@ -150,9 +171,7 @@ export class StaffService {
       where,
       orderBy: { createdAt: 'desc' },
       include: {
-        user: {
-          select: { id: true, name: true, phone: true, avatar: true },
-        },
+        user: STAFF_USER,
         shifts: {
           where: { status: 'OPEN' },
           take: 1,
@@ -199,9 +218,7 @@ export class StaffService {
     const staff = await this.prisma.staff.findFirst({
       where: { id, storeId },
       include: {
-        user: {
-          select: { id: true, name: true, phone: true, avatar: true },
-        },
+        user: STAFF_USER,
       },
     });
     if (!staff) throw new NotFoundException('Staff member not found');
@@ -232,9 +249,7 @@ export class StaffService {
         commission: dto.commission,
       },
       include: {
-        user: {
-          select: { id: true, name: true, phone: true, avatar: true },
-        },
+        user: STAFF_USER,
       },
     });
 
@@ -266,10 +281,14 @@ export class StaffService {
       await this.assertNotLastOwner(storeId, id);
     }
 
-    return this.prisma.staff.update({
-      where: { id },
-      data: { isActive: false },
-    });
+    const [removed] = await this.prisma.$transaction([
+      this.prisma.staff.update({
+        where: { id },
+        data: { isActive: false },
+      }),
+      this.prisma.staffInvite.deleteMany({ where: { staffId: id } }),
+    ]);
+    return removed;
   }
 
   private async assertNotLastOwner(storeId: string, excludeStaffId: string) {

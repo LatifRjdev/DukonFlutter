@@ -8,6 +8,7 @@ import {
 import { StaffService } from './staff.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AuditLogService } from '../../common/audit/audit-log.service';
+import { InviteService } from '../auth/invite.service';
 
 // Behavioral fake. Tracks users, staff, shifts and sales in Maps so tests
 // can assert real behavior: storeId scoping, plan-limit enforcement (only
@@ -217,6 +218,10 @@ function makePrismaFake() {
     subscriptionPlanConfig: {
       findUnique: jest.fn(async () => null),
     },
+    staffInvite: { deleteMany: jest.fn(async () => ({ count: 0 })) },
+    $transaction: jest.fn(async (steps: Promise<unknown>[]) =>
+      Promise.all(steps),
+    ),
   };
 }
 
@@ -263,6 +268,8 @@ describe('StaffService', () => {
         StaffService,
         { provide: PrismaService, useValue: prisma },
         { provide: AuditLogService, useValue: audit },
+        // Codes are covered by test/staff-invite.e2e-spec.ts.
+        { provide: InviteService, useValue: { issue: async () => null } },
       ],
     }).compile();
     service = moduleRef.get(StaffService);

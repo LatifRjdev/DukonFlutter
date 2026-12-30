@@ -15,6 +15,7 @@ class _FakeApi implements HttpClientAdapter {
   int refreshCalls = 0;
   int? refreshStatus;
   bool refreshOffline = false;
+  Future<void> Function()? duringRefresh;
   int answer = 200;
   final bodies = <String>[];
 
@@ -29,6 +30,7 @@ class _FakeApi implements HttpClientAdapter {
 
     if (options.path.endsWith('/auth/refresh')) {
       refreshCalls++;
+      await duringRefresh?.call();
       if (refreshOffline) {
         throw DioException.connectionError(
             requestOptions: options, reason: 'no route');
@@ -149,6 +151,26 @@ void main() {
     expect(signedOut, 1);
     expect(await storage.read(key: 'access_token'), isNull);
     expect(await storage.read(key: 'refresh_token'), isNull);
+  });
+
+  test('should keep the new session when it arrives during a refused refresh',
+      () async {
+    // The password was changed: the old tokens are refused, and the reply with
+    // the new ones is stored while the old refresh token is on its way.
+    api
+      ..access = 'after-change'
+      ..refresh = 'refresh-after-change'
+      ..duringRefresh = () async {
+        await storage.write(
+            key: 'refresh_token', value: 'refresh-after-change');
+        await storage.write(key: 'access_token', value: 'after-change');
+      };
+
+    final response = await dio.get('/sync');
+
+    expect(response.statusCode, 200);
+    expect(signedOut, 0);
+    expect(await storage.read(key: 'refresh_token'), 'refresh-after-change');
   });
 
   test('should not treat a 401 as an expired session when no token was sent',

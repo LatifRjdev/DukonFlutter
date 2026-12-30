@@ -1,35 +1,21 @@
-import 'package:bloc_test/bloc_test.dart';
-import 'package:dukonpro/presentation/blocs/settings/settings_bloc.dart';
-import 'package:dukonpro/presentation/blocs/settings/settings_event.dart';
-import 'package:dukonpro/presentation/blocs/settings/settings_state.dart';
+import 'package:dukonpro/domain/repositories/auth_repository.dart';
+import 'package:dukonpro/presentation/blocs/change_password/change_password_cubit.dart';
 import 'package:dukonpro/presentation/pages/settings/change_password_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golden_toolkit/golden_toolkit.dart';
-import 'package:mocktail/mocktail.dart';
 
 import '../../../helpers/golden_pump_helper.dart';
 
-class _MockSettingsBloc extends MockBloc<SettingsEvent, SettingsState>
-    implements SettingsBloc {}
+class _FakeAuthRepository extends Fake implements AuthRepository {}
 
 void main() {
-  late _MockSettingsBloc settingsBloc;
-
-  setUp(() {
-    settingsBloc = _MockSettingsBloc();
-    when(() => settingsBloc.state).thenReturn(SettingsInitial());
-  });
-
-  tearDown(() {
-    settingsBloc.close();
-  });
-
   Widget page() => const ChangePasswordPage();
 
-  Widget wrapWithBloc(Widget child) => BlocProvider<SettingsBloc>.value(
-        value: settingsBloc,
+  Widget wrapWithBloc(Widget child) => BlocProvider(
+        create: (_) =>
+            ChangePasswordCubit(authRepository: _FakeAuthRepository()),
         child: child,
       );
 

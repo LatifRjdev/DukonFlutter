@@ -490,11 +490,23 @@ abstract class AppLocalizations {
   /// **'Пароль'**
   String get password;
 
-  /// Error when the current password typed to confirm an action does not match (server returns 403). Distinct from `errorForbidden` ("Недостаточно прав"), the generic 403 text, which would be misleading here
+  /// Error when the current password typed to confirm an action does not match (server returns 403, or 400 when changing the password). Distinct from `errorForbidden` ("Недостаточно прав"), the generic 403 text, which would be misleading here
   ///
   /// In ru, this message translates to:
   /// **'Неверный пароль'**
   String get wrongPassword;
+
+  /// Login refused (401). Does not say which of the two is wrong: that would tell strangers who has an account. Distinct from `wrongPassword`, shown to someone already signed in
+  ///
+  /// In ru, this message translates to:
+  /// **'Неверный номер телефона или пароль'**
+  String get wrongCredentials;
+
+  /// Login refused although the password is right: an admin blocked the account (403)
+  ///
+  /// In ru, this message translates to:
+  /// **'Аккаунт заблокирован. Обратитесь в поддержку.'**
+  String get accountBlocked;
 
   /// Name field label
   ///
@@ -663,6 +675,42 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'Поможет восстановить пароль'**
   String get registerEmailHelper;
+
+  /// Registration error when the number already has an account (409). A person added as staff meets it when they try to register, so it points to the invite code
+  ///
+  /// In ru, this message translates to:
+  /// **'Этот номер уже зарегистрирован. Если вас добавил магазин, войдите по коду приглашения.'**
+  String get registerPhoneTaken;
+
+  /// Registration form — validation error under the password field
+  ///
+  /// In ru, this message translates to:
+  /// **'Пароль не должен совпадать с телефоном или почтой'**
+  String get registerPasswordSameAsContact;
+
+  /// Name of the six-digit code a shop gives a new staff member: the title over the code, and the label of the field it is typed into
+  ///
+  /// In ru, this message translates to:
+  /// **'Код приглашения'**
+  String get inviteCode;
+
+  /// Link on the login screen and heading of the screen it opens. Quoted to the owner and the employee as {button} in `staffInviteInstructions` and `staffInviteShareText`
+  ///
+  /// In ru, this message translates to:
+  /// **'Войти по коду приглашения'**
+  String get acceptInviteTitle;
+
+  /// Invite code screen — what to type in, under the heading
+  ///
+  /// In ru, this message translates to:
+  /// **'Введите номер, на который вас добавил магазин, и код, который вам там дали. Пароль придумайте сами.'**
+  String get acceptInviteSubtitle;
+
+  /// Invite code screen — the code is wrong, expired, replaced or used up. Distinct from `wrongCode`, where the person can request a new code themselves
+  ///
+  /// In ru, this message translates to:
+  /// **'Код неверный или больше не действует. Попросите в магазине новый.'**
+  String get acceptInviteWrongCode;
 
   /// Onboarding slide 1 title
   ///
@@ -5240,6 +5288,24 @@ abstract class AppLocalizations {
   /// **'Введите новый пароль'**
   String get newPasswordRequired;
 
+  /// Validation error at registration and when changing the password, where the server wants 8 characters. Distinct from `passwordMinLength` (6), used at login, password reset and sign-in by invite code
+  ///
+  /// In ru, this message translates to:
+  /// **'Минимум 8 символов'**
+  String get newPasswordMinLength;
+
+  /// Validation error at registration and when changing the password: the password is on the list of well-known ones, like 12345678
+  ///
+  /// In ru, this message translates to:
+  /// **'Этот пароль слишком известный. Придумайте другой'**
+  String get newPasswordTooCommon;
+
+  /// Change-password form — validation error under the new password field
+  ///
+  /// In ru, this message translates to:
+  /// **'Новый пароль совпадает с текущим'**
+  String get newPasswordSameAsCurrent;
+
   /// No description provided for @passwordChanged.
   ///
   /// In ru, this message translates to:
@@ -6205,6 +6271,47 @@ abstract class AppLocalizations {
   /// In ru, this message translates to:
   /// **'сегодня'**
   String get staffCardTodayLabel;
+
+  /// Shown to the owner under a new invite code. button is `acceptInviteTitle`
+  ///
+  /// In ru, this message translates to:
+  /// **'Сотрудник откроет DukonPro, нажмёт «{button}» и введёт свой номер {phone} и этот код.'**
+  String staffInviteInstructions(String button, String phone);
+
+  /// Shown to the owner under a new invite code; date is dd.MM.yyyy
+  ///
+  /// In ru, this message translates to:
+  /// **'Действует до {date}'**
+  String staffInviteExpiry(String date);
+
+  /// Message with the invite code that the owner sends to the employee. button is `acceptInviteTitle`
+  ///
+  /// In ru, this message translates to:
+  /// **'Вас добавили в DukonPro. Откройте приложение, нажмите «{button}» и введите:\nномер {phone}\nкод {code}\n\nКод действует до {date}.'**
+  String staffInviteShareText(
+    String button,
+    String phone,
+    String code,
+    String date,
+  );
+
+  /// Staff detail page — the person was added but has never signed in
+  ///
+  /// In ru, this message translates to:
+  /// **'Сотрудник ещё не вошёл в приложение'**
+  String get staffInvitePending;
+
+  /// Staff detail page — issues a new invite code; the previous one stops working
+  ///
+  /// In ru, this message translates to:
+  /// **'Новый код приглашения'**
+  String get staffInviteNewButton;
+
+  /// Shown when the server gives no invite code: the person has signed in already, or another shop invited them
+  ///
+  /// In ru, this message translates to:
+  /// **'Код не выдан: сотрудник уже вошёл, или код ему дал другой магазин.'**
+  String get staffInviteUnavailable;
 
   /// No description provided for @role.
   ///

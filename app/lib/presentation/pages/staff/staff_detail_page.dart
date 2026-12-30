@@ -17,6 +17,7 @@ import '../../l10n/app_message_l10n.dart';
 import '../../widgets/common/app_dialog.dart';
 import '../../widgets/common/app_snackbar.dart';
 import '../../widgets/shifts/shift_card.dart';
+import '../../widgets/staff/staff_invite_card.dart';
 import 'package:dukonpro/l10n/app_localizations.dart';
 
 class StaffDetailPage extends StatefulWidget {
@@ -207,6 +208,10 @@ class _StaffDetailPageState extends State<StaffDetailPage> with SingleTickerProv
                             ),
                           ],
                         ),
+                      ],
+                      if (member.invitePending) ...[
+                        const SizedBox(height: AppConstants.spacingMd),
+                        StaffInviteCard(member: member),
                       ],
                       const SizedBox(height: AppConstants.spacingMd),
                       Row(

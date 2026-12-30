@@ -43,7 +43,16 @@ void main() {
       AppMessage.cacheError: 'Ошибка локального хранилища',
       AppMessage.unknownError: 'Не удалось выполнить операцию',
       AppMessage.wrongPassword: 'Неверный пароль',
+      AppMessage.wrongCredentials: 'Неверный номер телефона или пароль',
+      AppMessage.accountBlocked: 'Аккаунт заблокирован. Обратитесь в поддержку.',
       AppMessage.wrongCode: 'Неверный код, или срок его действия истёк',
+      AppMessage.wrongInviteCode:
+          'Код неверный или больше не действует. Попросите в магазине новый.',
+      AppMessage.phoneTaken:
+          'Этот номер уже зарегистрирован. Если вас добавил магазин, '
+              'войдите по коду приглашения.',
+      AppMessage.staffInviteUnavailable:
+          'Код не выдан: сотрудник уже вошёл, или код ему дал другой магазин.',
       AppMessage.noRecoveryEmail:
           'К аккаунту не привязана почта, поэтому код отправить некуда. '
               'Обратитесь в поддержку.',
@@ -66,7 +75,6 @@ void main() {
           'В магазине остались сотрудники. Удалите их или передайте магазин, '
           'затем повторите.',
       AppMessage.profileUpdated: 'Профиль обновлён',
-      AppMessage.passwordChanged: 'Пароль успешно изменён',
       AppMessage.expenseAdded: 'Расход добавлен',
       AppMessage.expenseSavedOffline:
           'Сохранено на телефоне. Отправим, когда появится интернет',
@@ -114,8 +122,13 @@ void main() {
       // two happened, so this test earning its keep means they stay distinct
       // from those two and from each other.
       AppMessage.wrongPassword,
+      AppMessage.wrongCredentials,
+      AppMessage.accountBlocked,
       AppMessage.accountDeletionStaffRemain,
       AppMessage.wrongCode,
+      AppMessage.wrongInviteCode,
+      AppMessage.phoneTaken,
+      AppMessage.staffInviteUnavailable,
       AppMessage.noRecoveryEmail,
       AppMessage.barcodeTaken,
       AppMessage.skuTaken,
